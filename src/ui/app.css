@@ -980,3 +980,18 @@ button.icon {
   padding-bottom: 4px;
   z-index: 4;
 }
+
+/* Onglet d'accueil de l'extension (ouvert à l'installation) : même mise en page que la version web. */
+body.popup.welcome {
+  width: auto;
+}
+
+body.popup.welcome #app {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 24px 18px 28px;
+}
+
+body.popup.welcome .picker-list {
+  max-height: 420px;
+}

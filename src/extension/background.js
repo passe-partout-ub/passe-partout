@@ -1,20 +1,31 @@
 /**
- * Service worker de l'extension : menus du clic droit.
- *   - lien      → « Ouvrir via Passe-Partout »
- *   - page      → « Rouvrir cette page via Passe-Partout » (même onglet)
- *   - sélection → « Ouvrir la sélection via Passe-Partout »
- *   - page ou lien proxifié → « Copier le lien sans proxy »
+ * Service worker de l'extension.
+ *   - Clic droit : ouvrir un lien, rouvrir la page (même onglet), ouvrir une sélection,
+ *     « Rouvrir avec… » (autre établissement), « Copier le lien sans proxy ».
+ *   - Bascule automatique : quand le proxy affiche « site non autorisé », l'article est rouvert
+ *     avec l'établissement suivant de la liste (un seul passage), avec un message dans la page.
+ * API WebExtensions standard (chrome.*), sans API propre à Chrome quand une autre existe.
  * Les chemins d'import sont ceux du dossier construit (dist/extension).
  */
+import DATA from './core/data/proxys-france.js';
 import {
-  activeProxy,
   addToHistory,
+  chosenProxies,
   cleanProxiedUrl,
+  createCatalog,
   createResolver,
+  detectNotAuthorized,
+  isProxyAccessRequest,
+  knownProxies,
   makeEntry,
+  markProxyUsed,
   normalizeSettings,
   parseInput,
+  planFallback,
+  proxyChain,
+  proxyPermissionOrigins,
   proxyUrlPatterns,
+  reopenWith,
   sanitizeHistory,
   targetUrl,
   toUrl,
@@ -24,23 +35,40 @@ const MENU = {
   openLink: 'pp-open-link',
   reopenPage: 'pp-reopen-page',
   openSelection: 'pp-open-selection',
+  reopenWith: 'pp-reopen-with',
   cleanPage: 'pp-clean-page',
   cleanLink: 'pp-clean-link',
 };
+const WITH_PREFIX = 'pp-with:';
+const CONTENT_SCRIPT_ID = 'pp-needhost';
+const FALLBACK_TTL_MS = 10 * 60 * 1000;
 
+const catalog = createCatalog(DATA);
 const resolver = createResolver();
+// storage.sync n'existe pas partout (ou ne synchronise pas) : repli sur storage.local.
+const settingsArea = chrome.storage.sync ?? chrome.storage.local;
 
-async function loadSettings() {
-  const { settings } = await chrome.storage.sync.get('settings');
-  return normalizeSettings(settings);
+async function loadState() {
+  const { settings: raw } = await settingsArea.get('settings');
+  const settings = normalizeSettings(raw, catalog);
+  return { settings, chain: proxyChain(chosenProxies(settings, catalog)), known: knownProxies(settings, catalog) };
 }
+
+const label = (p) => p.shortName || p.name;
 
 async function recordHistory(entries) {
   const { history } = await chrome.storage.local.get('history');
   await chrome.storage.local.set({ history: addToHistory(sanitizeHistory(history), entries) });
 }
 
-// ---------- Menus ----------
+/** Note la première utilisation d'un établissement ; vrai s'il faut prévenir (nouvelle connexion). */
+async function noteProxyUse(settings, proxy) {
+  const { settings: next, firstUse } = markProxyUsed(settings, proxy.id);
+  if (firstUse) await settingsArea.set({ settings: next });
+  return firstUse;
+}
+
+// ---------- Menus du clic droit ----------
 
 function createMenu(props) {
   return new Promise((resolve) => {
@@ -57,13 +85,17 @@ function createMenu(props) {
 }
 
 async function buildMenus() {
-  const settings = await loadSettings();
+  const { chain, known } = await loadState();
   await chrome.contextMenus.removeAll();
   await createMenu({ id: MENU.openLink, title: 'Ouvrir via Passe-Partout', contexts: ['link'] });
   await createMenu({ id: MENU.reopenPage, title: 'Rouvrir cette page via Passe-Partout', contexts: ['page'] });
   await createMenu({ id: MENU.openSelection, title: 'Ouvrir la sélection via Passe-Partout', contexts: ['selection'] });
-  // « Copier le lien sans proxy » n'apparaît que sur les pages et liens déjà proxifiés.
-  const patterns = proxyUrlPatterns(settings.proxies);
+  if (chain.length > 1) {
+    await createMenu({ id: MENU.reopenWith, title: 'Rouvrir avec…', contexts: ['page', 'link'] });
+    for (const p of chain) await createMenu({ id: `${WITH_PREFIX}${p.id}`, parentId: MENU.reopenWith, title: p.shortName ? `${p.shortName} — ${p.name}` : p.name, contexts: ['page', 'link'] });
+  }
+  // « Copier le lien sans proxy » n'apparaît que sur les pages et liens déjà proxifiés (tous les proxys connus).
+  const patterns = proxyUrlPatterns(known);
   const fallback = patterns.filter((p) => !p.includes('?'));
   if (!(await createMenu({ id: MENU.cleanPage, title: 'Copier le lien sans proxy', contexts: ['page'], documentUrlPatterns: patterns }))) {
     await createMenu({ id: MENU.cleanPage, title: 'Copier le lien sans proxy', contexts: ['page'], documentUrlPatterns: fallback });
@@ -73,16 +105,80 @@ async function buildMenus() {
   }
 }
 
-let menuQueue = Promise.resolve();
-function rebuildMenus() {
-  menuQueue = menuQueue.then(buildMenus).catch((error) => console.error('Menus', error));
-  return menuQueue;
+// ---------- Script de détection « site non autorisé » ----------
+
+/** Installe le script de détection sur les proxys choisis dont Chrome a accordé l'accès (permissions facultatives). */
+async function syncContentScript() {
+  if (!chrome.scripting?.registerContentScripts) return;
+  const { settings, chain } = await loadState();
+  const wanted = settings.autoFallback ? proxyPermissionOrigins(chain) : [];
+  const granted = [];
+  for (const origin of wanted) if (await chrome.permissions.contains({ origins: [origin] })) granted.push(origin);
+  const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [CONTENT_SCRIPT_ID] });
+  if (!granted.length) {
+    if (existing.length) await chrome.scripting.unregisterContentScripts({ ids: [CONTENT_SCRIPT_ID] });
+    return;
+  }
+  const script = { id: CONTENT_SCRIPT_ID, matches: granted, js: ['needhost-detect.js'], runAt: 'document_idle', persistAcrossSessions: true };
+  if (existing.length) await chrome.scripting.updateContentScripts([script]);
+  else await chrome.scripting.registerContentScripts([script]);
 }
 
-chrome.runtime.onInstalled.addListener(rebuildMenus);
-chrome.runtime.onStartup.addListener(rebuildMenus);
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'sync' && changes.settings) rebuildMenus();
+let queue = Promise.resolve();
+function refresh() {
+  queue = queue
+    .then(buildMenus)
+    .then(syncContentScript)
+    .catch((error) => console.error('Passe-Partout', error));
+  return queue;
+}
+
+chrome.runtime.onInstalled.addListener((details) => {
+  refresh();
+  if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('popup.html?mode=welcome') });
+});
+chrome.runtime.onStartup.addListener(refresh);
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.settings) refresh();
+});
+chrome.permissions.onAdded?.addListener(refresh);
+chrome.permissions.onRemoved?.addListener(refresh);
+
+/** Page « site non autorisé » signalée par le script : faut-il rouvrir avec l'établissement suivant ? */
+async function handlePageCheck(page, tab) {
+  if (!isProxyAccessRequest(page.url)) return null;
+  if (!detectNotAuthorized(page).match) return null;
+  const { settings, chain, known } = await loadState();
+  if (!settings.autoFallback) return null;
+  const first = planFallback({ pageUrl: page.url, chain, known });
+  if (!first) return null;
+
+  const key = `fallback:${tab.id}`;
+  const { [key]: state } = await chrome.storage.session.get(key);
+  const tried = state && state.article === first.article && Date.now() - state.at < FALLBACK_TTL_MS ? state.tried : [];
+  const plan = planFallback({ pageUrl: page.url, chain, known, tried });
+  if (plan.exhausted) {
+    await chrome.storage.session.remove(key);
+    return {
+      action: 'exhausted',
+      text: 'Aucun de vos établissements ne couvre ce site.',
+      note: 'Cherchez l’article dans le catalogue de votre bibliothèque (Babord+ à Bordeaux), ou ouvrez-le sans proxy s’il est en accès libre.',
+    };
+  }
+  await chrome.storage.session.set({ [key]: { article: plan.article, tried: [...new Set([...tried, plan.from.id])], at: Date.now() } });
+  const firstUse = await noteProxyUse(settings, plan.to);
+  return {
+    action: 'fallback',
+    text: `Non couvert par ${label(plan.from)} → essai via ${label(plan.to)}`,
+    note: firstUse ? `Première utilisation de ${label(plan.to)} : identifiez-vous avec vos identifiants de cet établissement.` : null,
+    url: plan.url,
+  };
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type !== 'pp-page-check' || !sender.tab) return false;
+  handlePageCheck(message.page, sender.tab).then(sendResponse, () => sendResponse(null));
+  return true;
 });
 
 // ---------- Badge : petit retour visuel sur l'icône ----------
@@ -92,7 +188,7 @@ const badgeTimers = new Map();
 async function flash(tab, text, title, ms = 3500) {
   const target = tab?.id != null ? { tabId: tab.id } : {};
   const error = text === '!' || text === '?';
-  await chrome.action.setBadgeBackgroundColor({ ...target, color: error ? '#b3261e' : '#1d4e89' });
+  await chrome.action.setBadgeBackgroundColor({ ...target, color: error ? '#b3261e' : '#1b50ae' });
   await chrome.action.setBadgeText({ ...target, text });
   await chrome.action.setTitle({ ...target, title });
   clearTimeout(badgeTimers.get(tab?.id));
@@ -105,94 +201,114 @@ function clearBadge(tab) {
   chrome.action.setTitle({ ...target, title: 'Passe-Partout' }).catch(() => {});
 }
 
-// ---------- Copie dans le presse-papiers (document « offscreen ») ----------
+// ---------- Copie dans le presse-papiers ----------
 
-let creatingOffscreen = null;
-
-async function ensureOffscreen() {
-  const contexts = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
-  if (contexts.length) return;
-  creatingOffscreen ??= chrome.offscreen
-    .createDocument({ url: 'offscreen.html', reasons: ['CLIPBOARD'], justification: 'Copier le lien sans proxy dans le presse-papiers.' })
-    .finally(() => {
-      creatingOffscreen = null;
-    });
-  await creatingOffscreen;
-}
-
-async function copyText(text) {
-  // Chrome 157 et suivants : copie directe depuis le service worker.
+/** Copie depuis le service worker si possible (Chrome 157+), sinon dans l'onglet avec « scripting » (activeTab). */
+async function copyText(text, tab) {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
-      // Sinon, document offscreen ci-dessous.
+      // Essai suivant : dans l'onglet.
     }
   }
-  await ensureOffscreen();
-  return chrome.runtime.sendMessage({ target: 'offscreen', type: 'copy', text });
+  if (tab?.id == null || !chrome.scripting?.executeScript) return false;
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      args: [text],
+      func: async (value) => {
+        try {
+          await navigator.clipboard.writeText(value);
+          return true;
+        } catch {
+          const area = document.createElement('textarea');
+          area.value = value;
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.documentElement.append(area);
+          area.select();
+          const ok = document.execCommand('copy');
+          area.remove();
+          return ok;
+        }
+      },
+    });
+    return !!result?.result;
+  } catch {
+    return false;
+  }
 }
 
 // ---------- Actions ----------
 
-async function openItem(item, tab, settings, where) {
+async function openItem(item, tab, state, where, proxy = state.chain[0]) {
   await flash(tab, '…', 'Passe-Partout : recherche de l’article…', 0);
   const [res] = await Promise.all(resolver.resolveItems([item]));
-  const url = targetUrl(res, activeProxy(settings), settings.proxies);
+  const url = item.kind === 'proxied' ? (proxy !== state.chain[0] ? reopenWith(item.url, proxy, state.known) : item.url) : targetUrl(res, proxy, state.known);
   if (where === 'same' && url === tab?.url) {
     await flash(tab, '!', `Passe-Partout : ${res.message || 'rien à faire sur cette page.'}`);
     return;
   }
+  const firstUse = res.proxy || item.kind === 'proxied' ? await noteProxyUse(state.settings, proxy) : false;
   await recordHistory([makeEntry(item, res)]);
-  if (where === 'same' && tab?.id != null) {
-    await chrome.tabs.update(tab.id, { url });
-  } else {
+  if (where === 'same' && tab?.id != null) await chrome.tabs.update(tab.id, { url });
+  else {
     const position = tab?.id != null ? { index: tab.index + 1, openerTabId: tab.id, windowId: tab.windowId } : {};
     await chrome.tabs.create({ url, active: true, ...position });
   }
-  clearBadge(tab);
+  if (firstUse) await flash(tab, '1', `Première utilisation de ${label(proxy)} : identifiez-vous avec vos identifiants de cet établissement.`, 8000);
+  else clearBadge(tab);
 }
 
-async function openFromUrl(text, tab, settings, where) {
-  const [item] = parseInput(text || '', { proxies: settings.proxies }).items;
+async function openFromUrl(text, tab, state, where, proxy) {
+  const [item] = parseInput(text || '', { proxies: state.known }).items;
   if (!item) return flash(tab, '?', 'Passe-Partout : rien de reconnu.');
-  if (where === 'same' && item.kind === 'proxied') return flash(tab, '✓', 'Passe-Partout : cette page passe déjà par le proxy.');
-  if (where === 'same' && item.kind === 'free') return flash(tab, '✓', 'Passe-Partout : article en accès libre, pas besoin du proxy.');
-  return openItem(item, tab, settings, where);
+  if (!proxy && where === 'same' && item.kind === 'proxied') return flash(tab, '✓', 'Passe-Partout : cette page passe déjà par le proxy.');
+  if (item.kind === 'free') {
+    if (where === 'same') return flash(tab, '✓', 'Passe-Partout : article en accès libre, pas besoin du proxy.');
+  }
+  return openItem(item, tab, state, where, proxy);
 }
 
-async function openSelection(text, tab, settings) {
-  const { items } = parseInput(text, { proxies: settings.proxies });
+async function openSelection(text, tab, state) {
+  const { items } = parseInput(text, { proxies: state.known });
   if (!items.length) return flash(tab, '?', 'Passe-Partout : rien de reconnu dans la sélection.');
-  if (items.length === 1) return openItem(items[0], tab, settings, 'new');
+  if (items.length === 1) return openItem(items[0], tab, state, 'new');
   // Plusieurs éléments : on affiche la liste dans une petite fenêtre, avec « Tout ouvrir ».
   await chrome.storage.session.set({ pendingInput: { text, windowId: tab?.windowId ?? null } });
-  await chrome.windows.create({ url: chrome.runtime.getURL('popup.html?mode=window'), type: 'popup', width: 500, height: 640, focused: true });
+  await chrome.windows.create({ url: chrome.runtime.getURL('popup.html?mode=window'), type: 'popup', width: 500, height: 680, focused: true });
 }
 
-async function copyClean(text, tab, settings) {
+async function copyClean(text, tab, state) {
   const url = toUrl(text || '');
-  const clean = url ? cleanProxiedUrl(url, settings.proxies) : null;
+  const clean = url ? cleanProxiedUrl(url, state.known) : null;
   if (!clean) return flash(tab, '!', "Passe-Partout : impossible de retrouver le lien d'origine.");
-  const ok = await copyText(clean.href);
-  return ok ? flash(tab, '✓', `Lien sans proxy copié : ${clean.href}`) : flash(tab, '!', 'Passe-Partout : la copie a échoué.');
+  const ok = await copyText(clean.href, tab);
+  return ok ? flash(tab, '✓', `Lien sans proxy copié : ${clean.href}`) : flash(tab, '!', 'Passe-Partout : la copie a échoué. Utilisez « Copier le lien propre » dans la fenêtre Passe-Partout.');
 }
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   (async () => {
-    const settings = await loadSettings();
-    switch (info.menuItemId) {
+    const state = await loadState();
+    const id = String(info.menuItemId);
+    if (id.startsWith(WITH_PREFIX)) {
+      const proxy = state.chain.find((p) => p.id === id.slice(WITH_PREFIX.length));
+      if (!proxy) return undefined;
+      return info.linkUrl ? openFromUrl(info.linkUrl, tab, state, 'new', proxy) : openFromUrl(info.pageUrl || tab?.url, tab, state, 'same', proxy);
+    }
+    switch (id) {
       case MENU.openLink:
-        return openFromUrl(info.linkUrl, tab, settings, 'new');
+        return openFromUrl(info.linkUrl, tab, state, 'new');
       case MENU.reopenPage:
-        return openFromUrl(info.pageUrl || tab?.url, tab, settings, 'same');
+        return openFromUrl(info.pageUrl || tab?.url, tab, state, 'same');
       case MENU.openSelection:
-        return openSelection(info.selectionText || '', tab, settings);
+        return openSelection(info.selectionText || '', tab, state);
       case MENU.cleanPage:
-        return copyClean(info.pageUrl || tab?.url, tab, settings);
+        return copyClean(info.pageUrl || tab?.url, tab, state);
       case MENU.cleanLink:
-        return copyClean(info.linkUrl, tab, settings);
+        return copyClean(info.linkUrl, tab, state);
       default:
         return undefined;
     }

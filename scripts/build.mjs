@@ -10,6 +10,7 @@ import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promi
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createZip } from './lib/zip.mjs';
+import { createCatalog, establishmentProxy, proxyPermissionOrigins } from '../src/core/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src');
@@ -109,6 +110,10 @@ await copyIcons(extDir, ['icon-16.png', 'icon-32.png', 'icon-48.png', 'icon-128.
 const manifestPath = join(extDir, 'manifest.json');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 manifest.version = version;
+// Permissions facultatives : uniquement les hôtes des proxys de la liste, demandées au moment du choix
+// d'un établissement (bascule automatique). Rien n'est demandé à l'installation.
+const catalogForManifest = createCatalog(JSON.parse(await readFile(join(src, 'core', 'data', 'proxys-france.json'), 'utf8')));
+manifest.optional_host_permissions = proxyPermissionOrigins(catalogForManifest.list.map(establishmentProxy));
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 await replaceTokens(join(extDir, 'popup.html'), { '%VERSION%': version });
 

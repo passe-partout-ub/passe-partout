@@ -845,13 +845,14 @@ function createApp(platform) {
   async function finishChoice(next) {
     await saveSettings({ ...next, chosen: true });
     showMain();
-    await platform.afterChoose?.(chain);
+    await platform.afterChoose?.(chain, settings);
     const p = primary();
     const lines = [h('p', {}, `C'est enregistré : vos articles s'ouvriront via ${proxyLabel(p)}. Vous pourrez changer dans les Réglages.`)];
     if (platform.storage.available === false) {
       const link = `${PAGES_URL}?etab=${encodeURIComponent(settings.proxies.filter((x) => x.kind === 'establishment').map((x) => x.id).join(','))}`;
       lines.push(h('p', {}, 'Ce navigateur n’enregistre pas les réglages. Gardez ce lien prêt à l’emploi en favori : ', h('a', { href: link }, link)));
     }
+    if (platform.afterChooseHint) lines.push(h('p', {}, platform.afterChooseHint));
     showNotice(h('div', {}, lines), 'ok');
   }
 
@@ -959,7 +960,7 @@ function createApp(platform) {
   async function addChosen(e) {
     if (!e) return;
     await saveSettings(addEstablishment(settings, e.id), `${e.shortName || e.name} ajouté ✓ — il demandera sa propre connexion la première fois.`);
-    await platform.afterChoose?.(chain);
+    await platform.afterChoose?.(chain, settings);
   }
 
   function renderAbout() {
