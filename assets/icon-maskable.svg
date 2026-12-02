@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <!-- Icône « maskable » (PWA) : fond plein, clé dans la zone de sécurité centrale. -->
-  <rect width="128" height="128" fill="#1d4e89"/>
+  <rect width="128" height="128" fill="#1b50ae"/>
   <g fill="#ffffff" transform="translate(64 64) scale(0.68) translate(-64 -63)">
     <path fill-rule="evenodd" d="M42 37a27 27 0 1 1 0 54a27 27 0 1 1 0-54zm0 15a12 12 0 1 0 0 24a12 12 0 1 0 0-24z"/>
     <rect x="63" y="56" width="47" height="16" rx="4"/>

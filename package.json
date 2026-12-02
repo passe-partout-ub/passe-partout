@@ -1,6 +1,6 @@
 {
   "name": "passe-partout",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ouvre liens, DOI et PMID via le proxy EZproxy de l'université (outil non officiel).",
   "private": true,
   "type": "module",

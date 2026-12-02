@@ -54,7 +54,7 @@ await mkdir(docs, { recursive: true });
 await cp(join(src, 'core'), join(docs, 'core'), { recursive: true });
 await cp(join(src, 'ui'), join(docs, 'ui'), { recursive: true });
 await cp(join(src, 'web'), docs, { recursive: true });
-await copyIcons(docs, ['icon-16.png', 'icon-32.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']);
+await copyIcons(docs, ['icon-16.png', 'icon-32.png', 'logo-64.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']);
 await writeFile(join(docs, '.nojekyll'), '');
 
 if (!repoUrl) console.warn('⚠ package.json n’a pas de champ « repository » : le lien de contact de la page de confidentialité sera incomplet.');
@@ -86,7 +86,7 @@ await mkdir(extDir, { recursive: true });
 await cp(join(src, 'core'), join(extDir, 'core'), { recursive: true });
 await cp(join(src, 'ui'), join(extDir, 'ui'), { recursive: true });
 await cp(join(src, 'extension'), extDir, { recursive: true });
-await copyIcons(extDir, ['icon-16.png', 'icon-32.png', 'icon-48.png', 'icon-128.png']);
+await copyIcons(extDir, ['icon-16.png', 'icon-32.png', 'icon-48.png', 'icon-128.png', 'logo-64.png']);
 
 const manifestPath = join(extDir, 'manifest.json');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));

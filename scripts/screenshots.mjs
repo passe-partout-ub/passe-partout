@@ -111,8 +111,8 @@ function composeHtml({ title, points, scheme }, ui) {
 
 const PROMO_HTML = () => `<!doctype html><html><head><meta charset="utf-8"><style>
   html,body{margin:0;width:440px;height:280px;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
-  body{background:linear-gradient(135deg,#1d4e89,#123562);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
-  img{width:88px;height:88px}
+  body{background:linear-gradient(135deg,#1b50ae,#123a80);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+  img{width:96px;height:96px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
   .name{font-size:34px;font-weight:700}
   .tag{font-size:17px;opacity:.92;padding:0 24px}
 </style></head><body>
@@ -143,14 +143,8 @@ try {
   await promo.close();
   console.log('✓ store/vignette-440x280.png');
 
-  // Icône du Store : 128×128, dessin de 96×96 centré avec une marge transparente (recommandation Google).
-  const svg = (await readFile(join(root, 'assets', 'icon.svg'), 'utf8')).replace('<svg ', '<svg width="96" height="96" ');
-  const iconPage = await chrome.newPage({ width: 128, height: 128 });
-  await iconPage.goto(
-    `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><html><body style="margin:0;background:transparent"><div style="padding:16px">${svg}</div></body></html>`)}`,
-  );
-  await writeFile(join(out, 'icone-128.png'), await iconPage.screenshot({ transparent: true }));
-  await iconPage.close();
+  // Icône du Store : 128×128, dessin de 96×96 centré (produite par scripts/icons.mjs).
+  await writeFile(join(out, 'icone-128.png'), await readFile(join(root, 'assets', 'icons', 'store-128.png')));
   console.log('✓ store/icone-128.png');
 } finally {
   await chrome.close();

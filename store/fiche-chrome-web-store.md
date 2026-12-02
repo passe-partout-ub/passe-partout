@@ -7,7 +7,7 @@ La marche à suivre pas à pas est dans [PUBLICATION.md](../PUBLICATION.md).
 
 | Élément | Fichier |
 |---------|---------|
-| Paquet de l'extension | `dist/passe-partout-1.0.0.zip` (produit par `node scripts/build.mjs`) |
+| Paquet de l'extension | `dist/passe-partout-1.0.1.zip` (produit par `node scripts/build.mjs`) |
 | Icône de la fiche (128 × 128) | `store/icone-128.png` |
 | Captures d'écran (1280 × 800) | `store/capture-1-liste.png`, `store/capture-2-lien-propre.png`, `store/capture-3-historique.png` |
 | Petite vignette promotionnelle (440 × 280) | `store/vignette-440x280.png` |

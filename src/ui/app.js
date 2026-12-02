@@ -48,7 +48,7 @@ const STATUS_LABELS = {
 const TEMPLATE = `
 <header class="topbar">
   <div class="brand">
-    <img src="icons/icon-32.png" width="20" height="20" alt="">
+    <img src="icons/logo-64.png" width="28" height="28" alt="">
     <h1>Passe-Partout</h1>
   </div>
   <label class="proxy-picker" id="proxy-picker" hidden>

@@ -16,7 +16,7 @@ qui ont le lien peuvent l'installer. C'est ce qu'il faut pour la partager entre 
    node scripts\build.mjs
    ```
 
-   Le fichier à envoyer est `dist\passe-partout-1.0.0.zip`.
+   Le fichier à envoyer est `dist\passe-partout-1.0.1.zip`.
 
 ## 1. Créer le compte développeur (une seule fois)
 
@@ -35,7 +35,7 @@ qui ont le lien peuvent l'installer. C'est ce qu'il faut pour la partager entre 
 ## 2. Envoyer le paquet
 
 1. Dans le tableau de bord, cliquez sur **Nouvel élément** (*New item*).
-2. Choisissez `dist\passe-partout-1.0.0.zip`.
+2. Choisissez `dist\passe-partout-1.0.1.zip`.
 3. Le tableau de bord de l'extension s'ouvre, avec plusieurs onglets à remplir.
 
 ## 3. Onglet « Store listing » (fiche)

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Passe-Partout",
   "short_name": "Passe-Partout",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ouvre vos liens, DOI et PMID via le proxy de votre université (EZproxy). Outil non officiel.",
   "author": "Alex B",
   "minimum_chrome_version": "116",
