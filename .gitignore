@@ -1,0 +1,9 @@
+# Généré par « npm run build » (le zip de l'extension et sa version dépliée)
+dist/
+
+# Outils locaux
+node_modules/
+.claude/
+*.log
+Thumbs.db
+.DS_Store

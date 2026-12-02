@@ -1,0 +1,20 @@
+{
+  "name": "passe-partout",
+  "version": "1.0.0",
+  "description": "Ouvre liens, DOI et PMID via le proxy EZproxy de l'université (outil non officiel).",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Alex B",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:integration": "node --test \"tests/integration/*.test.js\"",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "icons": "node scripts/icons.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  }
+}
