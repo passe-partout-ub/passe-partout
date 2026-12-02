@@ -117,6 +117,14 @@ export async function launchChrome() {
       setColorScheme(scheme) {
         return call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
       },
+      /** Simule des requêtes média, par exemple [{ name: 'prefers-reduced-motion', value: 'reduce' }]. */
+      emulateMedia(features) {
+        return call('Emulation.setEmulatedMedia', { features });
+      },
+      /** Script exécuté avant ceux de chaque page chargée ensuite (tests). */
+      addInitScript(source) {
+        return call('Page.addScriptToEvaluateOnNewDocument', { source });
+      },
       async screenshot({ transparent = false, clip } = {}) {
         if (transparent) await call('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
         const { data } = await call('Page.captureScreenshot', {
