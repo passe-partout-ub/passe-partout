@@ -6,6 +6,14 @@
   "type": "module",
   "license": "MIT",
   "author": "Alex B",
+  "homepage": "https://passe-partout-ub.github.io/passe-partout/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/passe-partout-ub/passe-partout.git"
+  },
+  "bugs": {
+    "url": "https://github.com/passe-partout-ub/passe-partout/issues"
+  },
   "engines": {
     "node": ">=22"
   },

@@ -10,7 +10,8 @@ export function createExtensionPlatform() {
   return {
     kind: 'extension',
     version: chrome.runtime.getManifest().version,
-    privacyUrl: null,
+    // Adresse publiée de la page de confidentialité, insérée par le build (champ « homepage » de package.json).
+    privacyUrl: '%PRIVACY_URL%'.startsWith('http') ? '%PRIVACY_URL%' : null,
     storageNote: 'Réglages enregistrés dans Chrome (synchronisés avec votre compte Chrome si la synchronisation est activée) ; historique conservé sur cet ordinateur.',
     historyBeforeOpen: true, // la popup se ferme dès qu'un onglet s'ouvre au premier plan
     closeAfterOpen: true,

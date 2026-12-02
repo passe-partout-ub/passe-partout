@@ -12,7 +12,7 @@ appuyez sur Entrée : l'article s'ouvre, et vous vous connectez avec vos identif
 Il existe en deux versions, avec la même petite fenêtre :
 
 - l'**extension Chrome**, pour votre ordinateur : bouton dans la barre d'outils et commandes du clic droit ;
-- la **version web**, https://__ORG__.github.io/passe-partout/, pour les PC du labo ou de l'hôpital où l'on ne peut rien installer.
+- la **version web**, https://passe-partout-ub.github.io/passe-partout/, pour les PC du labo ou de l'hôpital où l'on ne peut rien installer.
 
 ## Installer l'extension Chrome
 
@@ -48,7 +48,7 @@ L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir » et �
 
 ## Utiliser la version web
 
-Ouvrez https://__ORG__.github.io/passe-partout/ dans Chrome (ou Edge).
+Ouvrez https://passe-partout-ub.github.io/passe-partout/ dans Chrome (ou Edge).
 
 - **Sur un PC où l'on ne peut rien installer** (labo, hôpital) : ajoutez simplement la page à vos favoris (Ctrl+D).
 - **L'installer comme application**, avec son icône sur le bureau ou dans la barre des tâches :
@@ -65,11 +65,11 @@ Une page web ne peut ouvrir qu'un onglet par clic. Pour que « Tout ouvrir » ou
 
 1. cliquez une première fois sur **Tout ouvrir** : Chrome bloque les onglets suivants et affiche une petite icône
    (fenêtre barrée) à droite de la barre d'adresse ;
-2. cliquez sur cette icône, choisissez **Toujours autoriser les pop-ups et les redirections de https://__ORG__.github.io**,
+2. cliquez sur cette icône, choisissez **Toujours autoriser les pop-ups et les redirections de https://passe-partout-ub.github.io**,
    puis **OK** ;
 3. cliquez à nouveau sur **Tout ouvrir**.
 
-Autre méthode : collez `chrome://settings/content/popups` dans la barre d'adresse, puis ajoutez `https://__ORG__.github.io`
+Autre méthode : collez `chrome://settings/content/popups` dans la barre d'adresse, puis ajoutez `https://passe-partout-ub.github.io`
 dans « Autorisés à envoyer des pop-ups et à utiliser des redirections ».
 
 L'extension, elle, n'a pas besoin de cette autorisation.
@@ -115,7 +115,7 @@ clic droit « Copier le lien sans proxy », ou « Copier le lien propre » dans 
 **Passe-Partout voit-il mes identifiants ou ce que je lis ?**
 Non. Vous vous connectez sur la page de l'université. Réglages et historique restent sur votre ordinateur ;
 seuls les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref pour trouver l'article.
-Détails : [politique de confidentialité](https://__ORG__.github.io/passe-partout/confidentialite.html).
+Détails : [politique de confidentialité](https://passe-partout-ub.github.io/passe-partout/confidentialite.html).
 
 **Ça marche avec Edge ou Firefox ?**
 La version web marche dans Edge comme dans Chrome. Dans Firefox, elle marche aussi, mais sans remplir la zone toute seule
@@ -123,7 +123,7 @@ avec le presse-papiers : collez avec Ctrl+V. Edge peut aussi installer l'extensi
 (il propose d'« autoriser les extensions provenant d'autres stores »).
 
 **Comment signaler un problème ?**
-Page « Issues » du projet : https://github.com/__ORG__/passe-partout/issues
+Page « Issues » du projet : https://github.com/passe-partout-ub/passe-partout/issues
 
 ## Pour les développeurs
 

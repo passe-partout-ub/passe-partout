@@ -54,8 +54,8 @@ VIE PRIVÉE
 Aucune donnée collectée : pas de compte, pas de statistiques, pas de publicité. Réglages et historique restent dans votre navigateur. Seuls des identifiants d'articles (DOI, PMID) sont envoyés à NCBI (PubMed), doi.org et Crossref pour retrouver l'adresse du texte intégral. Passe-Partout ne voit jamais vos identifiants : vous vous connectez sur la page de votre établissement.
 ```
 
-**Site Web officiel** : `https://__ORG__.github.io/passe-partout/`
-**URL d'assistance** : `https://github.com/__ORG__/passe-partout/issues`
+**Site Web officiel** : `https://passe-partout-ub.github.io/passe-partout/`
+**URL d'assistance** : `https://github.com/passe-partout-ub/passe-partout/issues`
 
 ## Onglet « Privacy practices » (pratiques de confidentialité)
 
@@ -85,7 +85,7 @@ les seules requêtes réseau récupèrent des données JSON (NCBI, doi.org, Cros
 - ne cochez rien d'autre ;
 - cochez les trois certifications : les données ne sont pas vendues à des tiers, ne sont pas utilisées à des fins sans rapport avec l'objectif unique, ne servent pas à évaluer la solvabilité.
 
-**URL des règles de confidentialité** : `https://__ORG__.github.io/passe-partout/confidentialite.html`
+**URL des règles de confidentialité** : `https://passe-partout-ub.github.io/passe-partout/confidentialite.html`
 
 ## Onglet « Distribution »
 

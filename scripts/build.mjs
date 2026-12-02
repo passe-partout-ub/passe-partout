@@ -93,6 +93,7 @@ const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 manifest.version = version;
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 await replaceTokens(join(extDir, 'popup.html'), { '%VERSION%': version });
+if (pkg.homepage) await replaceTokens(join(extDir, 'platform.js'), { '%PRIVACY_URL%': new URL('confidentialite.html', pkg.homepage).href });
 
 const extFiles = await listFiles(extDir);
 const zip = createZip(await Promise.all(extFiles.map(async (f) => ({ name: toPosix(relative(extDir, f)), data: await readFile(f) }))));

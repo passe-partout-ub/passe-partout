@@ -9,7 +9,7 @@ qui ont le lien peuvent l'installer. C'est ce qu'il faut pour la partager entre 
 ## 0. Avant de commencer
 
 1. La version web doit être en ligne (GitHub Pages) : la fiche du Store renvoie vers sa page de confidentialité,
-   `https://__ORG__.github.io/passe-partout/confidentialite.html`. Vérifiez qu'elle s'affiche.
+   `https://passe-partout-ub.github.io/passe-partout/confidentialite.html`. Vérifiez qu'elle s'affiche.
 2. Préparez le paquet : dans PowerShell, dans le dossier du projet, lancez
 
    ```powershell
@@ -58,7 +58,7 @@ N'ajoutez aucun logo de l'université : la fiche doit rester clairement non offi
 3. **Code distant** : « Non ».
 4. **Utilisation des données** : cochez seulement **Contenu du site Web**, puis les trois certifications
    (pas de vente, pas d'usage sans rapport, pas d'évaluation de solvabilité). Les raisons sont expliquées dans la fiche.
-5. **URL des règles de confidentialité** : `https://__ORG__.github.io/passe-partout/confidentialite.html`
+5. **URL des règles de confidentialité** : `https://passe-partout-ub.github.io/passe-partout/confidentialite.html`
 6. Enregistrez (*Save draft*).
 
 ## 5. Onglet « Distribution »
