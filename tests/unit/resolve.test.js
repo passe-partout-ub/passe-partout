@@ -3,14 +3,13 @@ import { test } from 'node:test';
 import {
   createRateLimiter,
   createResolver,
-  DEFAULT_PROXY,
   findDuplicates,
   parseInput,
   targetUrl,
 } from '../../src/core/index.js';
 import { ARTICLES } from '../fixtures.js';
+import { UB } from '../catalog.js';
 
-const UB = DEFAULT_PROXY;
 const { eurUrolRecent, bjui, wju, jUrolNoDoi, eurUrolPrlink, bjuiPmc } = ARTICLES;
 
 /** Faux fetch : chaque route associe un morceau d'URL à une réponse (ou une erreur réseau). */

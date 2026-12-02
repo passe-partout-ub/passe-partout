@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_PROXY, joinBrokenLines, parseInput } from '../../src/core/index.js';
+import { joinBrokenLines, parseInput } from '../../src/core/index.js';
+import { UB } from '../catalog.js';
 import { ARTICLES, SCIENCEDIRECT_URL } from '../fixtures.js';
 
-const PROXIES = [DEFAULT_PROXY];
+const PROXIES = [UB];
 const { eurUrol, bjui, wju, jUrol, jUrolOld, bjuiPmc } = ARTICLES;
 
 const parse = (text) => parseInput(text, { proxies: PROXIES }).items;

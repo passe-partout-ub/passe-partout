@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   cleanProxiedUrl,
-  DEFAULT_PROXY,
+
   decodeHyphenHost,
   isProxiedUrl,
   proxify,
@@ -10,8 +10,8 @@ import {
   unproxify,
 } from '../../src/core/index.js';
 import { ARTICLES, SCIENCEDIRECT_URL } from '../fixtures.js';
+import { UB } from '../catalog.js';
 
-const UB = DEFAULT_PROXY;
 const PROXIES = [UB];
 const { bjui, wju, jUrol } = ARTICLES;
 const WILEY = `https://onlinelibrary.wiley.com/doi/${bjui.doi}`;
@@ -88,5 +88,5 @@ test('ce qui ne peut pas être nettoyé', () => {
 });
 
 test('motifs d’URL pour le menu « Copier le lien sans proxy »', () => {
-  assert.deepEqual(proxyUrlPatterns(PROXIES), ['*://*.docelec.u-bordeaux.fr/*', '*://*/login?url=*', '*://*/login?qurl=*']);
+  assert.deepEqual(proxyUrlPatterns(PROXIES), ['*://*.docelec.u-bordeaux.fr/*', '*://*/login?url=*', '*://*/login?qurl=*', '*://go.openathens.net/redirector/*']);
 });
