@@ -1,7 +1,11 @@
 /**
  * Adaptateur « extension Chrome » : chrome.tabs, chrome.storage, presse-papiers de la popup.
- * Réglages : chrome.storage.sync ; historique : chrome.storage.local.
+ * Réglages (dont l'établissement choisi) : chrome.storage.sync ; historique : chrome.storage.local.
+ * storage.sync ne synchronise pas forcément entre appareils (Safari, Chrome sans synchronisation) :
+ * l'outil fonctionne de la même façon dans tous les cas.
  */
+import { PRIVACY_URL } from './core/index.js';
+
 export function createExtensionPlatform() {
   const windowMode = new URLSearchParams(location.search).get('mode') === 'window';
   if (windowMode) document.body.classList.add('window-mode');
@@ -10,9 +14,8 @@ export function createExtensionPlatform() {
   return {
     kind: 'extension',
     version: chrome.runtime.getManifest().version,
-    // Adresse publiée de la page de confidentialité, insérée par le build (champ « homepage » de package.json).
-    privacyUrl: '%PRIVACY_URL%'.startsWith('http') ? '%PRIVACY_URL%' : null,
-    storageNote: 'Réglages enregistrés dans Chrome (synchronisés avec votre compte Chrome si la synchronisation est activée) ; historique conservé sur cet ordinateur.',
+    privacyUrl: PRIVACY_URL,
+    storageNote: 'Vos établissements et réglages sont enregistrés dans Chrome (et suivent votre compte Chrome si la synchronisation est activée) ; l’historique reste sur cet ordinateur.',
     historyBeforeOpen: true, // la popup se ferme dès qu'un onglet s'ouvre au premier plan
     closeAfterOpen: true,
     watchFocus: false,

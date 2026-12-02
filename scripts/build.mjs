@@ -36,6 +36,23 @@ async function listFiles(dir) {
 
 const toPosix = (p) => p.split(sep).join('/');
 
+/**
+ * Copie la logique commune et convertit la liste des établissements (JSON) en module JavaScript :
+ * les navigateurs anciens (PC d'hôpital) et Safari n'importent pas tous un fichier JSON directement.
+ */
+async function copyCore(target) {
+  await cp(join(src, 'core'), join(target, 'core'), { recursive: true });
+  const json = join(target, 'core', 'data', 'proxys-france.json');
+  const data = JSON.parse(await readFile(json, 'utf8'));
+  await writeFile(join(target, 'core', 'data', 'proxys-france.js'), `// Généré par scripts/build.mjs à partir de src/core/data/proxys-france.json : ne pas modifier.
+export default ${JSON.stringify(data)};
+`);
+  await rm(json);
+  // Logos d'établissements (uniquement avec leur accord écrit) : assets/logos/<fichier>.
+  const logos = join(root, 'assets', 'logos');
+  if (await stat(logos).catch(() => null)) await cp(logos, join(target, 'logos'), { recursive: true });
+}
+
 async function copyIcons(target, names) {
   await mkdir(join(target, 'icons'), { recursive: true });
   for (const name of names) await cp(join(icons, name), join(target, 'icons', name));
@@ -51,7 +68,7 @@ async function replaceTokens(file, tokens) {
 
 await rm(docs, { recursive: true, force: true });
 await mkdir(docs, { recursive: true });
-await cp(join(src, 'core'), join(docs, 'core'), { recursive: true });
+await copyCore(docs);
 await cp(join(src, 'ui'), join(docs, 'ui'), { recursive: true });
 await cp(join(src, 'web'), docs, { recursive: true });
 await copyIcons(docs, ['icon-16.png', 'icon-32.png', 'logo-64.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']);
@@ -81,9 +98,10 @@ if (!(await stat(join(src, 'extension', 'manifest.json')).catch(() => null))) {
   process.exit(0);
 }
 
-await rm(dist, { recursive: true, force: true });
+// On garde les zips des versions précédentes (dist/passe-partout-<version>.zip) : seul le dossier déplié est refait.
+await rm(extDir, { recursive: true, force: true });
 await mkdir(extDir, { recursive: true });
-await cp(join(src, 'core'), join(extDir, 'core'), { recursive: true });
+await copyCore(extDir);
 await cp(join(src, 'ui'), join(extDir, 'ui'), { recursive: true });
 await cp(join(src, 'extension'), extDir, { recursive: true });
 await copyIcons(extDir, ['icon-16.png', 'icon-32.png', 'icon-48.png', 'icon-128.png', 'logo-64.png']);
@@ -93,7 +111,6 @@ const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 manifest.version = version;
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 await replaceTokens(join(extDir, 'popup.html'), { '%VERSION%': version });
-if (pkg.homepage) await replaceTokens(join(extDir, 'platform.js'), { '%PRIVACY_URL%': new URL('confidentialite.html', pkg.homepage).href });
 
 const extFiles = await listFiles(extDir);
 const zip = createZip(await Promise.all(extFiles.map(async (f) => ({ name: toPosix(relative(extDir, f)), data: await readFile(f) }))));

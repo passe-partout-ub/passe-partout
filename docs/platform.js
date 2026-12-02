@@ -52,16 +52,36 @@ function legacyCopy(text) {
   return ok;
 }
 
+/** Vrai si le navigateur accepte d'enregistrer des données (faux en mode très restreint). */
+function storageWorks() {
+  try {
+    const key = 'passe-partout.test';
+    localStorage.setItem(key, '1');
+    localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function createWebPlatform() {
+  const available = storageWorks();
   return {
     kind: 'web',
     version: document.querySelector('meta[name="version"]')?.content ?? '',
     privacyUrl: 'confidentialite.html',
-    storageNote: 'Réglages et historique sont enregistrés dans ce navigateur, sur cet ordinateur uniquement.',
+    storageNote: available
+      ? 'Votre établissement, vos réglages et votre historique sont enregistrés dans ce navigateur, sur cet ordinateur uniquement.'
+      : 'Ce navigateur n’enregistre rien : utilisez le lien prêt à l’emploi ci-dessus.',
     historyBeforeOpen: false,
     closeAfterOpen: false,
     watchFocus: true,
+    /** Lien prêt à l'emploi : « ?etab=u-bordeaux » (ou plusieurs, séparés par des virgules). */
+    etabParam() {
+      return new URLSearchParams(location.search).get('etab');
+    },
     storage: {
+      available,
       async getSettings() {
         return readJson(SETTINGS_KEY);
       },

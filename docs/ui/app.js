@@ -4,28 +4,49 @@
  * Ce qui dépend de la plateforme (ouvrir un onglet, stocker, presse-papiers) passe par
  * l'objet « platform » fourni par src/extension/platform.js ou src/web/platform.js.
  */
+import DATA from '../core/data/proxys-france.js';
 import {
-  activeProxy,
+  addCustomProxy,
+  addEstablishment,
   addToHistory,
+  chosenProxies,
   cleanLink,
+  createCatalog,
   createResolver,
-  DEFAULT_PROXY,
   doiUrl,
   entryDetails,
   entryTitle,
   findDuplicates,
   isOpenable,
-  loginUrlFor,
+  knownProxies,
   makeEntry,
-  newProxyId,
+  markProxyUsed,
+  moveProxy,
+  nextProxy,
   normalizeSettings,
+  PAGES_URL,
   parseInput,
-  reopenUrl,
+  placeProxy,
+  proposeIssueUrl,
+  proxify,
+  proxyChain,
+  proxyForUrl,
+  removeProxy,
+  reopenWith,
+  REPO_URL,
+  reportIssueUrl,
   sanitizeHistory,
+  settingsFromEtabParam,
+  SIGNATURE,
   suggestHostSuffix,
   targetUrl,
+  TYPE_LABELS,
   validateProxy,
+  withProxies,
 } from '../core/index.js';
+import { badge } from './badge.js';
+import { h } from './dom.js';
+import { createPicker } from './picker.js';
 
 const CONFIRM_ABOVE = 10;
 const TABS = ['open', 'history', 'settings'];
@@ -51,83 +72,80 @@ const TEMPLATE = `
     <img src="icons/logo-64.png" width="28" height="28" alt="">
     <h1>Passe-Partout</h1>
   </div>
-  <label class="proxy-picker" id="proxy-picker" hidden>
-    <span class="sr-only">Proxy actif</span>
-    <select id="proxy-select"></select>
-  </label>
+  <button type="button" class="chip" id="primary-chip" hidden></button>
 </header>
-<div class="tabs" role="tablist" aria-label="Sections">
-  <button type="button" role="tab" id="tab-open" aria-controls="panel-open" aria-selected="true">Ouvrir</button>
-  <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1">Historique</button>
-  <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Réglages</button>
+
+<section id="panel-choose" aria-labelledby="choose-title" hidden>
+  <h2 id="choose-title">Choisissez votre établissement</h2>
+  <p class="muted small">Passe-Partout ouvre vos articles via le proxy de votre établissement.
+    Vous pourrez en ajouter d'autres, ou en changer, dans les Réglages.</p>
+  <div id="choose-picker"></div>
+  <div class="row"><button type="button" class="primary" id="btn-choose"></button></div>
+  <details class="sub" id="choose-custom">
+    <summary>Mon établissement n'est pas dans la liste</summary>
+    <div id="choose-custom-body"></div>
+  </details>
+  <p class="muted small">Chaque établissement demande sa propre connexion : la première fois, vous vous identifierez sur sa page.</p>
+</section>
+
+<div id="main-ui" hidden>
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" id="tab-open" aria-controls="panel-open" aria-selected="true">Ouvrir</button>
+    <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1">Historique</button>
+    <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Réglages</button>
+  </div>
+
+  <section id="panel-open" role="tabpanel" aria-labelledby="tab-open">
+    <label for="input" class="sr-only">Lien, DOI, PMID ou liste de références</label>
+    <textarea id="input" rows="3" spellcheck="false" autocomplete="off"
+      placeholder="Collez un lien, un DOI, un PMID… ou une liste de références"></textarea>
+    <p class="hint">Entrée : ouvrir · Maj+Entrée : retour à la ligne</p>
+    <div class="page-actions" id="page-actions" hidden></div>
+    <div id="result"></div>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div class="login-line" id="login-line" hidden></div>
+  </section>
+
+  <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+    <div class="panel-head">
+      <h2>Historique</h2>
+      <button type="button" id="btn-clear-history" class="small danger">Effacer l'historique</button>
+    </div>
+    <p class="muted small">Les 100 derniers articles ouverts, conservés uniquement sur cet ordinateur.</p>
+    <ol id="history-list" class="items history"></ol>
+  </section>
+
+  <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <h2>Mes établissements</h2>
+    <p class="muted small">Un article s'ouvre d'abord avec le premier de la liste.
+      Changez l'ordre en faisant glisser les lignes, ou avec les flèches.</p>
+    <ol id="prio-list" class="items prio"></ol>
+    <p id="settings-status" class="notice" role="status" aria-live="polite" hidden></p>
+    <details class="sub" id="add-establishment">
+      <summary>Ajouter un établissement</summary>
+      <div id="add-picker"></div>
+      <div class="row"><button type="button" class="primary" id="btn-add-establishment">Ajouter</button></div>
+    </details>
+    <details class="sub" id="add-custom">
+      <summary>Mon établissement n'est pas dans la liste</summary>
+      <div id="custom-body"></div>
+    </details>
+    <div id="settings-extra"></div>
+    <h2 class="about-title">À propos</h2>
+    <div id="about" class="small"></div>
+  </section>
 </div>
 
-<section id="panel-open" role="tabpanel" aria-labelledby="tab-open">
-  <label for="input" class="sr-only">Lien, DOI, PMID ou liste de références</label>
-  <textarea id="input" rows="3" spellcheck="false" autocomplete="off"
-    placeholder="Collez un lien, un DOI, un PMID… ou une liste de références"></textarea>
-  <p class="hint">Entrée : ouvrir · Maj+Entrée : retour à la ligne</p>
-  <div class="page-actions" id="page-actions" hidden>
-    <button type="button" id="btn-current" hidden>Page actuelle via le proxy</button>
-    <button type="button" id="btn-copy-current" hidden>Copier le lien propre</button>
-  </div>
-  <div id="result"></div>
-  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-  <p class="login-line" id="login-line" hidden>
-    <button type="button" class="linklike" id="btn-login"></button>
-    <span class="muted">: vous saisissez vos identifiants sur la page de l'établissement, jamais dans Passe-Partout.</span>
-  </p>
-</section>
-
-<section id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
-  <div class="panel-head">
-    <h2>Historique</h2>
-    <button type="button" id="btn-clear-history" class="small danger">Effacer l'historique</button>
-  </div>
-  <p class="muted small">Les 100 derniers articles ouverts, conservés uniquement sur cet ordinateur.</p>
-  <ol id="history-list" class="items history"></ol>
-</section>
-
-<section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-  <h2>Proxys</h2>
-  <p class="muted small">Le modèle d'URL contient <code>{url}</code> (adresse brute) ou <code>{qurl}</code> (adresse encodée).
-    Le suffixe d'hôte sert à reconnaître et à nettoyer les liens déjà proxifiés.</p>
-  <form id="settings-form" novalidate>
-    <div id="proxy-list"></div>
-    <div class="row">
-      <button type="button" id="btn-add-proxy" class="small">Ajouter un proxy</button>
-      <button type="button" id="btn-reset-proxy" class="small">Rétablir le préréglage UB</button>
-      <button type="submit" class="primary">Enregistrer</button>
-    </div>
-    <p id="settings-status" class="notice" role="status" aria-live="polite" hidden></p>
-  </form>
-  <p class="muted small" id="storage-note"></p>
-</section>
-
 <footer class="disclaimer">
-  <span>Outil non officiel, sans lien avec l'université de Bordeaux.</span>
+  <span>Outil non officiel, sans lien avec les établissements cités.</span>
   <span class="footer-links">
+    <span class="signature">Dev by Alex B</span>
+    <a id="repo-link" target="_blank" rel="noopener">GitHub</a>
     <span id="version"></span>
     <a id="privacy-link" target="_blank" rel="noopener" hidden>Confidentialité</a>
     <button type="button" id="btn-install" class="linklike" hidden>Installer comme application</button>
   </span>
 </footer>`;
-
-/** Petit constructeur d'éléments : le texte est toujours inséré comme texte, jamais comme HTML. */
-function h(tag, props, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props ?? {})) {
-    if (value == null || value === false) continue;
-    if (key === 'class') node.className = value;
-    else if (key.startsWith('on') && typeof value === 'function') node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? '' : String(value));
-  }
-  for (const child of children.flat(Infinity)) {
-    if (child == null || child === false) continue;
-    node.append(child instanceof Node ? child : String(child));
-  }
-  return node;
-}
 
 export async function start(platform) {
   const app = createApp(platform);
@@ -144,23 +162,21 @@ function createApp(platform) {
     result: $('result'),
     notice: $('notice'),
     pageActions: $('page-actions'),
-    btnCurrent: $('btn-current'),
-    btnCopyCurrent: $('btn-copy-current'),
     loginLine: $('login-line'),
-    btnLogin: $('btn-login'),
-    proxyPicker: $('proxy-picker'),
-    proxySelect: $('proxy-select'),
+    chip: $('primary-chip'),
     historyList: $('history-list'),
     btnClearHistory: $('btn-clear-history'),
-    proxyList: $('proxy-list'),
-    settingsForm: $('settings-form'),
+    prioList: $('prio-list'),
     settingsStatus: $('settings-status'),
   };
 
+  const catalog = createCatalog(DATA);
   const resolver = createResolver();
   const results = new Map(); // clé d'élément → résolution reçue
   const opened = new Set(); // clés ouvertes pendant cette session
-  let settings = normalizeSettings(null);
+  let settings = normalizeSettings(null, catalog);
+  let chain = []; // proxys choisis, dans l'ordre de priorité, sans doublon
+  let known = []; // tous les proxys connus : pour reconnaître et nettoyer les liens
   let history = [];
   let items = [];
   let dirty = false; // vrai si l'utilisateur a modifié la zone de saisie
@@ -168,13 +184,26 @@ function createApp(platform) {
   let updateTimer = null;
   let renderQueued = false;
   let confirmOpenAll = false;
-  let draft = null;
   let clearArmed = false;
   let clearTimer = null;
+  let choosePicker = null;
+  let addPicker = null;
 
-  const proxy = () => activeProxy(settings);
+  const primary = () => chain[0];
   const resOf = (item) => results.get(item.key) ?? null;
-  const target = (res) => targetUrl(res, proxy(), settings.proxies);
+  const proxyLabel = (p) => (p.shortName ? `${p.shortName} — ${p.name}` : p.name);
+  const shortLabel = (p) => p.shortName || p.name;
+
+  function recompute() {
+    chain = proxyChain(chosenProxies(settings, catalog));
+    known = knownProxies(settings, catalog);
+  }
+
+  /** Adresse à ouvrir pour un élément : premier proxy, ou un proxy choisi (« Avec… »). */
+  function urlFor(item, res, proxy = primary()) {
+    if (item.kind === 'proxied') return proxy !== primary() && item.cleanUrl ? proxify(item.cleanUrl, proxy, known) : res.url;
+    return targetUrl(res, proxy, known);
+  }
 
   // ---------- Saisie et analyse ----------
 
@@ -195,7 +224,7 @@ function createApp(platform) {
     lastText = text;
     confirmOpenAll = false;
     clearNotice();
-    items = text.trim() ? parseInput(text, { proxies: settings.proxies }).items : [];
+    items = text.trim() ? parseInput(text, { proxies: known }).items : [];
     // La recherche démarre tout de suite : quand on appuie sur Entrée, l'adresse est souvent déjà prête.
     resolveAll(items.filter((it) => !results.has(it.key) || results.get(it.key).status === 'error'));
     render();
@@ -223,8 +252,8 @@ function createApp(platform) {
     const text = await platform.clipboard.read();
     if (!text || !text.trim() || text === ui.input.value) return;
     if (dirty && ui.input.value.trim()) return;
-    if (!parseInput(text, { proxies: settings.proxies }).items.length) return;
-    setInput(text, true);
+    if (!parseInput(text, { proxies: known }).items.length) return;
+    setInput(text, !$('main-ui').hidden);
   }
 
   function onKeyDown(event) {
@@ -239,8 +268,7 @@ function createApp(platform) {
       openItems(items, { single: true, fromEnter: true });
       return;
     }
-    const button = root.querySelector('[data-focus-id="open-all"], [data-focus-id="confirm-open-all"]');
-    button?.focus();
+    root.querySelector('[data-focus-id="open-all"], [data-focus-id="confirm-open-all"]')?.focus();
   }
 
   // ---------- Affichage du résultat ----------
@@ -254,10 +282,14 @@ function createApp(platform) {
     });
   }
 
+  function refocus(focusId) {
+    if (focusId) root.querySelector(`[data-focus-id="${CSS.escape(focusId)}"]`)?.focus();
+  }
+
   function render() {
     const focusId = document.activeElement?.dataset?.focusId;
     ui.result.replaceChildren(...renderResult());
-    if (focusId) root.querySelector(`[data-focus-id="${CSS.escape(focusId)}"]`)?.focus();
+    refocus(focusId);
   }
 
   function renderResult() {
@@ -275,6 +307,39 @@ function createApp(platform) {
     return resOf(item)?.status ?? 'pending';
   }
 
+  /** Menu « Avec… » : ouvrir avec un autre établissement de la liste. */
+  function withMenu(label, focusId, onPick) {
+    if (chain.length < 2) return null;
+    return h(
+      'details',
+      { class: 'menu' },
+      h('summary', { class: 'menu-button', 'aria-label': label, title: label, 'data-focus-id': focusId }, 'Avec…'),
+      h(
+        'div',
+        { class: 'menu-list', role: 'menu' },
+        chain.map((p) =>
+          h(
+            'button',
+            {
+              type: 'button',
+              role: 'menuitem',
+              onclick: (event) => {
+                event.currentTarget.closest('details').open = false;
+                onPick(p);
+              },
+            },
+            badge(p, 'sm'),
+            proxyLabel(p),
+          ),
+        ),
+      ),
+    );
+  }
+
+  function canChooseProxy(item, res) {
+    return item.kind === 'proxied' ? !!item.cleanUrl : !!res?.proxy;
+  }
+
   function itemRow(item, status, { single = false } = {}) {
     const res = resOf(item);
     const title = res?.title || item.label;
@@ -284,15 +349,13 @@ function createApp(platform) {
       actions.push(
         h(
           'button',
-          {
-            type: 'button',
-            class: single ? 'primary' : 'small',
-            'data-focus-id': `open:${item.key}`,
-            onclick: () => openItems([item], { single: true }),
-          },
+          { type: 'button', class: single ? 'primary' : 'small', 'data-focus-id': `open:${item.key}`, onclick: () => openItems([item], { single: true }) },
           res?.status === 'notfound' ? 'Ouvrir quand même' : 'Ouvrir',
         ),
       );
+      if (canChooseProxy(item, res)) {
+        actions.push(withMenu('Ouvrir avec un autre établissement', `with:${item.key}`, (p) => openItems([item], { single: true, proxy: p })));
+      }
     }
     if (single && res?.proxy) {
       actions.push(
@@ -320,7 +383,7 @@ function createApp(platform) {
         res?.title && title !== item.label ? h('div', { class: 'item-sub' }, item.label) : null,
         h('div', { class: 'item-status' }, statusText),
       ),
-      actions.length ? h('div', { class: 'item-actions' }, actions) : null,
+      h('div', { class: 'item-actions' }, actions),
     );
   }
 
@@ -343,18 +406,11 @@ function createApp(platform) {
   }
 
   function linkLine(label, url) {
-    return h(
-      'div',
-      { class: 'clean-line' },
-      h('span', { class: 'clean-label' }, label),
-      h('code', { class: 'clean-url' }, url),
-      copyButton('Copier', () => url, `copy:${url}`),
-    );
+    return h('div', { class: 'clean-line' }, h('span', { class: 'clean-label' }, label), h('code', { class: 'clean-url' }, url), copyButton('Copier', () => url, `copy:${url}`));
   }
 
   function renderList(duplicates) {
-    const toOpen = items.filter((it) => !duplicates.has(it.key) && resOf(it)?.status !== 'notfound');
-    const n = toOpen.length;
+    const n = items.filter((it) => !duplicates.has(it.key) && resOf(it)?.status !== 'notfound').length;
     const head = h('div', { class: 'list-head' }, h('span', { class: 'count' }, `${items.length} éléments reconnus`));
     if (confirmOpenAll) {
       head.append(
@@ -367,7 +423,6 @@ function createApp(platform) {
             {
               type: 'button',
               class: 'ghost',
-              'data-focus-id': 'cancel-open-all',
               onclick: () => {
                 confirmOpenAll = false;
                 render();
@@ -379,27 +434,21 @@ function createApp(platform) {
         ),
       );
     } else {
-      head.append(
-        h(
-          'button',
-          { type: 'button', class: 'primary', 'data-focus-id': 'open-all', disabled: n === 0, onclick: () => openAll(false) },
-          `Tout ouvrir (${n})`,
-        ),
-      );
+      head.append(h('button', { type: 'button', class: 'primary', 'data-focus-id': 'open-all', disabled: n === 0, onclick: () => openAll(false) }, `Tout ouvrir (${n})`));
     }
     return [
       head,
       h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))),
-      h('p', { class: 'tip' }, "Astuce : connectez-vous d'abord (lien « Se connecter » en bas), sinon chaque onglet demandera vos identifiants."),
+      h('p', { class: 'tip' }, "Astuce : connectez-vous d'abord (« Se connecter », en bas), sinon chaque onglet demandera vos identifiants."),
     ];
   }
 
-  function copyButton(label, getText, focusId) {
+  function copyButton(label, getText, focusId, cls = 'small ghost') {
     const button = h(
       'button',
       {
         type: 'button',
-        class: 'small ghost',
+        class: cls,
         'data-focus-id': focusId,
         onclick: async () => {
           const ok = await platform.clipboard.write(getText());
@@ -443,9 +492,7 @@ function createApp(platform) {
       h(
         'ul',
         { class: 'blocked-links' },
-        jobs.map((job) =>
-          h('li', {}, h('a', { href: job.url, target: '_blank', rel: 'noopener noreferrer', onclick: () => afterManualOpen(job) }, job.title)),
-        ),
+        jobs.map((job) => h('li', {}, h('a', { href: job.url, target: '_blank', rel: 'noopener noreferrer', onclick: () => afterManualOpen(job) }, job.title))),
       ),
       h(
         'details',
@@ -454,19 +501,11 @@ function createApp(platform) {
         h(
           'ol',
           {},
-          h(
-            'li',
-            {},
-            "Cliquez sur l'icône de pop-up bloqué (une petite fenêtre barrée), à droite de la barre d'adresse. Dans l'application installée, elle apparaît en haut de la fenêtre.",
-          ),
+          h('li', {}, "Cliquez sur l'icône de pop-up bloqué (une petite fenêtre barrée), à droite de la barre d'adresse. Dans l'application installée, elle apparaît en haut de la fenêtre."),
           h('li', {}, `Choisissez « Toujours autoriser les pop-ups et les redirections de ${origin} », puis « OK ».`),
           h('li', {}, 'Cliquez à nouveau sur « Tout ouvrir ».'),
         ),
-        h(
-          'p',
-          { class: 'muted' },
-          `Autre méthode : collez chrome://settings/content/popups dans la barre d'adresse, puis ajoutez ${origin} dans « Autorisés à envoyer des pop-ups et à utiliser des redirections ».`,
-        ),
+        h('p', { class: 'muted' }, `Autre méthode : collez chrome://settings/content/popups dans la barre d'adresse, puis ajoutez ${origin} dans « Autorisés à envoyer des pop-ups et à utiliser des redirections ».`),
       ),
     );
     showNotice(box, 'warn');
@@ -481,27 +520,30 @@ function createApp(platform) {
 
   // ---------- Ouverture ----------
 
-  async function openItems(list, { single = false, direct = false, fromEnter = false } = {}) {
+  async function openItems(list, { single = false, direct = false, fromEnter = false, proxy = null } = {}) {
     clearNotice();
     const resolutions = await Promise.all(resolveAll(list));
     if (fromEnter && resolutions[0]?.status === 'notfound') {
       showNotice(`${resolutions[0].message} Vérifiez-le, ou cliquez sur « Ouvrir quand même ».`, 'warn');
       return;
     }
+    const via = proxy ?? primary();
     const jobs = [];
     const seen = new Set();
     list.forEach((item, i) => {
       const res = resolutions[i];
-      const url = direct ? (item.kind === 'proxied' ? item.cleanUrl || res.url : res.url) : target(res);
+      const url = direct ? (item.kind === 'proxied' ? item.cleanUrl || res.url : res.url) : urlFor(item, res, via);
       if (!url || seen.has(url)) return;
       seen.add(url);
-      jobs.push({ item, res, url, title: res.title || item.label });
+      const usesProxy = !direct && canChooseProxy(item, res) && (item.kind !== 'proxied' || via !== primary());
+      jobs.push({ item, res, url, title: res.title || item.label, viaProxy: usesProxy ? via : null });
     });
     await runJobs(jobs, { single });
   }
 
   async function runJobs(jobs, { single }) {
     if (!jobs.length) return;
+    const firstUses = await noteProxyUse(jobs.map((j) => j.viaProxy).filter(Boolean));
     if (platform.historyBeforeOpen) await saveHistory(addToHistory(history, jobs.map((j) => makeEntry(j.item, j.res))));
     const done = [];
     const blocked = [];
@@ -509,14 +551,36 @@ function createApp(platform) {
       const ok = await platform.open(job.url, { active: single });
       (ok ? done : blocked).push(job);
     }
-    if (!platform.historyBeforeOpen && done.length) {
-      await saveHistory(addToHistory(history, done.map((j) => makeEntry(j.item, j.res))));
-    }
+    if (!platform.historyBeforeOpen && done.length) await saveHistory(addToHistory(history, done.map((j) => makeEntry(j.item, j.res))));
     done.forEach((job) => opened.add(job.item.key));
     if (done.length) dirty = false;
     render();
     if (blocked.length) showBlocked(blocked);
+    else if (firstUses.length) showFirstUse(firstUses);
     else if (single && platform.closeAfterOpen) platform.close();
+  }
+
+  /** Note la première utilisation d'un proxy (une nouvelle connexion sera demandée). */
+  async function noteProxyUse(proxies) {
+    const firsts = [];
+    let next = settings;
+    for (const p of new Set(proxies)) {
+      const r = markProxyUsed(next, p.id);
+      next = r.settings;
+      if (r.firstUse) firsts.push(p);
+    }
+    if (next !== settings) {
+      settings = next;
+      await platform.storage.saveSettings(settings);
+    }
+    return firsts;
+  }
+
+  function showFirstUse(proxies) {
+    showNotice(
+      `Première ouverture via ${proxies.map(shortLabel).join(', ')} : chaque établissement demande sa propre connexion. Identifiez-vous sur sa page avec vos identifiants de cet établissement.`,
+      'info',
+    );
   }
 
   async function openAll(confirmed) {
@@ -526,49 +590,74 @@ function createApp(platform) {
     if (list.length > CONFIRM_ABOVE && !confirmed) {
       confirmOpenAll = true;
       render();
-      root.querySelector('[data-focus-id="confirm-open-all"]')?.focus();
+      refocus('confirm-open-all');
       return;
     }
     confirmOpenAll = false;
     await openItems(list, { single: false });
   }
 
-  async function openLogin() {
-    const url = loginUrlFor(proxy());
+  async function openLogin(proxy) {
+    const url = proxy.loginUrl;
     if (!url) return;
+    await noteProxyUse([proxy]);
     const ok = await platform.open(url, { active: true });
-    if (!ok) showBlocked([{ url, title: `Page de connexion — ${proxy().name}` }]);
+    if (!ok) showBlocked([{ url, title: `Page de connexion — ${proxy.name}` }]);
     else if (platform.closeAfterOpen) platform.close();
   }
 
   // ---------- Page actuelle (extension uniquement) ----------
 
   async function initPageActions() {
+    ui.pageActions.replaceChildren();
+    ui.pageActions.hidden = true;
     if (!platform.currentTab) return;
     const tab = await platform.currentTab();
     if (!tab?.url || !/^https?:/i.test(tab.url)) return;
-    const [item] = parseInput(tab.url, { proxies: settings.proxies }).items;
+    const [item] = parseInput(tab.url, { proxies: known }).items;
     if (!item || item.kind === 'free') return;
+    const buttons = [];
     if (item.kind === 'proxied') {
-      if (!item.cleanUrl) return;
-      ui.pageActions.hidden = false;
-      ui.btnCopyCurrent.hidden = false;
-      ui.btnCopyCurrent.addEventListener('click', async () => {
-        const ok = await platform.clipboard.write(item.cleanUrl);
-        flashButton(ui.btnCopyCurrent, ok ? 'Lien propre copié ✓' : 'Copie impossible');
+      if (item.cleanUrl) {
+        const copy = h('button', { type: 'button' }, 'Copier le lien propre');
+        copy.addEventListener('click', async () => flashButton(copy, (await platform.clipboard.write(item.cleanUrl)) ? 'Lien propre copié ✓' : 'Copie impossible'));
+        buttons.push(copy);
+        const current = proxyForUrl(tab.url, chain);
+        const next = nextProxy(chain, current ? chain.slice(0, chain.indexOf(current) + 1).map((p) => p.id) : []);
+        if (next && next !== current) {
+          buttons.push(
+            h(
+              'button',
+              {
+                type: 'button',
+                title: "L'éditeur demande de payer ? Essayez avec l'établissement suivant de votre liste.",
+                onclick: async () => {
+                  await noteProxyUse([next]);
+                  await platform.updateTab(tab.id, reopenWith(tab.url, next, known));
+                  platform.close();
+                },
+              },
+              `Essayer avec le proxy suivant (${shortLabel(next)})`,
+            ),
+          );
+        }
+      }
+    } else {
+      const current = h('button', { type: 'button' }, 'Page actuelle via le proxy');
+      current.addEventListener('click', async () => {
+        current.disabled = true;
+        current.textContent = 'Recherche…';
+        const [res] = await Promise.all(resolveAll([item]));
+        await noteProxyUse(res.proxy ? [primary()] : []);
+        await saveHistory(addToHistory(history, [makeEntry(item, res)]));
+        await platform.updateTab(tab.id, urlFor(item, res));
+        platform.close();
       });
-      return;
+      buttons.push(current);
     }
+    if (!buttons.length) return;
+    ui.pageActions.replaceChildren(...buttons);
     ui.pageActions.hidden = false;
-    ui.btnCurrent.hidden = false;
-    ui.btnCurrent.addEventListener('click', async () => {
-      ui.btnCurrent.disabled = true;
-      ui.btnCurrent.textContent = 'Recherche…';
-      const [res] = await Promise.all(resolveAll([item]));
-      await saveHistory(addToHistory(history, [makeEntry(item, res)]));
-      await platform.updateTab(tab.id, target(res));
-      platform.close();
-    });
   }
 
   // ---------- Historique ----------
@@ -603,6 +692,7 @@ function createApp(platform) {
             'div',
             { class: 'item-actions' },
             h('button', { type: 'button', class: 'small', 'data-focus-id': `reopen:${i}`, onclick: () => reopen(entry) }, 'Rouvrir'),
+            entry.proxy ? withMenu('Rouvrir avec un autre établissement', `rewith:${i}`, (p) => reopen(entry, p)) : null,
             copyButton('Copier le lien propre', () => cleanLink(entry), `history-copy:${i}`),
           ),
         );
@@ -610,9 +700,10 @@ function createApp(platform) {
     );
   }
 
-  async function reopen(entry) {
-    const url = reopenUrl(entry, proxy(), settings.proxies);
+  async function reopen(entry, proxy = primary()) {
+    const url = entry.proxy && proxy ? proxify(entry.url, proxy, known) : entry.url;
     const updated = { ...entry, at: new Date().toISOString() };
+    const firstUses = entry.proxy ? await noteProxyUse([proxy]) : [];
     if (platform.historyBeforeOpen) await saveHistory(addToHistory(history, [updated]));
     const ok = await platform.open(url, { active: true });
     if (!ok) {
@@ -621,7 +712,10 @@ function createApp(platform) {
       return;
     }
     if (!platform.historyBeforeOpen) await saveHistory(addToHistory(history, [updated]));
-    if (platform.closeAfterOpen) platform.close();
+    if (firstUses.length) {
+      selectTab('open');
+      showFirstUse(firstUses);
+    } else if (platform.closeAfterOpen) platform.close();
   }
 
   function resetClearButton() {
@@ -644,109 +738,14 @@ function createApp(platform) {
     renderHistory();
   }
 
-  // ---------- Réglages ----------
+  // ---------- Établissements : choix et réglages ----------
 
-  function applySettings() {
-    ui.proxyPicker.hidden = settings.proxies.length < 2;
-    ui.proxySelect.replaceChildren(
-      ...settings.proxies.map((p) => h('option', { value: p.id, selected: p.id === settings.activeProxyId }, p.name)),
-    );
-    ui.loginLine.hidden = !loginUrlFor(proxy());
-    ui.btnLogin.textContent = `Se connecter (${proxy().name})`;
-    lastText = null;
-    update();
-  }
-
-  function openSettings() {
-    draft = structuredClone(settings);
-    ui.settingsStatus.hidden = true;
-    drawProxyForms({});
-  }
-
-  function drawProxyForms(errors) {
-    ui.proxyList.replaceChildren(...draft.proxies.map((p, i) => proxyFieldset(p, i, errors[i] ?? {})));
-  }
-
-  function proxyFieldset(p, index, errors) {
-    const base = `proxy-${index}`;
-    const field = (name, label, attrs = {}) => {
-      const id = `${base}-${name}`;
-      const error = errors[name];
-      return h(
-        'div',
-        { class: 'field' },
-        h('label', { for: id }, label),
-        h('input', {
-          id,
-          type: 'text',
-          value: p[name] ?? '',
-          spellcheck: 'false',
-          autocomplete: 'off',
-          'aria-invalid': error ? 'true' : null,
-          'aria-describedby': error ? `${id}-error` : null,
-          ...attrs,
-          oninput: (event) => {
-            p[name] = event.target.value;
-          },
-        }),
-        error ? h('p', { class: 'field-error', id: `${id}-error` }, error) : null,
-      );
-    };
-    return h(
-      'fieldset',
-      { class: 'proxy' },
-      h('legend', {}, p.name?.trim() || 'Nouveau proxy'),
-      draft.proxies.length > 1
-        ? h(
-            'label',
-            { class: 'radio' },
-            h('input', {
-              type: 'radio',
-              name: 'active-proxy',
-              value: p.id,
-              checked: p.id === draft.activeProxyId,
-              onchange: () => {
-                draft.activeProxyId = p.id;
-              },
-            }),
-            ' Proxy actif',
-          )
-        : null,
-      field('name', 'Nom'),
-      field('template', "Modèle d'URL", {
-        placeholder: 'https://…/login?url={url}',
-        onchange: (event) => {
-          if (String(p.hostSuffix || '').trim()) return;
-          p.hostSuffix = suggestHostSuffix(event.target.value);
-          const suffixInput = $(`${base}-hostSuffix`);
-          if (suffixInput) suffixInput.value = p.hostSuffix;
-        },
-      }),
-      field('hostSuffix', "Suffixe d'hôte", { placeholder: 'docelec.u-bordeaux.fr' }),
-      field('loginUrl', 'Page de connexion (facultatif)', { placeholder: 'https://…/login' }),
-      draft.proxies.length > 1
-        ? h('button', { type: 'button', class: 'small danger', onclick: () => removeProxy(index) }, 'Supprimer ce proxy')
-        : null,
-    );
-  }
-
-  function addProxy() {
-    draft.proxies.push({ id: newProxyId(), name: '', template: '', hostSuffix: '', loginUrl: '' });
-    drawProxyForms({});
-    $(`proxy-${draft.proxies.length - 1}-name`)?.focus();
-  }
-
-  function removeProxy(index) {
-    draft.proxies.splice(index, 1);
-    if (!draft.proxies.some((p) => p.id === draft.activeProxyId)) draft.activeProxyId = draft.proxies[0].id;
-    drawProxyForms({});
-  }
-
-  function resetPreset() {
-    const i = draft.proxies.findIndex((p) => p.id === DEFAULT_PROXY.id);
-    if (i >= 0) draft.proxies[i] = { ...DEFAULT_PROXY };
-    else draft.proxies.unshift({ ...DEFAULT_PROXY });
-    drawProxyForms({});
+  async function saveSettings(next, message) {
+    settings = normalizeSettings(next, catalog);
+    recompute();
+    await platform.storage.saveSettings(settings);
+    applySettings();
+    if (message) settingsStatus(message, 'ok');
   }
 
   function settingsStatus(text, tone) {
@@ -755,26 +754,232 @@ function createApp(platform) {
     ui.settingsStatus.hidden = false;
   }
 
-  async function saveSettingsForm(event) {
-    event.preventDefault();
-    const errors = {};
-    draft.proxies.forEach((p, i) => {
-      for (const key of ['name', 'template', 'hostSuffix', 'loginUrl']) p[key] = String(p[key] ?? '').trim();
-      if (!p.hostSuffix) p.hostSuffix = suggestHostSuffix(p.template);
-      const found = validateProxy(p);
-      if (Object.keys(found).length) errors[i] = found;
+  /** Formulaire « proxy personnalisé » (nom, modèle, suffixe d'hôte, page de connexion). */
+  function customForm(idPrefix, submitLabel, onSubmit) {
+    const values = { name: '', template: '', hostSuffix: '', loginUrl: '' };
+    const form = h('form', { class: 'custom-form', novalidate: true });
+    const field = (name, label, errors, attrs = {}) => {
+      const id = `${idPrefix}-${name}`;
+      return h(
+        'div',
+        { class: 'field' },
+        h('label', { for: id }, label),
+        h('input', {
+          id,
+          type: 'text',
+          value: values[name],
+          spellcheck: 'false',
+          autocomplete: 'off',
+          'aria-invalid': errors[name] ? 'true' : null,
+          'aria-describedby': errors[name] ? `${id}-error` : null,
+          ...attrs,
+          oninput: (event) => {
+            values[name] = event.target.value;
+          },
+        }),
+        errors[name] ? h('p', { class: 'field-error', id: `${id}-error` }, errors[name]) : null,
+      );
+    };
+    const draw = (errors = {}) => {
+      form.replaceChildren(
+        field('name', 'Nom', errors, { placeholder: 'Université d’Exemple' }),
+        field('template', "Modèle d'URL", errors, { placeholder: 'https://ezproxy.univ-exemple.fr/login?url={url}' }),
+        h('p', { class: 'help' }, '{url} : adresse brute de l’article, toujours à la fin. {qurl} : adresse encodée.'),
+        field('hostSuffix', "Suffixe d'hôte", errors, { placeholder: 'ezproxy.univ-exemple.fr' }),
+        field('loginUrl', 'Page de connexion (facultatif)', errors, { placeholder: 'https://ezproxy.univ-exemple.fr/login' }),
+        h(
+          'div',
+          { class: 'row' },
+          h('button', { type: 'submit', class: 'primary' }, submitLabel),
+          h('a', { href: proposeIssueUrl(values.name), target: '_blank', rel: 'noopener', class: 'small' }, 'Proposer cet établissement pour la liste'),
+        ),
+      );
+    };
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      for (const k of Object.keys(values)) values[k] = values[k].trim();
+      if (!values.hostSuffix) values.hostSuffix = suggestHostSuffix(values.template);
+      const errors = validateProxy(values);
+      if (Object.keys(errors).length) {
+        draw(errors);
+        form.querySelector('[aria-invalid="true"]')?.focus();
+        return;
+      }
+      onSubmit({ ...values });
     });
-    if (Object.keys(errors).length) {
-      drawProxyForms(errors);
-      settingsStatus('Corrigez les champs signalés.', 'error');
-      ui.proxyList.querySelector('[aria-invalid="true"]')?.focus();
-      return;
+    draw();
+    return form;
+  }
+
+  function showChooser() {
+    $('main-ui').hidden = true;
+    ui.chip.hidden = true;
+    $('panel-choose').hidden = false;
+    if (!choosePicker) {
+      choosePicker = createPicker({
+        catalog,
+        initialId: settings.proxies.find((p) => p.kind === 'establishment')?.id ?? catalog.defaultId,
+        idPrefix: 'choose',
+        onChange: (e) => {
+          const button = $('btn-choose');
+          button.disabled = !e;
+          button.textContent = e ? `Valider : ${e.shortName ? `${e.shortName} — ` : ''}${e.name}` : 'Choisissez un établissement';
+        },
+        onActivate: (e) => chooseEstablishment(e),
+      });
+      $('choose-picker').replaceChildren(choosePicker.element);
+      $('btn-choose').addEventListener('click', () => chooseEstablishment(choosePicker.selected()));
+      $('choose-custom-body').replaceChildren(
+        customForm('choose-custom', 'Utiliser ce proxy', (values) => finishChoice(addCustomProxy(withProxies(settings, []), values))),
+      );
     }
-    settings = normalizeSettings(draft);
-    await platform.storage.saveSettings(settings);
-    applySettings();
-    openSettings();
-    settingsStatus('Réglages enregistrés ✓', 'ok');
+    choosePicker.focus();
+  }
+
+  function chooseEstablishment(e) {
+    if (!e) return;
+    const custom = settings.chosen ? settings.proxies.filter((p) => p.kind === 'custom') : [];
+    finishChoice(withProxies(settings, [{ kind: 'establishment', id: e.id }, ...custom]));
+  }
+
+  async function finishChoice(next) {
+    await saveSettings({ ...next, chosen: true });
+    showMain();
+    await platform.afterChoose?.(chain);
+    const p = primary();
+    const lines = [h('p', {}, `C'est enregistré : vos articles s'ouvriront via ${proxyLabel(p)}. Vous pourrez changer dans les Réglages.`)];
+    if (platform.storage.available === false) {
+      const link = `${PAGES_URL}?etab=${encodeURIComponent(settings.proxies.filter((x) => x.kind === 'establishment').map((x) => x.id).join(','))}`;
+      lines.push(h('p', {}, 'Ce navigateur n’enregistre pas les réglages. Gardez ce lien prêt à l’emploi en favori : ', h('a', { href: link }, link)));
+    }
+    showNotice(h('div', {}, lines), 'ok');
+  }
+
+  function showMain() {
+    $('panel-choose').hidden = true;
+    $('main-ui').hidden = false;
+    ui.chip.hidden = false;
+    ui.input.focus();
+  }
+
+  function applySettings() {
+    const p = primary();
+    ui.chip.replaceChildren(badge(p, 'sm'), h('span', {}, shortLabel(p)));
+    ui.chip.title = `Vos articles s'ouvrent d'abord via ${p.name}. Cliquez pour changer.`;
+    renderLoginLine();
+    lastText = null;
+    update();
+    if (!$('panel-settings').hidden) renderSettings();
+  }
+
+  function renderLoginLine() {
+    const withLogin = chain.filter((p) => p.loginUrl);
+    ui.loginLine.hidden = !withLogin.length;
+    ui.loginLine.replaceChildren(
+      h('span', {}, 'Se connecter : '),
+      ...withLogin.map((p) => h('button', { type: 'button', class: 'login-button', title: `Page de connexion — ${p.name}`, onclick: () => openLogin(p) }, badge(p, 'sm'), shortLabel(p))),
+      h('span', { class: 'muted' }, ' vous saisissez vos identifiants sur la page de l’établissement, jamais dans Passe-Partout.'),
+    );
+  }
+
+  function prioRow(p, index, count) {
+    const entry = p.kind === 'establishment' ? catalog.get(p.id) : null;
+    const sub = [p.kind === 'custom' ? 'Proxy personnalisé' : [p.city, TYPE_LABELS[entry?.type]].filter(Boolean).join(' · '), index === 0 ? 'utilisé en premier' : null].filter(Boolean).join(' · ');
+    const li = h(
+      'li',
+      { class: 'item prio-item', draggable: 'true', 'data-id': p.id },
+      h('span', { class: 'drag', title: "Faire glisser pour changer l'ordre", 'aria-hidden': 'true' }, '⋮⋮'),
+      badge(p),
+      h(
+        'div',
+        { class: 'item-main' },
+        h('div', { class: 'item-title' }, p.name, p.needsCheck ? h('span', { class: 'tag tag-warn' }, 'à vérifier') : null),
+        h('div', { class: 'item-sub' }, sub),
+        p.note ? h('div', { class: 'picker-note' }, p.note) : null,
+        h(
+          'div',
+          { class: 'prio-links' },
+          h('button', { type: 'button', class: 'linklike small', disabled: count <= 1, onclick: () => saveSettings(removeProxy(settings, p.id), `${shortLabel(p)} retiré ✓`) }, 'Retirer'),
+          entry ? h('a', { href: reportIssueUrl(entry), target: '_blank', rel: 'noopener', class: 'small' }, 'Signaler une erreur') : null,
+        ),
+      ),
+      h(
+        'div',
+        { class: 'prio-arrows' },
+        h('button', { type: 'button', class: 'small icon', 'aria-label': `Monter ${p.name}`, 'data-focus-id': `up:${p.id}`, disabled: index === 0, onclick: () => move(p.id, -1, `up:${p.id}`) }, '↑'),
+        h('button', { type: 'button', class: 'small icon', 'aria-label': `Descendre ${p.name}`, 'data-focus-id': `down:${p.id}`, disabled: index === count - 1, onclick: () => move(p.id, 1, `down:${p.id}`) }, '↓'),
+      ),
+    );
+    li.addEventListener('dragstart', (event) => {
+      event.dataTransfer.setData('text/plain', p.id);
+      event.dataTransfer.effectAllowed = 'move';
+      li.classList.add('dragging');
+    });
+    li.addEventListener('dragend', () => li.classList.remove('dragging'));
+    li.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      li.classList.add('drop-target');
+    });
+    li.addEventListener('dragleave', () => li.classList.remove('drop-target'));
+    li.addEventListener('drop', (event) => {
+      event.preventDefault();
+      li.classList.remove('drop-target');
+      const id = event.dataTransfer.getData('text/plain');
+      if (id && id !== p.id) saveSettings(placeProxy(settings, id, index), 'Ordre enregistré ✓');
+    });
+    return li;
+  }
+
+  async function move(id, delta, focusId) {
+    await saveSettings(moveProxy(settings, id, delta), 'Ordre enregistré ✓');
+    refocus(focusId);
+    if (document.activeElement?.disabled || !root.contains(document.activeElement)) refocus(focusId.replace(/^up:|^down:/, delta < 0 ? 'down:' : 'up:'));
+  }
+
+  function renderSettings() {
+    const proxies = chosenProxies(settings, catalog);
+    ui.prioList.replaceChildren(...proxies.map((p, i) => prioRow(p, i, proxies.length)));
+    if (!addPicker) {
+      addPicker = createPicker({ catalog, idPrefix: 'add', onActivate: (e) => addChosen(e) });
+      $('add-picker').replaceChildren(addPicker.element);
+      $('btn-add-establishment').addEventListener('click', () => addChosen(addPicker.selected()));
+      $('custom-body').replaceChildren(
+        customForm('custom', 'Ajouter ce proxy', async (values) => {
+          await saveSettings(addCustomProxy(settings, values), `${values.name} ajouté ✓`);
+          $('add-custom').open = false;
+        }),
+      );
+    }
+    addPicker.setExclude(new Set(settings.proxies.filter((p) => p.kind === 'establishment').map((p) => p.id)));
+    platform.renderSettingsExtra?.($('settings-extra'), { settings, chain, save: saveSettings, h });
+    renderAbout();
+  }
+
+  async function addChosen(e) {
+    if (!e) return;
+    await saveSettings(addEstablishment(settings, e.id), `${e.shortName || e.name} ajouté ✓ — il demandera sa propre connexion la première fois.`);
+    await platform.afterChoose?.(chain);
+  }
+
+  function renderAbout() {
+    const ids = settings.proxies.filter((p) => p.kind === 'establishment').map((p) => p.id);
+    const ready = ids.length ? `${PAGES_URL}?etab=${ids.join(',')}` : null;
+    $('about').replaceChildren(
+      h('p', {}, h('strong', {}, `Passe-Partout${platform.version ? ` v${platform.version}` : ''}`), ' · ', SIGNATURE, ' · ', h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, 'Code source (GitHub)')),
+      h('p', { class: 'muted' }, `Outil non officiel, sans lien avec les établissements cités. Liste des établissements : ${catalog.list.length} entrées (version ${catalog.version}).`),
+      ready
+        ? h(
+            'p',
+            {},
+            'Version web prête à l’emploi pour vos favoris (utile sur les PC qui effacent tout à la fermeture) : ',
+            h('code', { class: 'ready-link' }, ready),
+            ' ',
+            copyButton('Copier', () => ready, 'copy-ready'),
+          )
+        : null,
+      h('p', { class: 'muted' }, platform.storageNote ?? ''),
+    );
   }
 
   // ---------- Onglets ----------
@@ -791,7 +996,10 @@ function createApp(platform) {
       resetClearButton();
       renderHistory();
     }
-    if (name === 'settings') openSettings();
+    if (name === 'settings') {
+      ui.settingsStatus.hidden = true;
+      renderSettings();
+    }
     if (focusTab) $(`tab-${name}`).focus();
     else if (name === 'open') ui.input.focus();
   }
@@ -817,35 +1025,34 @@ function createApp(platform) {
     ui.input.addEventListener('keydown', onKeyDown);
     for (const t of TABS) $(`tab-${t}`).addEventListener('click', () => selectTab(t));
     root.querySelector('[role="tablist"]').addEventListener('keydown', onTabKey);
-    ui.proxySelect.addEventListener('change', async () => {
-      settings = { ...settings, activeProxyId: ui.proxySelect.value };
-      await platform.storage.saveSettings(settings);
-      applySettings();
-    });
-    ui.btnLogin.addEventListener('click', openLogin);
+    ui.chip.addEventListener('click', () => selectTab('settings'));
     ui.btnClearHistory.addEventListener('click', onClearHistory);
-    ui.settingsForm.addEventListener('submit', saveSettingsForm);
-    $('btn-add-proxy').addEventListener('click', addProxy);
-    $('btn-reset-proxy').addEventListener('click', resetPreset);
   }
 
   async function init() {
-    settings = normalizeSettings(await platform.storage.getSettings());
+    const stored = await platform.storage.getSettings();
+    settings = normalizeSettings(stored, catalog);
+    const fromLink = settingsFromEtabParam(platform.etabParam?.(), catalog, stored);
+    if (fromLink) settings = fromLink;
+    if (fromLink || (stored && stored.version !== settings.version)) await platform.storage.saveSettings(settings);
+    recompute();
     history = sanitizeHistory(await platform.storage.getHistory());
+
     $('version').textContent = platform.version ? `v${platform.version}` : '';
+    $('repo-link').href = REPO_URL;
     if (platform.privacyUrl) {
       $('privacy-link').href = platform.privacyUrl;
       $('privacy-link').hidden = false;
     }
-    $('storage-note').textContent = platform.storageNote ?? '';
     bindEvents();
     applySettings();
-    ui.input.focus();
+    if (settings.chosen) showMain();
+    else showChooser();
 
     const pending = platform.pendingInput ? await platform.pendingInput() : null;
     if (pending) setInput(pending, false);
     else await refreshFromClipboard();
-    ui.input.focus();
+    if (settings.chosen) ui.input.focus();
 
     await initPageActions();
 
@@ -857,8 +1064,10 @@ function createApp(platform) {
     }
     platform.storage.onChanged?.((what, value) => {
       if (what === 'settings') {
-        settings = normalizeSettings(value);
+        settings = normalizeSettings(value, catalog);
+        recompute();
         applySettings();
+        if (settings.chosen && !$('panel-choose').hidden) showMain();
       } else if (what === 'history') {
         history = sanitizeHistory(value);
         if (!$('panel-history').hidden) renderHistory();

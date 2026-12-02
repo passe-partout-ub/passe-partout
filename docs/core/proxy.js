@@ -1,19 +1,18 @@
 /**
- * Proxy EZproxy : ajouter le proxy devant une URL, reconnaître un lien déjà proxifié,
- * et retrouver le lien d'origine (« lien propre »).
+ * Proxys (EZproxy et OpenAthens) : ajouter le proxy devant une URL, reconnaître un lien déjà proxifié,
+ * retrouver le lien d'origine (« lien propre »).
+ *
+ * Un proxy est un objet { id, name, template, hostSuffix, extraHosts?, system?, loginUrl? } :
+ * - template : modèle d'URL avec {url} (URL brute, forme EZproxy « login?url= », toujours en dernier)
+ *   ou {qurl} (URL encodée : « login?qurl= », redirecteur OpenAthens) ;
+ * - hostSuffix : suffixe des noms d'hôte proxifiés (« docelec.u-bordeaux.fr ») ;
+ * - extraHosts : autres hôtes du proxy, par exemple un serveur de connexion hors du suffixe.
  */
 import { safeDecode } from './text.js';
 import { stripTracking, toUrl, unwrapRedirects } from './urls.js';
 
-export const DEFAULT_PROXY = Object.freeze({
-  id: 'ub',
-  name: 'Université de Bordeaux',
-  template: 'https://docelec.u-bordeaux.fr/login?url={url}',
-  hostSuffix: 'docelec.u-bordeaux.fr',
-  loginUrl: 'https://docelec.u-bordeaux.fr/login',
-});
-
 const LOGIN_PATH = /\/login\/?$/i;
+const OPENATHENS_HOST = 'go.openathens.net';
 
 export function matchesSuffix(hostname, suffix) {
   const h = hostname.toLowerCase();
@@ -35,15 +34,32 @@ function templateParts(template) {
   return { prefix: withoutScheme(m[1]), kind: m[2].toLowerCase() };
 }
 
-/** Vrai si l'URL passe déjà par un proxy (connu, ou forme générique « …/login?url= »). */
+/** Hôte du modèle d'URL (« docelec.u-bordeaux.fr »), ou null. */
+export function templateHost(template) {
+  try {
+    return new URL(String(template).replace(/\{q?url\}/g, 'x')).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+function isOpenAthensRedirect(u) {
+  return u.hostname.toLowerCase() === OPENATHENS_HOST && /^\/redirector\//i.test(u.pathname) && u.searchParams.has('url');
+}
+
+/** Vrai si l'URL appartient à ce proxy (hôte, hôte supplémentaire ou préfixe du modèle). */
+export function belongsToProxy(u, p) {
+  if (p.hostSuffix && matchesSuffix(u.hostname, p.hostSuffix)) return true;
+  if ((p.extraHosts ?? []).some((h) => u.hostname.toLowerCase() === String(h).toLowerCase())) return true;
+  const parts = templateParts(p.template);
+  return !!parts && withoutScheme(u.href).toLowerCase().startsWith(parts.prefix.toLowerCase());
+}
+
+/** Vrai si l'URL passe déjà par un proxy : un proxy connu, ou une forme générique (login?url=, redirecteur OpenAthens). */
 export function isProxiedUrl(u, proxies = []) {
-  if (proxies.some((p) => p.hostSuffix && matchesSuffix(u.hostname, p.hostSuffix))) return true;
   if (LOGIN_PATH.test(u.pathname) && hasLoginParam(u)) return true;
-  const bare = withoutScheme(u.href).toLowerCase();
-  return proxies.some((p) => {
-    const parts = templateParts(p.template);
-    return !!parts && bare.startsWith(parts.prefix.toLowerCase());
-  });
+  if (isOpenAthensRedirect(u)) return true;
+  return proxies.some((p) => belongsToProxy(u, p));
 }
 
 /** Ajoute le proxy devant l'URL. Un lien déjà proxifié est rendu tel quel : jamais de double proxy. */
@@ -100,7 +116,7 @@ function fromTemplatePrefix(u, proxies) {
 }
 
 function fromProxiedHostname(u, proxies) {
-  const host = u.hostname.toLowerCase();
+  const host = u.hostname.toLowerCase(); // le port éventuel (« :2048 ») n'en fait pas partie
   for (const p of proxies) {
     const suffix = String(p.hostSuffix || '').toLowerCase().replace(/^\.+/, '');
     if (!suffix || !host.endsWith(`.${suffix}`)) continue;
@@ -117,7 +133,9 @@ function fromProxiedHostname(u, proxies) {
 function unproxifyOnce(u, proxies) {
   const viaTemplate = fromTemplatePrefix(u, proxies);
   if (viaTemplate) return viaTemplate;
+  if (isOpenAthensRedirect(u)) return toUrl(u.searchParams.get('url'));
   if (LOGIN_PATH.test(u.pathname) && hasLoginParam(u)) return fromLoginParams(u);
+  // Adressage par port (« ezproxy…:2050/… ») : seul le serveur sait à quel site correspond le port.
   return fromProxiedHostname(u, proxies);
 }
 
@@ -140,14 +158,42 @@ export function cleanProxiedUrl(input, proxies = []) {
   return original ? stripTracking(unwrapRedirects(original)) : null;
 }
 
+/** Page de connexion du proxy : celle indiquée, sinon « …/login » déduit du modèle (pas pour OpenAthens). */
+export function proxyLoginUrl(proxy) {
+  if (!proxy) return null;
+  if (proxy.loginUrl) return proxy.loginUrl;
+  if (proxy.system === 'OpenAthens') return null;
+  const m = String(proxy.template || '').match(/^(https?:\/\/[^?#{}]*\/login)(?:[?#]|$)/i);
+  return m ? m[1] : null;
+}
+
 /** Motifs d'URL des pages proxifiées, pour n'afficher « Copier le lien sans proxy » que là. */
 export function proxyUrlPatterns(proxies) {
   const patterns = new Set();
   for (const p of proxies) {
     const suffix = String(p.hostSuffix || '').toLowerCase().replace(/^\.+/, '');
     if (/^[a-z0-9.-]+$/.test(suffix) && suffix.includes('.')) patterns.add(`*://*.${suffix}/*`);
+    for (const h of p.extraHosts ?? []) if (/^[a-z0-9.-]+$/i.test(h)) patterns.add(`*://${String(h).toLowerCase()}/*`);
   }
   patterns.add('*://*/login?url=*');
   patterns.add('*://*/login?qurl=*');
+  patterns.add(`*://${OPENATHENS_HOST}/redirector/*`);
   return [...patterns];
+}
+
+/**
+ * Origines à demander (permissions facultatives) pour reconnaître la page « site non autorisé » d'EZproxy.
+ * OpenAthens n'a pas de telle page : il n'est pas concerné.
+ */
+export function proxyPermissionOrigins(proxies) {
+  const origins = new Set();
+  for (const p of proxies) {
+    if (p.system === 'OpenAthens') continue;
+    const suffix = String(p.hostSuffix || '').toLowerCase().replace(/^\.+/, '');
+    if (/^[a-z0-9.-]+$/.test(suffix) && suffix.includes('.')) origins.add(`*://*.${suffix}/*`);
+    const host = templateHost(p.template);
+    if (host && !(suffix && matchesSuffix(host, suffix))) origins.add(`*://${host}/*`);
+    for (const h of p.extraHosts ?? []) if (/^[a-z0-9.-]+$/i.test(h) && !(suffix && matchesSuffix(h, suffix))) origins.add(`*://${String(h).toLowerCase()}/*`);
+  }
+  return [...origins].sort();
 }

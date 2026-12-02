@@ -3,14 +3,19 @@
  * de la rouvrir hors connexion. Le réseau est toujours prioritaire (pas de version périmée).
  * Les appels aux API (NCBI, doi.org, Crossref) ne passent pas par ici.
  */
-const VERSION = '1.0.1-9536cce82c';
+const VERSION = '1.1.0-c30ad10bd7';
 const ASSETS = [
   "./",
   "./confidentialite.html",
+  "./core/data/proxys-france.js",
   "./core/doi.js",
+  "./core/establishments.js",
+  "./core/fallback.js",
   "./core/history.js",
   "./core/index.js",
+  "./core/needhost.js",
   "./core/parse.js",
+  "./core/project.js",
   "./core/proxy.js",
   "./core/resolve.js",
   "./core/settings.js",
@@ -27,7 +32,10 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./platform.js",
   "./ui/app.css",
-  "./ui/app.js"
+  "./ui/app.js",
+  "./ui/badge.js",
+  "./ui/dom.js",
+  "./ui/picker.js"
 ];
 const CACHE = `passe-partout-${VERSION}`;
 
