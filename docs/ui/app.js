@@ -97,7 +97,7 @@ const TEMPLATE = `
 
   <section id="panel-open" role="tabpanel" aria-labelledby="tab-open">
     <label for="input" class="sr-only">Lien, DOI, PMID ou liste de références</label>
-    <textarea id="input" rows="3" spellcheck="false" autocomplete="off"
+    <textarea id="input" rows="3" spellcheck="false" autocomplete="off" enterkeyhint="go"
       placeholder="Collez un lien, un DOI, un PMID… ou une liste de références"></textarea>
     <p class="hint">Entrée : ouvrir · Maj+Entrée : retour à la ligne</p>
     <div class="page-actions" id="page-actions" hidden></div>
@@ -187,6 +187,7 @@ function createApp(platform) {
   let clearArmed = false;
   let clearTimer = null;
   let choosePicker = null;
+  let pendingShared = null; // contenu partagé reçu avant le choix de l'établissement
   let addPicker = null;
 
   const primary = () => chain[0];
@@ -412,6 +413,10 @@ function createApp(platform) {
   function renderList(duplicates) {
     const n = items.filter((it) => !duplicates.has(it.key) && resOf(it)?.status !== 'notfound').length;
     const head = h('div', { class: 'list-head' }, h('span', { class: 'count' }, `${items.length} éléments reconnus`));
+    if (platform.mobile) {
+      // Un téléphone n'ouvre qu'un onglet à la fois : un bouton « Ouvrir » par article.
+      return [head, h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))), h('p', { class: 'tip' }, 'Touchez « Ouvrir » sur chaque article. Connectez-vous d’abord (« Se connecter », en bas).')];
+    }
     if (confirmOpenAll) {
       head.append(
         h(
@@ -604,6 +609,31 @@ function createApp(platform) {
     const ok = await platform.open(url, { active: true });
     if (!ok) showBlocked([{ url, title: `Page de connexion — ${proxy.name}` }]);
     else if (platform.closeAfterOpen) platform.close();
+  }
+
+  // ---------- Lien direct et partage (version web) ----------
+
+  async function handleShared(text) {
+    pendingShared = null;
+    setInput(text, false);
+    if (items.length !== 1) {
+      platform.forgetShared?.();
+      if (!items.length) showNotice('Rien de reconnu dans le contenu partagé : il faut un lien, un DOI ou un PMID.', 'warn');
+      return;
+    }
+    const [item] = items;
+    showNotice('Ouverture de l’article…', 'info');
+    const [res] = await Promise.all(resolveAll([item]));
+    if (res.status === 'notfound') {
+      platform.forgetShared?.();
+      showNotice(`${res.message} Vérifiez-le, ou touchez « Ouvrir quand même ».`, 'warn');
+      return;
+    }
+    await noteProxyUse(res.proxy ? [primary()] : []);
+    await saveHistory(addToHistory(history, [makeEntry(item, res)]));
+    opened.add(item.key);
+    render();
+    platform.navigate(urlFor(item, res));
   }
 
   // ---------- Page actuelle (extension uniquement) ----------
@@ -854,6 +884,7 @@ function createApp(platform) {
     }
     if (platform.afterChooseHint) lines.push(h('p', {}, platform.afterChooseHint));
     showNotice(h('div', {}, lines), 'ok');
+    if (pendingShared) await handleShared(pendingShared);
   }
 
   function showMain() {
@@ -985,6 +1016,7 @@ function createApp(platform) {
             copyButton('Copier', () => ready, 'copy-ready'),
           )
         : null,
+      platform.helpUrl ? h('p', {}, h('a', { href: platform.helpUrl, target: '_blank', rel: 'noopener' }, 'Passe-Partout sur téléphone (Android, iPhone)')) : null,
       h('p', { class: 'muted' }, platform.storageNote ?? ''),
     );
   }
@@ -1056,8 +1088,11 @@ function createApp(platform) {
     if (settings.chosen) showMain();
     else showChooser();
 
+    const shared = platform.sharedInput?.() ?? null;
     const pending = platform.pendingInput ? await platform.pendingInput() : null;
-    if (pending) setInput(pending, false);
+    if (shared && settings.chosen) await handleShared(shared);
+    else if (shared) pendingShared = shared; // traité juste après le choix de l'établissement
+    else if (pending) setInput(pending, false);
     else await refreshFromClipboard();
     if (settings.chosen) ui.input.focus();
 

@@ -3,7 +3,7 @@
  * de la rouvrir hors connexion. Le réseau est toujours prioritaire (pas de version périmée).
  * Les appels aux API (NCBI, doi.org, Crossref) ne passent pas par ici.
  */
-const VERSION = '1.1.0-959399e1b1';
+const VERSION = '1.2.0-1ee2698c24';
 const ASSETS = [
   "./",
   "./confidentialite.html",
@@ -19,6 +19,7 @@ const ASSETS = [
   "./core/proxy.js",
   "./core/resolve.js",
   "./core/settings.js",
+  "./core/share.js",
   "./core/text.js",
   "./core/urls.js",
   "./etablissements.html",
@@ -33,6 +34,7 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./pastilles.js",
   "./platform.js",
+  "./telephone.html",
   "./ui/app.css",
   "./ui/app.js",
   "./ui/badge.js",
@@ -61,7 +63,15 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Lien partagé (?url=, ?text=, ?title=) : on sert la page sans envoyer ces paramètres au serveur d'hébergement.
+  // La page lit elle-même l'adresse partagée, dans le navigateur.
+  if (request.mode === 'navigate' && ['url', 'text', 'title'].some((k) => url.searchParams.has(k))) {
+    const page = new URL('./', self.registration.scope).href;
+    event.respondWith(caches.match(page).then((cached) => cached || fetch(page)));
+    return;
+  }
   event.respondWith(
     fetch(request)
       .then((response) => {

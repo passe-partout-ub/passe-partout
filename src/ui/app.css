@@ -1017,3 +1017,148 @@ body.popup.welcome .picker-list {
   padding-top: 10px;
   border-top: 1px solid var(--border);
 }
+
+/* ---------- Téléphone (version web) ---------- */
+
+.install-hint {
+  margin: 0 0 10px;
+}
+
+.install-hint-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Écrans tactiles : cibles d'au moins 44 px, et champs en 16 px (sinon Safari zoome à la saisie). */
+@media (pointer: coarse) {
+  body.web button,
+  body.web .menu > summary,
+  body.web select,
+  body.web .chip,
+  body.web .login-button,
+  body.web .tabs [role="tab"] {
+    min-height: 44px;
+  }
+
+  body.web button.icon {
+    min-width: 44px;
+  }
+
+  body.web button.linklike,
+  body.web .prio-links a,
+  body.web .footer-links a,
+  body.web .install-hint-actions a,
+  body.web details.sub > summary,
+  body.web .about-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  body.web textarea,
+  body.web input[type="text"],
+  body.web input[type="search"],
+  body.web select {
+    font-size: 16px;
+  }
+
+  body.web .picker-option {
+    min-height: 48px;
+    align-items: center;
+  }
+
+  body.web .menu-list button {
+    min-height: 44px;
+  }
+
+  /* Rien ne dépend du survol : glisser-déposer remplacé par les flèches. */
+  body.web .prio-item .drag {
+    display: none;
+  }
+
+  body.web .prio-item {
+    grid-template-columns: auto 1fr auto;
+  }
+}
+
+/* Petits écrans : une colonne, actions sous le texte. */
+@media (max-width: 600px) {
+  body.web #app {
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  body.web .topbar h1 {
+    font-size: 17px;
+  }
+
+  body.web .tabs [role="tab"] {
+    flex: 1;
+  }
+
+  body.web .item {
+    grid-template-columns: auto 1fr;
+  }
+
+  body.web .item .item-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  body.web .history-item .item-actions {
+    justify-content: flex-start;
+  }
+
+  body.web .item-title {
+    -webkit-line-clamp: 3;
+  }
+
+  body.web .clean-line {
+    grid-template-columns: 1fr auto;
+  }
+
+  body.web .clean-label {
+    grid-column: 1 / -1;
+  }
+
+  body.web .list-head {
+    flex-wrap: wrap;
+  }
+
+  body.web .picker-list {
+    max-height: 55vh;
+  }
+
+  body.web .menu-list {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    min-width: 0;
+  }
+
+  /* Pied de page compact mais toujours visible : mention non officielle + « Dev by Alex B ». */
+  body.web .disclaimer {
+    margin-top: 10px;
+    padding-top: 4px;
+    padding-bottom: env(safe-area-inset-bottom);
+    gap: 0 10px;
+    font-size: 11px;
+  }
+
+  body.web .footer-links {
+    gap: 0 12px;
+  }
+
+  body.web .footer-links #btn-install {
+    display: none; /* sur téléphone, l'installation est proposée dans l'aide en haut de la page */
+  }
+}
+
+/* Sur écran tactile, pas de clavier physique : l'aide « Entrée / Maj+Entrée » ne sert pas. */
+@media (pointer: coarse) {
+  body.web .hint {
+    display: none;
+  }
+}

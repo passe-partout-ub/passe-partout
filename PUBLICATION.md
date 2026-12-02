@@ -6,7 +6,7 @@ Guide pas à pas. Les textes à copier-coller sont dans [store/fiche-chrome-web-
 qui ont le lien peuvent l'installer.
 
 - **Première publication** (version 1.0.1, déjà envoyée) : étapes 0 à 7.
-- **Mise à jour vers la 1.1.0** (multi-établissements) : section « Publier une mise à jour », à la fin.
+- **Mise à jour vers la 1.2.0** (multi-établissements, version mobile) : section « Publier une mise à jour », à la fin.
 
 ## 0. Avant de commencer
 
@@ -18,7 +18,7 @@ qui ont le lien peuvent l'installer.
    node scripts\build.mjs
    ```
 
-   Le fichier à envoyer est `dist\passe-partout-<version>.zip` : `dist\passe-partout-1.1.0.zip` pour la version actuelle.
+   Le fichier à envoyer est `dist\passe-partout-<version>.zip` : `dist\passe-partout-1.2.0.zip` pour la version actuelle.
    Les zips des versions précédentes restent dans `dist\`.
 
 ## 1. Créer le compte développeur (une seule fois)
@@ -86,11 +86,11 @@ N'ajoutez **aucun logo d'établissement** (sauf accord écrit) : la fiche doit r
 5. Ajoutez ce lien au début du [README.md](README.md), à la place de « lien à venir ».
 6. Partagez-le.
 
-## Publier une mise à jour (par exemple la 1.1.0)
+## Publier une mise à jour (par exemple la 1.2.0)
 
-1. Vérifiez le numéro de version dans `package.json` (`1.1.0`). Chaque nouvelle version doit avoir un numéro plus grand.
+1. Vérifiez le numéro de version dans `package.json` (`1.2.0`). Chaque nouvelle version doit avoir un numéro plus grand.
 2. Lancez `node scripts\build.mjs`.
-3. Dans le tableau de bord, onglet **Package**, cliquez sur **Importer un nouveau package** (*Upload new package*), puis choisissez `dist\passe-partout-1.1.0.zip`.
+3. Dans le tableau de bord, onglet **Package**, cliquez sur **Importer un nouveau package** (*Upload new package*), puis choisissez `dist\passe-partout-1.2.0.zip`.
 4. Mettez à jour la fiche :
    - la description (nouvelle version, plus de 100 établissements) ;
    - les captures (`store\capture-*.png`) ;

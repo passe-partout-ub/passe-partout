@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>Passe-Partout sur téléphone</title>
+    <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+    <link rel="stylesheet" href="ui/app.css">
+  </head>
+  <body class="doc">
+    <h1>Passe-Partout sur téléphone</h1>
+    <p class="muted">Android et iPhone · version 1.2.0</p>
+    <p>Sur téléphone, Passe-Partout s'utilise comme une application : installée sur l'écran d'accueil, elle ouvre vos articles via le proxy
+      de votre établissement. Le plus pratique : <strong>partager</strong> un lien vers Passe-Partout depuis le navigateur, un mail ou WhatsApp.</p>
+
+    <h2>1. Installer Passe-Partout sur l'écran d'accueil</h2>
+    <p><strong>Android (Chrome)</strong></p>
+    <ol>
+      <li>Ouvrez <a href="./">la version web</a> dans Chrome (ou votre lien prêt à l'emploi, par exemple <a href="./?etab=u-bordeaux">…/?etab=u-bordeaux</a>).</li>
+      <li>Touchez le menu <strong>⋮</strong> en haut à droite, puis <strong>Installer l'application</strong> (ou <strong>Ajouter à l'écran d'accueil</strong>, puis <strong>Installer</strong>).</li>
+      <li>L'icône Passe-Partout apparaît sur l'écran d'accueil, et dans le menu <strong>Partager</strong> des autres applications.</li>
+    </ol>
+    <p><strong>iPhone (Safari)</strong></p>
+    <ol>
+      <li>Ouvrez <a href="./">la version web</a> dans <strong>Safari</strong>.</li>
+      <li>Touchez le bouton <strong>Partager</strong> (carré avec une flèche vers le haut), puis <strong>Sur l'écran d'accueil</strong>, puis <strong>Ajouter</strong>.</li>
+      <li>Sur iPhone, l'application installée et Safari ont chacun leurs réglages : choisissez votre établissement dans les deux, ou utilisez un lien prêt à l'emploi.</li>
+    </ol>
+
+    <h2>2. Ouvrir un article depuis une autre application</h2>
+    <p><strong>Android</strong> : une fois Passe-Partout installé, touchez <strong>Partager</strong> dans Chrome, Gmail, WhatsApp…, puis <strong>Passe-Partout</strong>.
+      S'il n'y a qu'un article, il s'ouvre directement via le proxy ; s'il y en a plusieurs, Passe-Partout affiche la liste, avec un bouton par article.</p>
+    <p><strong>iPhone</strong> : iOS ne laisse pas les applications web apparaître dans le menu Partager. Créez une fois le raccourci ci-dessous.</p>
+
+    <h3>Le raccourci « Passe-Partout » (iPhone)</h3>
+    <ol>
+      <li>Ouvrez l'application <strong>Raccourcis</strong>, puis touchez <strong>+</strong> pour créer un raccourci.</li>
+      <li>Touchez son nom, en haut, puis <strong>Renommer</strong> : « Passe-Partout ».</li>
+      <li>Touchez <strong>ⓘ</strong> (en bas), activez <strong>Afficher dans la feuille de partage</strong>, puis <strong>OK</strong>.
+        Une première ligne apparaît : « Recevoir <em>Tout</em> depuis <em>Feuille de partage</em> ».
+        Touchez <em>Tout</em> et ne gardez que <strong>URL</strong> et <strong>Texte</strong>.
+        Si l'option « S'il n'y a pas d'entrée » est proposée, choisissez <strong>Obtenir le presse-papiers</strong>.</li>
+      <li>Ajoutez l'action <strong>Encoder l'URL</strong> (cherchez « encoder » ; en anglais <em>URL Encode</em>).
+        Elle doit encoder l'<strong>Entrée du raccourci</strong>.</li>
+      <li>Ajoutez l'action <strong>Texte</strong> et tapez<br>
+        <code>https://passe-partout-ub.github.io/passe-partout/?url=</code><br>
+        puis, juste après <code>url=</code>, insérez la variable <strong>Texte encodé</strong> (le résultat de l'action précédente).</li>
+      <li>Ajoutez l'action <strong>Ouvrir les URL</strong> : elle ouvre le <strong>Texte</strong> de l'étape précédente.</li>
+      <li>Touchez <strong>OK</strong>.</li>
+    </ol>
+    <p>Utilisation : dans Safari, Mail, WhatsApp…, touchez <strong>Partager</strong>, puis <strong>Passe-Partout</strong>
+      (au besoin, faites défiler la liste des actions, ou « Modifier les actions » pour le mettre en favori).</p>
+    <p class="muted">Astuce : pour ne jamais revoir l'écran de choix, écrivez plutôt
+      <code>https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux&amp;url=</code> à l'étape 5,
+      en remplaçant <code>u-bordeaux</code> par l'identifiant de votre établissement
+      (voir la <a href="etablissements.html">liste des établissements</a>).</p>
+
+    <h2>3. Lien direct</h2>
+    <p>Passe-Partout accepte aussi un lien, un DOI ou un PMID dans son adresse :
+      <code>…/?url=&lt;lien, DOI ou PMID encodé&gt;</code> (ou <code>?text=</code> et <code>?title=</code>, comme pour un partage),
+      en plus de <code>?etab=</code>. Le contenu est traité comme s'il avait été collé.</p>
+
+    <h2>Conseils</h2>
+    <ul>
+      <li>Connectez-vous d'abord à votre établissement (« Se connecter », en bas de Passe-Partout).</li>
+      <li>Sur téléphone, les articles s'ouvrent un par un : touchez « Ouvrir » sur chaque ligne d'une liste.</li>
+      <li>Le lien partagé est analysé sur votre téléphone ; seuls le DOI ou le PMID sont envoyés à NCBI, doi.org ou Crossref.</li>
+    </ul>
+
+    <p><a href="./">← Retour à Passe-Partout</a></p>
+    <footer class="doc-footer muted small">Outil non officiel, sans lien avec les établissements cités. Dev by Alex B · <a href="https://github.com/passe-partout-ub/passe-partout">GitHub</a></footer>
+  </body>
+</html>

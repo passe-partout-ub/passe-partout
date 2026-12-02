@@ -100,6 +100,49 @@ Une page web ne peut ouvrir qu'un onglet par clic. Pour que « Tout ouvrir » ou
 Autre méthode : collez `chrome://settings/content/popups` dans la barre d'adresse, puis ajoutez `https://passe-partout-ub.github.io`
 dans « Autorisés à envoyer des pop-ups et à utiliser des redirections ».
 
+## Sur téléphone (Android, iPhone)
+
+La version web s'installe sur l'écran d'accueil du téléphone, comme une application. Elle est adaptée aux petits écrans :
+une liste de références s'affiche avec un bouton « Ouvrir » par article, car un téléphone n'ouvre qu'un onglet à la fois.
+Aide illustrée : [Passe-Partout sur téléphone](https://passe-partout-ub.github.io/passe-partout/telephone.html).
+
+### Installer sur l'écran d'accueil
+
+- **Android** : ouvrez https://passe-partout-ub.github.io/passe-partout/ (ou votre lien `?etab=…`) dans **Chrome**.
+  Touchez le menu **⋮**, puis **Installer l'application** (ou **Ajouter à l'écran d'accueil**, puis **Installer**).
+- **iPhone** : ouvrez la même adresse dans **Safari**, touchez **Partager** (carré avec une flèche), puis **Sur l'écran d'accueil**, puis **Ajouter**.
+  Sur iPhone, l'application de l'écran d'accueil et Safari gardent chacun leurs réglages : choisissez votre établissement dans les deux,
+  ou utilisez un lien prêt à l'emploi.
+
+### Ouvrir un lien partagé
+
+**Android** : une fois l'application installée, **Passe-Partout apparaît dans le menu Partager**.
+Depuis Chrome, Gmail, WhatsApp… :
+1. touchez **Partager**, puis **Passe-Partout** ;
+2. s'il n'y a qu'un article, il s'ouvre directement via le proxy ; s'il y en a plusieurs, la liste s'affiche.
+
+**iPhone** : iOS ne laisse pas les applications web apparaître dans le menu Partager. Créez une fois le **raccourci Apple « Passe-Partout »** :
+
+1. Ouvrez l'application **Raccourcis**, puis touchez **+**.
+2. Touchez le nom du raccourci, en haut, puis **Renommer** : « Passe-Partout ».
+3. Touchez **ⓘ** (en bas), activez **Afficher dans la feuille de partage**, puis **OK**. Une première ligne apparaît : « Recevoir *Tout* depuis *Feuille de partage* ».
+   - Touchez *Tout* et ne gardez que **URL** et **Texte**.
+   - Si l'option « S'il n'y a pas d'entrée » est proposée, choisissez **Obtenir le presse-papiers**.
+4. Ajoutez l'action **Encoder l'URL** (cherchez « encoder » ; en anglais *URL Encode*). Elle doit encoder l'**Entrée du raccourci**.
+5. Ajoutez l'action **Texte** et tapez `https://passe-partout-ub.github.io/passe-partout/?url=`, puis insérez juste après `url=` la variable **Texte encodé** (le résultat de l'étape 4).
+6. Ajoutez l'action **Ouvrir les URL** : elle ouvre le **Texte** de l'étape 5.
+7. Touchez **OK**.
+
+Ensuite, dans Safari, Mail, WhatsApp… : **Partager**, puis **Passe-Partout** (faites défiler les actions au besoin, ou « Modifier les actions » pour l'épingler).
+Astuce : pour ne jamais revoir l'écran de choix, écrivez à l'étape 5 `https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux&url=`,
+en remplaçant `u-bordeaux` par l'identifiant de votre établissement.
+
+### Lien direct
+
+La version web accepte un lien, un DOI ou un PMID dans son adresse, encodé : `?url=…`. Elle accepte aussi `?text=` et `?title=`, comme pour un partage,
+en plus de `?etab=`. Par exemple : https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux&url=10.1111%2Fbju.16637.
+Le contenu est traité comme s'il avait été collé : un seul article s'ouvre directement, plusieurs s'affichent en liste.
+
 ## Ajouter un proxy personnalisé
 
 Votre établissement n'est pas dans la liste ? Dans l'écran de choix ou dans **Réglages**, ouvrez **Mon établissement n'est pas dans la liste** :

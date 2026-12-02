@@ -1,6 +1,8 @@
 /**
  * Adaptateur « version web » : window.open, localStorage, presse-papiers du navigateur.
  */
+import { sharedInputFromParams, withoutShareParams } from './core/index.js';
+
 const SETTINGS_KEY = 'passe-partout.settings';
 const HISTORY_KEY = 'passe-partout.history';
 
@@ -76,6 +78,22 @@ export function createWebPlatform() {
     historyBeforeOpen: false,
     closeAfterOpen: false,
     watchFocus: true,
+    /** Téléphone ou tablette (écran tactile) : un bouton par article, pas de « Tout ouvrir ». */
+    mobile: window.matchMedia('(pointer: coarse)').matches,
+    helpUrl: 'telephone.html',
+    /** Lien direct ou partage : « ?url= », « ?text= », « ?title= » (texte à analyser, ou null). */
+    sharedInput() {
+      return sharedInputFromParams(new URLSearchParams(location.search));
+    },
+    /** Retire les paramètres de partage de l'adresse (le retour arrière ne rouvre pas l'article). */
+    forgetShared() {
+      history.replaceState(null, '', withoutShareParams(location.href));
+    },
+    /** Ouvre l'article dans cet onglet (une ouverture automatique de nouvel onglet serait bloquée). */
+    navigate(url) {
+      history.replaceState(null, '', withoutShareParams(location.href));
+      location.assign(url);
+    },
     /** Lien prêt à l'emploi : « ?etab=u-bordeaux » (ou plusieurs, séparés par des virgules). */
     etabParam() {
       return new URLSearchParams(location.search).get('etab');

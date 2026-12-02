@@ -128,6 +128,23 @@ https://docelec.u-bordeaux.fr/login?url=https://doi.org/10.1111/bju.16637
 Pour le test 29, si la page d'erreur de docelec n'est pas reconnue, enregistrez-la (Ctrl+S, « Page Web, HTML uniquement ») et
 envoyez-la-moi : elle servira d'exemple réel aux tests automatiques (voir CONTRIBUTING.md).
 
+## 11. Téléphone (version web)
+
+Ces essais demandent un vrai téléphone. Suivez d'abord l'installation de la section « Sur téléphone » du README.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 34 | Affichage | Ouvrez https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux dans le navigateur du téléphone | Tout tient dans la largeur ; les boutons sont faciles à toucher ; « Dev by Alex B » reste visible en bas ; une aide propose d'installer l'application | ☐ |
+| 35 | Liste sur téléphone | Collez la liste de 5 références de la section 4 | 5 lignes, chacune avec son bouton « Ouvrir » ; **pas** de bouton « Tout ouvrir » | ☐ |
+| 36 | Lien direct | Ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux&url=10.1111%2Fbju.16637` | L'article de BJU International s'ouvre directement via docelec ; le retour arrière revient à Passe-Partout sans le rouvrir | ☐ |
+| 37 | Installation Android | Chrome → ⋮ → « Installer l'application » | Icône Passe-Partout sur l'écran d'accueil ; l'application s'ouvre en plein écran | ☐ |
+| 38 | Partage Android depuis le navigateur | Dans Chrome, sur une page PubMed (par exemple https://pubmed.ncbi.nlm.nih.gov/39740108/) : Partager → Passe-Partout | L'article du Journal of Urology s'ouvre via docelec | ☐ |
+| 39 | Partage Android depuis un mail | Dans Gmail, un mail qui contient un lien ou un DOI : appui long sur le lien → Partager (ou Partager le mail) → Passe-Partout | Un seul article : il s'ouvre ; plusieurs : la liste s'affiche | ☐ |
+| 40 | Partage Android depuis WhatsApp | Un message qui contient un lien d'article au milieu d'une phrase : appui long → Partager → Passe-Partout | Le lien est trouvé dans la phrase et l'article s'ouvre via docelec | ☐ |
+| 41 | Installation iPhone | Safari → Partager → « Sur l'écran d'accueil » | Icône Passe-Partout sur l'écran d'accueil | ☐ |
+| 42 | Raccourci iPhone depuis Safari | Créez le raccourci (README), puis dans Safari, sur une page d'article : Partager → Passe-Partout | Safari ouvre Passe-Partout, qui ouvre l'article via docelec | ☐ |
+| 43 | Raccourci iPhone depuis un texte | Sélectionnez un DOI dans Notes ou Mail → Partager → Passe-Partout | L'article correspondant s'ouvre | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell

@@ -104,6 +104,8 @@ export async function launchChrome() {
     await call('Runtime.enable');
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
     return {
+      /** Appel direct au protocole DevTools (émulation d'un téléphone, etc.). */
+      send: call,
       async goto(url) {
         const loaded = waitFor('Page.loadEventFired', sessionId);
         await call('Page.navigate', { url });

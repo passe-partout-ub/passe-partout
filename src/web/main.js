@@ -16,6 +16,16 @@ window.addEventListener('beforeinstallprompt', (event) => {
   const button = document.getElementById('btn-install');
   if (!button) return;
   button.hidden = false;
+  // Sur téléphone, l'aide d'installation reçoit aussi un bouton « Installer » (installation en un geste sur Android).
+  const hintRow = document.querySelector('.install-hint-actions');
+  if (hintRow && !hintRow.querySelector('.install-now')) {
+    const now = document.createElement('button');
+    now.type = 'button';
+    now.className = 'primary install-now';
+    now.textContent = 'Installer';
+    now.addEventListener('click', () => button.click());
+    hintRow.prepend(now);
+  }
   button.onclick = async () => {
     if (!installPrompt) return;
     installPrompt.prompt();
@@ -28,6 +38,48 @@ window.addEventListener('appinstalled', () => {
   const button = document.getElementById('btn-install');
   if (button) button.hidden = true;
 });
+
+// Téléphone, page ouverte dans le navigateur (pas encore installée) : aide pour l'écran d'accueil.
+const HINT_HIDDEN = 'passe-partout.install-hint-hidden';
+const touch = window.matchMedia('(pointer: coarse)').matches;
+const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function storedFlag(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+if (touch && !standalone && !storedFlag(HINT_HIDDEN)) {
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const text = ios
+    ? 'Ajoutez Passe-Partout à l’écran d’accueil : dans Safari, touchez Partager (carré avec une flèche), puis « Sur l’écran d’accueil ». Pour l’avoir dans le menu Partager, créez le raccourci « Passe-Partout ».'
+    : 'Installez Passe-Partout sur l’écran d’accueil : menu ⋮ de Chrome, puis « Installer l’application » (ou « Ajouter à l’écran d’accueil »). Il apparaîtra ensuite dans le menu Partager.';
+  const box = document.createElement('div');
+  box.className = 'notice notice-info install-hint';
+  const p = document.createElement('p');
+  p.textContent = text;
+  const row = document.createElement('p');
+  row.className = 'install-hint-actions';
+  const help = document.createElement('a');
+  help.href = 'telephone.html';
+  help.textContent = 'Aide pour téléphone';
+  const hide = document.createElement('button');
+  hide.type = 'button';
+  hide.className = 'small ghost';
+  hide.textContent = 'Masquer';
+  hide.addEventListener('click', () => {
+    box.remove();
+    try {
+      localStorage.setItem(HINT_HIDDEN, '1');
+    } catch {
+      // Sans stockage, l'aide reviendra à la prochaine visite.
+    }
+  });
+  row.append(help, hide);
+  box.append(p, row);
+  document.getElementById('panel-open')?.prepend(box);
+}
 
 // Application installée : une « petite fenêtre » de la taille de la popup de l'extension.
 // Chrome ne laisse redimensionner que la fenêtre d'une application installée, pas un onglet.
