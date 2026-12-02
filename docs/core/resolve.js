@@ -1,0 +1,346 @@
+/**
+ * Résolution en ligne :
+ * - PMID → DOI : NCBI E-utilities (esummary, par lots), puis elink prlinks s'il n'y a pas de DOI ;
+ * - DOI → URL de l'éditeur : API de doi.org, puis Crossref, puis https://doi.org/<DOI>.
+ * Seuls des identifiants d'articles sont envoyés (aucun cookie, aucun référent).
+ */
+import { doiUrl, encodeDoi, normalizeDoi } from './doi.js';
+import { proxify } from './proxy.js';
+import { isFreeUrl, pubmedUrl, toUrl } from './urls.js';
+
+export const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
+export const NCBI_TOOL = 'passe-partout';
+const ESUMMARY_BATCH = 200;
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** File d'attente qui espace les appels d'au moins minIntervalMs (NCBI : 3 requêtes/s au maximum). */
+export function createRateLimiter(minIntervalMs, { now = () => Date.now(), sleep = defaultSleep } = {}) {
+  let chain = Promise.resolve();
+  let last = -Infinity;
+  return function schedule(task) {
+    const run = chain.then(async () => {
+      const wait = last + minIntervalMs - now();
+      if (wait > 0) await sleep(wait);
+      last = now();
+      return task();
+    });
+    chain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  };
+}
+
+/** Limite le nombre d'appels simultanés. */
+export function createConcurrencyLimit(max) {
+  let active = 0;
+  const queue = [];
+  const next = () => {
+    if (active >= max || !queue.length) return;
+    active += 1;
+    const { task, resolve, reject } = queue.shift();
+    Promise.resolve()
+      .then(task)
+      .then(resolve, reject)
+      .finally(() => {
+        active -= 1;
+        next();
+      });
+  };
+  return (task) =>
+    new Promise((resolve, reject) => {
+      queue.push({ task, resolve, reject });
+      next();
+    });
+}
+
+function timeoutSignal(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
+function withTimeout(promise, ms, fallback) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function cleanTitle(value) {
+  if (typeof value !== 'string') return null;
+  const t = value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\.$/, '');
+  return t || null;
+}
+
+function needsProxy(url) {
+  return !isFreeUrl(url);
+}
+
+function parseSummary(response, pmid) {
+  const r = response?.data?.result?.[pmid];
+  if (!r || r.error) return null;
+  const ids = Array.isArray(r.articleids) ? r.articleids : [];
+  let doi = normalizeDoi(ids.find((a) => a.idtype === 'doi')?.value ?? '');
+  if (!doi) {
+    const m = String(r.elocationid || '').match(/doi:\s*(10\.\S+)/i);
+    if (m) doi = normalizeDoi(m[1]);
+  }
+  return {
+    pmid,
+    title: cleanTitle(r.title),
+    doi,
+    pmc: ids.find((a) => a.idtype === 'pmc')?.value ?? null,
+    journal: r.source || null,
+    year: String(r.pubdate || '').slice(0, 4) || null,
+  };
+}
+
+export function createResolver(options = {}) {
+  const {
+    fetch: fetchFn = (...args) => globalThis.fetch(...args),
+    tool = NCBI_TOOL,
+    ncbiIntervalMs = 350,
+    timeoutMs = 10000,
+    titleTimeoutMs = 2500,
+    concurrency = 6,
+    now,
+    sleep,
+  } = options;
+
+  const ncbi = createRateLimiter(ncbiIntervalMs, { now, sleep });
+  const limit = createConcurrencyLimit(concurrency);
+  const summaries = new Map(); // pmid → Promise<résumé | null>
+  const dois = new Map(); // doi → Promise<{url, via} | {notFound}>
+  const titles = new Map(); // doi → Promise<titre | null>
+  const resolutions = new Map(); // clé d'élément → Promise<résolution>
+
+  async function getJson(url, ms = timeoutMs) {
+    const res = await fetchFn(url, { signal: timeoutSignal(ms), credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (res.status === 404) return { notFound: true };
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return { data: await res.json() };
+  }
+
+  // ---------- NCBI ----------
+
+  function fetchSummaries(pmids) {
+    for (let i = 0; i < pmids.length; i += ESUMMARY_BATCH) {
+      const batch = pmids.slice(i, i + ESUMMARY_BATCH);
+      const url = `${EUTILS}/esummary.fcgi?db=pubmed&retmode=json&tool=${tool}&id=${batch.join(',')}`;
+      const request = ncbi(() => getJson(url));
+      request.catch(() => batch.forEach((id) => summaries.delete(id)));
+      for (const id of batch) {
+        const one = request.then((response) => parseSummary(response, id));
+        one.catch(() => {});
+        summaries.set(id, one);
+      }
+    }
+  }
+
+  function summaryFor(pmid) {
+    if (!summaries.has(pmid)) fetchSummaries([pmid]);
+    return summaries.get(pmid);
+  }
+
+  async function prlink(pmid) {
+    const url = `${EUTILS}/elink.fcgi?dbfrom=pubmed&cmd=prlinks&retmode=json&tool=${tool}&id=${pmid}`;
+    const response = await ncbi(() => getJson(url));
+    const objurls = response?.data?.linksets?.[0]?.idurllist?.[0]?.objurls ?? [];
+    const found = objurls.map((o) => o?.url?.value).find((v) => typeof v === 'string' && toUrl(v));
+    return found ?? null;
+  }
+
+  // ---------- DOI ----------
+
+  async function resolveDoiUrl(doi) {
+    try {
+      const r = await limit(() => getJson(`https://doi.org/api/handles/${encodeDoi(doi)}?type=URL`));
+      if (r.notFound || r.data?.responseCode === 100) return { notFound: true };
+      const value = r.data?.values?.find((v) => v.type === 'URL')?.data?.value;
+      if (typeof value === 'string' && toUrl(value)) return { url: value, via: 'doi.org' };
+    } catch {
+      // doi.org injoignable : on tente Crossref.
+    }
+    try {
+      const r = await limit(() => getJson(`https://api.crossref.org/works/${encodeDoi(doi)}`));
+      const message = r.data?.message;
+      const value = message?.resource?.primary?.URL;
+      if (typeof value === 'string' && toUrl(value)) {
+        const title = cleanTitle(message?.title?.[0]);
+        if (title && !titles.has(doi.toLowerCase())) titles.set(doi.toLowerCase(), Promise.resolve(title));
+        return { url: value, via: 'crossref' };
+      }
+    } catch {
+      // Crossref injoignable : dernier recours ci-dessous.
+    }
+    return { url: doiUrl(doi), via: 'fallback' };
+  }
+
+  function lookupDoi(doi) {
+    const key = doi.toLowerCase();
+    if (!dois.has(key)) {
+      const p = resolveDoiUrl(doi);
+      p.catch(() => dois.delete(key));
+      dois.set(key, p);
+    }
+    return dois.get(key);
+  }
+
+  function titleFor(doi) {
+    const key = doi.toLowerCase();
+    if (!titles.has(key)) {
+      const p = limit(() => getJson(`https://api.crossref.org/works/${encodeDoi(doi)}`, titleTimeoutMs * 2))
+        .then((r) => cleanTitle(r.data?.message?.title?.[0]))
+        .catch(() => null);
+      titles.set(key, p);
+    }
+    return titles.get(key);
+  }
+
+  async function resolveDoi(doi, altDoi = null, knownTitle = null) {
+    let used = doi;
+    let titlePromise = knownTitle ? Promise.resolve(knownTitle) : titleFor(doi);
+    let r = await lookupDoi(doi);
+    if (r.notFound && altDoi) {
+      const second = await lookupDoi(altDoi);
+      if (!second.notFound) {
+        r = second;
+        used = altDoi;
+        titlePromise = knownTitle ? Promise.resolve(knownTitle) : titleFor(altDoi);
+      }
+    }
+    if (r.notFound) {
+      return { status: 'notfound', url: doiUrl(doi), proxy: false, doi, title: knownTitle, message: 'Ce DOI est inconnu de doi.org.' };
+    }
+    const title = await withTimeout(titlePromise, titleTimeoutMs, null);
+    return {
+      status: r.via === 'fallback' ? 'fallback' : 'ok',
+      url: r.url,
+      proxy: needsProxy(r.url),
+      doi: used,
+      title,
+      via: r.via,
+      message: r.via === 'fallback' ? "Adresse de l'éditeur introuvable : passage par doi.org." : null,
+    };
+  }
+
+  async function resolvePmid(pmid) {
+    let summary;
+    try {
+      summary = await summaryFor(pmid);
+    } catch {
+      return { status: 'error', url: pubmedUrl(pmid), proxy: false, pmid, message: "PubMed n'a pas répondu : ouverture de la page PubMed." };
+    }
+    if (!summary) {
+      return { status: 'notfound', url: pubmedUrl(pmid), proxy: false, pmid, message: 'Ce PMID est inconnu de PubMed.' };
+    }
+    if (summary.doi) {
+      const r = await resolveDoi(summary.doi, null, summary.title);
+      if (r.status !== 'notfound') return { ...r, pmid };
+    }
+    let link = null;
+    try {
+      link = await prlink(pmid);
+    } catch {
+      link = null;
+    }
+    if (link) {
+      return { status: 'ok', url: link, proxy: needsProxy(link), pmid, doi: summary.doi, title: summary.title, via: 'pubmed', message: null };
+    }
+    return {
+      status: 'pubmed',
+      url: pubmedUrl(pmid),
+      proxy: false,
+      pmid,
+      doi: summary.doi,
+      title: summary.title,
+      message: "Pas de lien vers l'éditeur : ouverture de la page PubMed.",
+    };
+  }
+
+  async function resolveUncached(item) {
+    switch (item.kind) {
+      case 'url':
+        return { status: 'ok', url: item.url, proxy: true, doi: item.doi ?? null };
+      case 'proxied':
+        return { status: 'proxied', url: item.url, proxy: false, cleanUrl: item.cleanUrl ?? null, doi: item.doi ?? null };
+      case 'free':
+        return { status: 'free', url: item.url, proxy: false };
+      case 'doi':
+        return resolveDoi(item.doi, item.altDoi);
+      case 'pmid':
+        return resolvePmid(item.pmid);
+      default:
+        throw new Error(`Type inconnu : ${item.kind}`);
+    }
+  }
+
+  function fallbackFor(item) {
+    if (item.kind === 'doi') return { url: doiUrl(item.doi), proxy: true, doi: item.doi };
+    if (item.kind === 'pmid') return { url: pubmedUrl(item.pmid), proxy: false, pmid: item.pmid };
+    return { url: item.url, proxy: item.kind === 'url' };
+  }
+
+  /** Résout un élément (résultat mis en cache). */
+  function resolveItem(item) {
+    if (!resolutions.has(item.key)) {
+      const p = resolveUncached(item).catch((err) => ({
+        status: 'error',
+        ...fallbackFor(item),
+        message: `Erreur : ${err?.message || err}`,
+      }));
+      p.then((res) => {
+        if (res.status === 'error') resolutions.delete(item.key);
+      });
+      resolutions.set(item.key, p);
+    }
+    return resolutions.get(item.key);
+  }
+
+  /** Résout plusieurs éléments ; les PMID sont regroupés en une seule requête esummary. */
+  function resolveItems(items) {
+    const pending = [...new Set(items.filter((i) => i.kind === 'pmid' && !resolutions.has(i.key) && !summaries.has(i.pmid)).map((i) => i.pmid))];
+    if (pending.length) fetchSummaries(pending);
+    return items.map(resolveItem);
+  }
+
+  return { resolveItem, resolveItems, summaryFor, lookupDoi, prlink, titleFor };
+}
+
+/** Adresse à ouvrir : avec le proxy actif si nécessaire. */
+export function targetUrl(resolution, proxy, proxies = proxy ? [proxy] : []) {
+  if (!resolution.proxy || !proxy) return resolution.url;
+  return proxify(resolution.url, proxy, proxies);
+}
+
+/** Un élément introuvable n'est pas ouvert par « Tout ouvrir ». */
+export function isOpenable(resolution) {
+  return !!resolution && resolution.status !== 'notfound';
+}
+
+/** Repère les doublons (même DOI, ou même adresse) une fois les éléments résolus. */
+export function findDuplicates(entries) {
+  const seen = new Set();
+  const duplicates = new Set();
+  for (const { key, res } of entries) {
+    if (!res) continue;
+    const ids = [res.doi && `doi:${res.doi.toLowerCase()}`, res.url && `url:${res.url}`].filter(Boolean);
+    if (ids.some((id) => seen.has(id))) duplicates.add(key);
+    else ids.forEach((id) => seen.add(id));
+  }
+  return duplicates;
+}

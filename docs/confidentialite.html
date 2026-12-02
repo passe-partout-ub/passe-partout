@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>Confidentialité — Passe-Partout</title>
+    <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+    <link rel="stylesheet" href="ui/app.css">
+  </head>
+  <body class="doc">
+    <h1>Politique de confidentialité de Passe-Partout</h1>
+    <p class="muted">Extension Chrome et version web · dernière mise à jour : 2 décembre 2026 · version 1.0.0</p>
+    <p><strong>Passe-Partout est un outil non officiel, sans lien avec l'université de Bordeaux.</strong>
+      Il transforme vos liens d'articles, DOI et PMID en liens qui passent par le proxy de votre établissement, puis les ouvre.</p>
+
+    <h2>En résumé</h2>
+    <ul>
+      <li>Passe-Partout ne collecte <strong>aucune</strong> donnée : pas de compte, pas de statistiques d'usage, pas de publicité, pas de serveur Passe-Partout.</li>
+      <li>Vos réglages et votre historique restent <strong>sur votre ordinateur</strong>.</li>
+      <li>Seuls des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref, pour trouver l'adresse du texte intégral.</li>
+      <li>Passe-Partout ne voit, ne stocke ni ne transmet <strong>jamais vos identifiants IDNUM</strong> : vous vous connectez sur la page de l'université.</li>
+    </ul>
+
+    <h2>Données conservées sur votre ordinateur</h2>
+    <ul>
+      <li><strong>Réglages</strong> : la liste des proxys (nom, modèle d'URL, suffixe d'hôte, page de connexion) et le proxy actif.
+        Dans l'extension, ils sont enregistrés avec <code>chrome.storage.sync</code> : si la synchronisation de Chrome est activée,
+        Chrome les recopie sur vos autres ordinateurs connectés au même compte. Dans la version web, ils restent dans le stockage local du navigateur.</li>
+      <li><strong>Historique</strong> : les 100 derniers articles ouverts (date, titre s'il est connu, DOI ou PMID, adresse).
+        Il est enregistré sur cet ordinateur uniquement (<code>chrome.storage.local</code> pour l'extension, stockage local du navigateur pour la version web).
+        Le bouton « Effacer l'historique » le supprime ; désinstaller l'extension supprime tout.</li>
+    </ul>
+
+    <h2>Données envoyées à des services extérieurs</h2>
+    <p>Pour trouver le texte intégral, Passe-Partout envoie uniquement l'identifiant de l'article :</p>
+    <ul>
+      <li>le <strong>PMID</strong> aux E-utilities du NCBI (<code>eutils.ncbi.nlm.nih.gov</code>, National Library of Medicine des États-Unis),
+        avec le paramètre <code>tool=passe-partout</code> que demande le NCBI ;</li>
+      <li>le <strong>DOI</strong> à <code>doi.org</code> (DOI Foundation) et à <code>api.crossref.org</code> (Crossref).</li>
+    </ul>
+    <p>Ces requêtes ne contiennent ni cookie, ni adresse de la page consultée, ni information personnelle. Comme pour toute connexion à Internet,
+      ces services voient l'adresse IP de votre ordinateur.
+      Si le presse-papiers contient un lien, un DOI ou un PMID à l'ouverture de la fenêtre, la recherche peut commencer avant que vous n'appuyiez
+      sur Entrée : seuls ces identifiants sont alors envoyés.</p>
+
+    <h2>Presse-papiers</h2>
+    <p>Le presse-papiers est lu sur votre ordinateur, à l'ouverture de la fenêtre, pour pré-remplir la zone de saisie s'il contient un lien, un DOI ou un PMID.
+      Son contenu n'est jamais envoyé ailleurs, à l'exception des identifiants d'articles décrits ci-dessus.
+      L'écriture dans le presse-papiers sert uniquement aux boutons « Copier ».</p>
+
+    <h2>Proxy de l'établissement</h2>
+    <p>Les articles s'ouvrent via le proxy choisi dans les réglages (par défaut <code>docelec.u-bordeaux.fr</code>).
+      La connexion et la consultation passent alors par les services de votre établissement, selon ses propres règles.</p>
+
+    <h2>Permissions de l'extension Chrome</h2>
+    <ul>
+      <li><code>contextMenus</code> : ajouter les commandes du clic droit (« Ouvrir via Passe-Partout »…).</li>
+      <li><code>storage</code> : enregistrer les réglages et l'historique, sur votre ordinateur.</li>
+      <li><code>activeTab</code> : lire l'adresse de l'onglet affiché, seulement quand vous cliquez sur l'extension ou sur une commande du clic droit.</li>
+      <li><code>clipboardRead</code> : pré-remplir la zone de saisie avec le presse-papiers.</li>
+      <li><code>clipboardWrite</code> et <code>offscreen</code> : copier le lien sans proxy depuis le clic droit.</li>
+    </ul>
+    <p>L'extension n'a accès au contenu d'aucun site.</p>
+
+    <h2>Contact</h2>
+    <p>Pour une question ou un problème : page « Issues » du dépôt du projet,
+      <a href="https://github.com/issues">https://github.com/issues</a>.</p>
+
+    <p><a href="./">← Retour à Passe-Partout</a></p>
+  </body>
+</html>

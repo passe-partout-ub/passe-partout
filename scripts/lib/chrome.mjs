@@ -1,0 +1,146 @@
+/**
+ * Pilote minimal de Chrome en mode headless (protocole DevTools), sans dépendance.
+ * Sert uniquement aux outils de développement : icônes PNG et captures d'écran du Store.
+ */
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const CANDIDATES = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].filter(Boolean);
+
+export async function launchChrome() {
+  const executable = CANDIDATES.find((p) => existsSync(p));
+  if (!executable) throw new Error('Chrome introuvable : indiquez son chemin dans la variable CHROME_PATH.');
+  const profile = await mkdtemp(join(tmpdir(), 'passe-partout-chrome-'));
+  const proc = spawn(
+    executable,
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--hide-scrollbars',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-extensions',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${profile}`,
+      'about:blank',
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe'] },
+  );
+
+  const wsUrl = await new Promise((resolve, reject) => {
+    let buffer = '';
+    const timer = setTimeout(() => reject(new Error('Chrome ne répond pas.')), 20000);
+    proc.stderr.on('data', (chunk) => {
+      buffer += chunk;
+      const m = buffer.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (m) {
+        clearTimeout(timer);
+        resolve(m[1]);
+      }
+    });
+    proc.on('exit', (code) => reject(new Error(`Chrome s'est arrêté (code ${code}).`)));
+  });
+
+  const ws = new WebSocket(wsUrl);
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = () => reject(new Error('Connexion DevTools impossible.'));
+  });
+
+  let nextId = 0;
+  const pending = new Map();
+  const listeners = new Set();
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message));
+      else resolve(msg.result);
+    } else if (msg.method) {
+      for (const listener of listeners) listener(msg);
+    }
+  };
+
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      const id = ++nextId;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
+
+  const waitFor = (method, sessionId, timeoutMs = 15000) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        listeners.delete(listener);
+        reject(new Error(`Délai dépassé : ${method}`));
+      }, timeoutMs);
+      const listener = (msg) => {
+        if (msg.method === method && msg.sessionId === sessionId) {
+          clearTimeout(timer);
+          listeners.delete(listener);
+          resolve(msg.params);
+        }
+      };
+      listeners.add(listener);
+    });
+
+  async function newPage({ width, height, deviceScaleFactor = 1 }) {
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    const call = (method, params) => send(method, params, sessionId);
+    await call('Page.enable');
+    await call('Runtime.enable');
+    await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
+    return {
+      async goto(url) {
+        const loaded = waitFor('Page.loadEventFired', sessionId);
+        await call('Page.navigate', { url });
+        await loaded;
+      },
+      async evaluate(expression) {
+        const r = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+        if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+        return r.result.value;
+      },
+      setColorScheme(scheme) {
+        return call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+      },
+      async screenshot({ transparent = false, clip } = {}) {
+        if (transparent) await call('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+        const { data } = await call('Page.captureScreenshot', {
+          format: 'png',
+          captureBeyondViewport: false,
+          clip: clip ?? { x: 0, y: 0, width, height, scale: 1 },
+        });
+        return Buffer.from(data, 'base64');
+      },
+      close: () => send('Target.closeTarget', { targetId }),
+    };
+  }
+
+  async function close() {
+    try {
+      await send('Browser.close');
+    } catch {
+      // Déjà fermé.
+    }
+    ws.close();
+    proc.kill();
+    await new Promise((r) => setTimeout(r, 300));
+    await rm(profile, { recursive: true, force: true }).catch(() => {});
+  }
+
+  return { newPage, close };
+}

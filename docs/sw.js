@@ -1,0 +1,65 @@
+/**
+ * Service worker minimal de la version web : il rend la page installable et permet
+ * de la rouvrir hors connexion. Le réseau est toujours prioritaire (pas de version périmée).
+ * Les appels aux API (NCBI, doi.org, Crossref) ne passent pas par ici.
+ */
+const VERSION = '1.0.0-886efb45c4';
+const ASSETS = [
+  "./",
+  "./confidentialite.html",
+  "./core/doi.js",
+  "./core/history.js",
+  "./core/index.js",
+  "./core/parse.js",
+  "./core/proxy.js",
+  "./core/resolve.js",
+  "./core/settings.js",
+  "./core/text.js",
+  "./core/urls.js",
+  "./icons/icon-16.png",
+  "./icons/icon-192.png",
+  "./icons/icon-32.png",
+  "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png",
+  "./index.html",
+  "./main.js",
+  "./manifest.webmanifest",
+  "./platform.js",
+  "./ui/app.css",
+  "./ui/app.js"
+];
+const CACHE = `passe-partout-${VERSION}`;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request, { ignoreSearch: true }).then((cached) => cached || Response.error())),
+  );
+});

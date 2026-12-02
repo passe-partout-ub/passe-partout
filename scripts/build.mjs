@@ -1,0 +1,104 @@
+/**
+ * Build de Passe-Partout (Node, sans dépendance) :
+ *   - docs/            version web, publiée par GitHub Pages (branche main, dossier /docs) ;
+ *   - dist/extension/  extension dépliée (pour « Charger l'extension non empaquetée ») ;
+ *   - dist/passe-partout-<version>.zip  archive à envoyer au Chrome Web Store.
+ * Usage : npm run build
+ */
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createZip } from './lib/zip.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const src = join(root, 'src');
+const icons = join(root, 'assets', 'icons');
+const docs = join(root, 'docs');
+const dist = join(root, 'dist');
+const extDir = join(dist, 'extension');
+
+const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+const version = pkg.version;
+const repoUrl = String(pkg.repository?.url ?? pkg.repository ?? '')
+  .replace(/^git\+/, '')
+  .replace(/\.git$/, '');
+
+async function listFiles(dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...(await listFiles(full)));
+    else out.push(full);
+  }
+  return out.sort();
+}
+
+const toPosix = (p) => p.split(sep).join('/');
+
+async function copyIcons(target, names) {
+  await mkdir(join(target, 'icons'), { recursive: true });
+  for (const name of names) await cp(join(icons, name), join(target, 'icons', name));
+}
+
+async function replaceTokens(file, tokens) {
+  let text = await readFile(file, 'utf8');
+  for (const [token, value] of Object.entries(tokens)) text = text.split(token).join(value);
+  await writeFile(file, text);
+}
+
+// ---------- Version web → docs/ ----------
+
+await rm(docs, { recursive: true, force: true });
+await mkdir(docs, { recursive: true });
+await cp(join(src, 'core'), join(docs, 'core'), { recursive: true });
+await cp(join(src, 'ui'), join(docs, 'ui'), { recursive: true });
+await cp(join(src, 'web'), docs, { recursive: true });
+await copyIcons(docs, ['icon-16.png', 'icon-32.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']);
+await writeFile(join(docs, '.nojekyll'), '');
+
+if (!repoUrl) console.warn('⚠ package.json n’a pas de champ « repository » : le lien de contact de la page de confidentialité sera incomplet.');
+for (const page of ['index.html', 'confidentialite.html']) {
+  await replaceTokens(join(docs, page), { '%VERSION%': version, '%REPO_URL%': repoUrl || 'https://github.com' });
+}
+
+// Le service worker met en cache la liste des fichiers ; son nom de cache change à chaque contenu différent.
+const webFiles = (await listFiles(docs)).filter((f) => !f.endsWith(`${sep}sw.js`) && !f.endsWith('.nojekyll'));
+const hash = createHash('sha256');
+for (const f of webFiles) hash.update(toPosix(relative(docs, f))).update(await readFile(f));
+const buildId = `${version}-${hash.digest('hex').slice(0, 10)}`;
+const assets = ['./', ...webFiles.map((f) => `./${toPosix(relative(docs, f))}`)];
+await replaceTokens(join(docs, 'sw.js'), {
+  "const VERSION = 'dev';": `const VERSION = '${buildId}';`,
+  'const ASSETS = [];': `const ASSETS = ${JSON.stringify(assets, null, 2)};`,
+});
+
+// ---------- Extension → dist/extension et zip ----------
+
+console.log(`✓ Version web : docs/ (${webFiles.length + 1} fichiers, cache ${buildId})`);
+if (!(await stat(join(src, 'extension', 'manifest.json')).catch(() => null))) {
+  console.log('… pas encore d’extension (src/extension) : rien d’autre à construire.');
+  process.exit(0);
+}
+
+await rm(dist, { recursive: true, force: true });
+await mkdir(extDir, { recursive: true });
+await cp(join(src, 'core'), join(extDir, 'core'), { recursive: true });
+await cp(join(src, 'ui'), join(extDir, 'ui'), { recursive: true });
+await cp(join(src, 'extension'), extDir, { recursive: true });
+await copyIcons(extDir, ['icon-16.png', 'icon-32.png', 'icon-48.png', 'icon-128.png']);
+
+const manifestPath = join(extDir, 'manifest.json');
+const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+manifest.version = version;
+await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+await replaceTokens(join(extDir, 'popup.html'), { '%VERSION%': version });
+
+const extFiles = await listFiles(extDir);
+const zip = createZip(await Promise.all(extFiles.map(async (f) => ({ name: toPosix(relative(extDir, f)), data: await readFile(f) }))));
+const zipPath = join(dist, `passe-partout-${version}.zip`);
+await writeFile(zipPath, zip);
+
+const kb = (n) => `${(n / 1024).toFixed(1)} Ko`;
+console.log(`✓ Extension   : dist/extension/ (${extFiles.length} fichiers)`);
+console.log(`✓ Zip du Store : ${toPosix(relative(root, zipPath))} (${kb((await stat(zipPath)).size)})`);

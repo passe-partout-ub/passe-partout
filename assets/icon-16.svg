@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Version simplifiée pour 16 px : traits plus épais, une seule dent. -->
+  <rect width="16" height="16" rx="3.5" fill="#1d4e89"/>
+  <g fill="#ffffff">
+    <path fill-rule="evenodd" d="M5 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8zm0 2.2a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6z"/>
+    <rect x="8" y="7" width="6" height="2"/>
+    <rect x="11" y="8" width="2" height="3.5"/>
+  </g>
+</svg>
