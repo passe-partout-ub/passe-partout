@@ -1,0 +1,46 @@
+name: Signaler une erreur de proxy
+description: L'adresse du proxy d'un établissement est fausse, a changé, ou ne marche plus.
+title: "Erreur de proxy : "
+labels: ["erreur de proxy"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Ne mettez **aucun identifiant ni mot de passe** dans ce formulaire : il est public.
+  - type: input
+    id: etablissement
+    attributes:
+      label: Identifiant de l'établissement
+      description: Rempli automatiquement depuis Passe-Partout (Réglages → « Signaler une erreur »).
+      placeholder: u-bordeaux
+    validations:
+      required: true
+  - type: dropdown
+    id: probleme
+    attributes:
+      label: Problème constaté
+      options:
+        - Le proxy ne répond pas (page introuvable, erreur)
+        - La connexion marche mais l'article ne s'ouvre pas
+        - L'adresse du proxy a changé
+        - Le nom ou la ville de l'établissement est faux
+        - Autre
+    validations:
+      required: true
+  - type: input
+    id: bonne-adresse
+    attributes:
+      label: Bonne adresse du proxy (si vous la connaissez)
+      placeholder: https://ezproxy.univ-exemple.fr/login?url={url}
+  - type: textarea
+    id: details
+    attributes:
+      label: Détails
+      description: Ce que vous avez fait, ce qui s'est affiché (sans données personnelles).
+  - type: checkboxes
+    id: confidentialite
+    attributes:
+      label: Confidentialité
+      options:
+        - label: Je n'ai mis aucun identifiant, mot de passe ni lien de session dans ce formulaire.
+          required: true

@@ -34,7 +34,12 @@
         "ophirofox",
         "ezproxy-db"
       ],
-      "pinned": true
+      "pinned": true,
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "amu",
@@ -51,7 +56,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "upjv",
@@ -67,7 +77,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "univ-angers",
@@ -84,7 +99,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-antilles",
@@ -104,7 +124,12 @@
       ],
       "references": [
         "https://docs.openathens.net/libraries/about-the-openathens-link-generator"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "umlp",
@@ -124,7 +149,12 @@
       ],
       "references": [
         "https://lmb.univ-fcomte.fr/Tips-how-to-configure-my-computer"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "ubo",
@@ -140,7 +170,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "unicaen",
@@ -156,7 +191,12 @@
       "note": "Proxy commun aux universités normandes.",
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "uca-clermont",
@@ -172,7 +212,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "ube",
@@ -189,7 +234,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "uga",
@@ -205,7 +255,12 @@
       "note": "Deux adresses circulent (sid2nomade-1 et sid2nomade-2) : à confirmer.",
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "injoignable",
+        "code": null
+      }
     },
     {
       "id": "univ-lille",
@@ -222,7 +277,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-catholille",
@@ -238,7 +298,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "unilim",
@@ -255,7 +320,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "lyon1",
@@ -271,7 +341,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "umontpellier",
@@ -287,7 +362,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "univ-lorraine",
@@ -303,7 +383,12 @@
       "note": "Ce proxy attend une URL encodée (paramètre qurl).",
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "nantes",
@@ -319,7 +404,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "univ-cotedazur",
@@ -336,7 +426,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "univ-orleans",
@@ -352,7 +447,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "u-paris",
@@ -369,7 +469,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "sorbonne",
@@ -386,7 +491,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "paris-saclay",
@@ -403,7 +513,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "uvsq",
@@ -420,7 +535,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "upec",
@@ -436,7 +556,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "uspn",
@@ -452,7 +577,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-poitiers",
@@ -468,7 +598,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "urca",
@@ -484,7 +619,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-rennes",
@@ -501,7 +641,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-reunion",
@@ -518,7 +663,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-rouen",
@@ -534,7 +684,12 @@
       "note": "Proxy commun aux universités normandes.",
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "ujm",
@@ -550,7 +705,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "unistra",
@@ -570,7 +730,12 @@
       ],
       "references": [
         "https://www.rnbm.org/wp-content/uploads/2025/04/Atelier-Proxys-ANF-Doc-Math-V.4.pdf"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "univ-toulouse",
@@ -591,7 +756,12 @@
       ],
       "references": [
         "https://www.univ-tlse3.fr/bibliotheque/acces-a-la-documentation-a-distance-docadis-modifie"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-tours",
@@ -607,7 +777,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-artois",
@@ -624,7 +799,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-avignon",
@@ -640,7 +820,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "u-bordeaux-montaigne",
@@ -656,7 +841,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "univ-ubs",
@@ -673,7 +863,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "uco",
@@ -689,7 +884,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "cyu",
@@ -705,7 +905,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "univ-evry",
@@ -722,7 +927,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-eiffel",
@@ -739,7 +949,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "uha",
@@ -755,7 +970,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "univ-lehavre",
@@ -771,7 +991,12 @@
       "note": "Proxy commun aux universités normandes.",
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-lemans",
@@ -788,7 +1013,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-littoral",
@@ -804,7 +1034,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "lyon2",
@@ -824,7 +1059,12 @@
       ],
       "references": [
         "https://bu.univ-lyon2.fr/medias/fichier/guide-problemes-courants-bib-elec-1-_1741969480028-pdf"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "lyon3",
@@ -840,7 +1080,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-montp3",
@@ -856,7 +1101,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "unimes",
@@ -872,7 +1122,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-nc",
@@ -888,7 +1143,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "paris1",
@@ -904,7 +1164,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "paris2",
@@ -920,7 +1185,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "paris3",
@@ -936,7 +1206,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "paris8",
@@ -952,7 +1227,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "parisnanterre",
@@ -968,7 +1248,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-pau",
@@ -984,7 +1269,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-perp",
@@ -1000,7 +1290,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "upf",
@@ -1014,7 +1309,12 @@
       "system": "EZproxy",
       "needsCheck": true,
       "note": "Adresse déduite du nom du proxy, jamais testée.",
-      "sources": []
+      "sources": [],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "psl",
@@ -1030,7 +1330,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "rennes2",
@@ -1047,7 +1352,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "univ-lr",
@@ -1063,7 +1373,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-smb",
@@ -1079,7 +1394,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "univ-tln",
@@ -1095,7 +1415,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "ut-capitole",
@@ -1112,7 +1437,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "ut2j",
@@ -1129,7 +1459,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "champollion",
@@ -1146,7 +1481,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "uphf",
@@ -1162,7 +1502,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "utbm",
@@ -1178,7 +1523,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "utc",
@@ -1194,7 +1544,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "utt",
@@ -1211,7 +1566,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "injoignable",
+        "code": null
+      }
     },
     {
       "id": "uttop",
@@ -1228,7 +1588,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "ehesp",
@@ -1244,7 +1609,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "vetagro",
@@ -1260,7 +1630,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "ens-ulm",
@@ -1277,7 +1652,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": null
+      }
     },
     {
       "id": "ens-lyon",
@@ -1293,7 +1673,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "cnam",
@@ -1309,7 +1694,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "condorcet",
@@ -1325,7 +1715,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "ensam",
@@ -1342,7 +1737,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "enpc",
@@ -1358,7 +1758,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "ec-lyon",
@@ -1374,7 +1779,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "insa-lyon",
@@ -1390,7 +1800,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "injoignable",
+        "code": null
+      }
     },
     {
       "id": "insa-rennes",
@@ -1407,7 +1822,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "insa-toulouse",
@@ -1424,7 +1844,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "inp-toulouse",
@@ -1441,7 +1866,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "isae",
@@ -1458,7 +1888,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "enac",
@@ -1475,7 +1910,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "mines-albi",
@@ -1496,7 +1936,12 @@
       ],
       "references": [
         "https://doc.mines-albi.fr/en/ressources?page=2"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "ensa-toulouse",
@@ -1513,7 +1958,12 @@
       "sources": [
         "ophirofox",
         "ezproxy-db"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "imt-bs",
@@ -1529,7 +1979,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "scpo-bordeaux",
@@ -1545,7 +2000,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "scpo-lyon",
@@ -1561,7 +2021,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "scpo-grenoble",
@@ -1577,7 +2042,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "scpo-paris",
@@ -1591,7 +2061,12 @@
       "system": "EZproxy",
       "needsCheck": true,
       "note": "Adresse déduite du nom du proxy, jamais testée.",
-      "sources": []
+      "sources": [],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "hec",
@@ -1607,7 +2082,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "essec",
@@ -1623,7 +2103,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "escp",
@@ -1639,7 +2124,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "em-lyon",
@@ -1655,7 +2145,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "esc-clermont",
@@ -1671,7 +2166,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "injoignable",
+        "code": null
+      }
     },
     {
       "id": "kedge",
@@ -1687,7 +2187,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "neoma",
@@ -1703,7 +2208,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "rennes-sb",
@@ -1719,7 +2229,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "tbs",
@@ -1735,7 +2250,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "injoignable",
+        "code": null
+      }
     },
     {
       "id": "cnrs-insb",
@@ -1755,7 +2275,12 @@
       ],
       "references": [
         "https://bib.cnrs.fr/?p=5092"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "cnrs-inshs",
@@ -1774,7 +2299,12 @@
       ],
       "references": [
         "https://bib.cnrs.fr/?p=5092"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "cnrs-inee",
@@ -1794,7 +2324,12 @@
       ],
       "references": [
         "https://bib.cnrs.fr/?p=5092"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "cnrs-inp",
@@ -1813,7 +2348,12 @@
       ],
       "references": [
         "https://bib.cnrs.fr/?p=5092"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "cnrs-insis",
@@ -1832,7 +2372,12 @@
       ],
       "references": [
         "https://bib.cnrs.fr/?p=5092"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "cnrs-insu",
@@ -1852,7 +2397,12 @@
       ],
       "references": [
         "https://bib.cnrs.fr/?p=5092"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "cnrs-in2p3",
@@ -1872,7 +2422,12 @@
       ],
       "references": [
         "https://bib.cnrs.fr/?p=5092"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "obspm",
@@ -1892,7 +2447,12 @@
       ],
       "references": [
         "https://observatoiredeparis.psl.eu/access-to-the-on-line.html"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "bnf",
@@ -1908,7 +2468,12 @@
       "note": "Réservé aux titulaires d’un Pass BnF ; accès à distance limité à certaines ressources.",
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "bpi",
@@ -1924,7 +2489,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 200
+      }
     },
     {
       "id": "bnu",
@@ -1940,7 +2510,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     },
     {
       "id": "bsg",
@@ -1956,7 +2531,12 @@
       "note": null,
       "sources": [
         "ophirofox"
-      ]
+      ],
+      "lastCheck": {
+        "date": "2026-12-02",
+        "status": "répond",
+        "code": 302
+      }
     }
   ]
 }

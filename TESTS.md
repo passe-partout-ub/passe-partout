@@ -1,7 +1,7 @@
 # Check-list de tests manuels
 
-À faire dans Chrome, **après vous être connecté avec vos identifiants IDNUM**
-(bouton « Se connecter (Université de Bordeaux) » en bas de la fenêtre Passe-Partout).
+À faire dans Chrome, avec l'Université de Bordeaux comme premier établissement, **après vous être connecté avec vos identifiants IDNUM**
+(en bas de la fenêtre Passe-Partout : « Se connecter », puis la pastille **UB**).
 
 Tous les exemples sont des articles réels, vérifiés via PubMed, doi.org et Crossref.
 Pour chaque test : collez l'entrée dans la fenêtre Passe-Partout (extension ou version web), appuyez sur **Entrée**,
@@ -106,8 +106,27 @@ https://docelec.u-bordeaux.fr/login?url=https://doi.org/10.1111/bju.16637
 
 - ☐ L'onglet « Historique » liste les articles ouverts (date, titre), avec « Rouvrir » et « Copier le lien propre »
 - ☐ « Effacer l'historique » demande une confirmation, puis vide la liste
-- ☐ Réglages : ajouter un 2e proxy fait apparaître le sélecteur de proxy en haut à droite ; le supprimer le fait disparaître
+- ☐ Réglages : ajouter un 2e établissement fait apparaître les boutons « Avec… » ; le retirer les fait disparaître
 - ☐ Le thème suit Windows (Paramètres → Personnalisation → Couleurs → Mode clair / sombre)
+
+## 10. Établissements (version 1.1)
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 23 | Premier lancement | Extension : installez-la (ou retirez-la puis rechargez-la). Version web : ouvrez-la dans une fenêtre de navigation privée | Écran « Choisissez votre établissement », Université de Bordeaux en tête et déjà sélectionnée ; « Valider » suffit | ☐ |
+| 24 | Recherche | Tapez « lyon », « INSB », « cote d'azur » (sans accent) | Les établissements correspondants s'affichent, avec leur pastille | ☐ |
+| 25 | **Le choix reste après redémarrage** | Choisissez un établissement, **fermez complètement Chrome**, rouvrez-le, puis ouvrez la popup **et** la version web | Pas d'écran de choix : l'établissement choisi est toujours là, dans l'extension comme dans la version web (chacune garde le sien) | ☐ |
+| 26 | **Lien prêt à l'emploi en navigation privée** | Ouvrez une fenêtre de navigation privée (Ctrl+Maj+N), puis https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux | Pas d'écran de choix ; le bouton en haut à droite indique **UB** ; Réglages → « Mes établissements » : Université de Bordeaux | ☐ |
+| 27 | Plusieurs établissements | Réglages → « Ajouter un établissement » → CNRS INSB ; puis flèches ↑ ↓ et glisser-déposer | L'ordre change ; le premier est indiqué « utilisé en premier » ; le bouton du haut suit | ☐ |
+| 28 | « Avec… » | Avec deux établissements, collez `10.1111/bju.16637`, cliquez sur « Avec… » → INSB | L'article s'ouvre via `insb.bib.cnrs.fr` ; un message rappelle que chaque établissement a sa propre connexion | ☐ |
+| 29 | Bascule automatique (extension) | Avec UB puis INSB, et l'autorisation accordée (Réglages → « Bascule automatique »). Connecté à l'UB, collez dans la barre d'adresse `https://docelec.u-bordeaux.fr/login?url=https://example.com/` | La page « site non autorisé » de docelec s'affiche, puis le message « Non couvert par UB → essai via INSB » et l'ouverture via INSB | ☐ |
+| 30 | Fin de liste | Même essai avec l'UB seule | Message « Aucun de vos établissements ne couvre ce site » ; aucune autre ouverture | ☐ |
+| 31 | Proxy suivant (éditeur qui bloque) | Sur une page d'article ouverte via docelec, ouvrez la popup → « Essayer avec le proxy suivant (INSB) » ; ou clic droit → « Rouvrir avec… » | L'article est rouvert via INSB, dans le même onglet | ☐ |
+| 32 | Signaler, proposer | Réglages → « Signaler une erreur » sous un établissement ; écran de choix → « Mon établissement n'est pas dans la liste » | Formulaire GitHub pré-rempli (identifiant de l'établissement) ; formulaire de proxy personnalisé | ☐ |
+| 33 | Signature | Bas de la popup, de la version web, des Réglages (« À propos ») et de la page de confidentialité | « Dev by Alex B » suivi d'un lien vers GitHub, toujours visible en bas | ☐ |
+
+Pour le test 29, si la page d'erreur de docelec n'est pas reconnue, enregistrez-la (Ctrl+S, « Page Web, HTML uniquement ») et
+envoyez-la-moi : elle servira d'exemple réel aux tests automatiques (voir CONTRIBUTING.md).
 
 ## Tests automatiques (pour information)
 

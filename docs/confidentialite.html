@@ -11,25 +11,29 @@
   <body class="doc">
     <h1>Politique de confidentialité de Passe-Partout</h1>
     <p class="muted">Extension Chrome et version web · dernière mise à jour : 2 décembre 2026 · version 1.1.0</p>
-    <p><strong>Passe-Partout est un outil non officiel, sans lien avec l'université de Bordeaux.</strong>
-      Il transforme vos liens d'articles, DOI et PMID en liens qui passent par le proxy de votre établissement, puis les ouvre.</p>
+    <p><strong>Passe-Partout est un outil non officiel, sans lien avec les établissements cités</strong> (universités, écoles,
+      organismes de recherche, bibliothèques). Il transforme vos liens d'articles, DOI et PMID en liens qui passent par le proxy
+      documentaire de votre établissement, puis les ouvre.</p>
 
     <h2>En résumé</h2>
     <ul>
       <li>Passe-Partout ne collecte <strong>aucune</strong> donnée : pas de compte, pas de statistiques d'usage, pas de publicité, pas de serveur Passe-Partout.</li>
-      <li>Vos réglages et votre historique restent <strong>sur votre ordinateur</strong>.</li>
+      <li>L'<strong>établissement choisi</strong>, vos réglages et votre historique restent <strong>sur votre ordinateur</strong>.</li>
       <li>Seuls des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref, pour trouver l'adresse du texte intégral.</li>
-      <li>Passe-Partout ne voit, ne stocke ni ne transmet <strong>jamais vos identifiants IDNUM</strong> : vous vous connectez sur la page de l'université.</li>
+      <li>Passe-Partout ne voit, ne stocke ni ne transmet <strong>jamais vos identifiants</strong> : vous vous connectez sur la page de votre établissement.</li>
     </ul>
 
     <h2>Données conservées sur votre ordinateur</h2>
     <ul>
-      <li><strong>Réglages</strong> : la liste des proxys (nom, modèle d'URL, suffixe d'hôte, page de connexion) et le proxy actif.
+      <li><strong>Établissement choisi et réglages</strong> : vos établissements dans l'ordre de priorité, vos éventuels proxys personnalisés
+        (nom, modèle d'URL, suffixe d'hôte, page de connexion) et le choix de la bascule automatique.
         Dans l'extension, ils sont enregistrés avec <code>chrome.storage.sync</code> : si la synchronisation de Chrome est activée,
-        Chrome les recopie sur vos autres ordinateurs connectés au même compte. Dans la version web, ils restent dans le stockage local du navigateur.</li>
+        Chrome les recopie sur vos autres ordinateurs connectés au même compte ; sinon, ils restent sur cet ordinateur.
+        Dans la version web, ils restent dans le stockage local du navigateur. Les deux sont indépendants.</li>
       <li><strong>Historique</strong> : les 100 derniers articles ouverts (date, titre s'il est connu, DOI ou PMID, adresse).
-        Il est enregistré sur cet ordinateur uniquement (<code>chrome.storage.local</code> pour l'extension, stockage local du navigateur pour la version web).
+        Il reste sur cet ordinateur (<code>chrome.storage.local</code> pour l'extension, stockage local du navigateur pour la version web).
         Le bouton « Effacer l'historique » le supprime ; désinstaller l'extension supprime tout.</li>
+      <li>Le <strong>lien prêt à l'emploi</strong> (<code>?etab=…</code>) ne contient que l'identifiant public de l'établissement, jamais de donnée personnelle.</li>
     </ul>
 
     <h2>Données envoyées à des services extérieurs</h2>
@@ -43,30 +47,37 @@
       ces services voient l'adresse IP de votre ordinateur.
       Si le presse-papiers contient un lien, un DOI ou un PMID à l'ouverture de la fenêtre, la recherche peut commencer avant que vous n'appuyiez
       sur Entrée : seuls ces identifiants sont alors envoyés.</p>
+    <p>La liste des établissements est intégrée à l'outil : rien n'est téléchargé pour la consulter.</p>
 
     <h2>Presse-papiers</h2>
     <p>Le presse-papiers est lu sur votre ordinateur, à l'ouverture de la fenêtre, pour pré-remplir la zone de saisie s'il contient un lien, un DOI ou un PMID.
       Son contenu n'est jamais envoyé ailleurs, à l'exception des identifiants d'articles décrits ci-dessus.
-      L'écriture dans le presse-papiers sert uniquement aux boutons « Copier ».</p>
+      L'écriture dans le presse-papiers sert uniquement aux boutons « Copier » et à « Copier le lien sans proxy ».</p>
 
-    <h2>Proxy de l'établissement</h2>
-    <p>Les articles s'ouvrent via le proxy choisi dans les réglages (par défaut <code>docelec.u-bordeaux.fr</code>).
-      La connexion et la consultation passent alors par les services de votre établissement, selon ses propres règles.</p>
+    <h2>Proxys des établissements et bascule automatique (extension)</h2>
+    <p>Les articles s'ouvrent via le proxy de vos établissements. La connexion et la consultation passent alors par leurs services, selon leurs propres règles.</p>
+    <p>Si vous l'acceptez, l'extension reçoit l'accès aux <strong>seules pages des proxys de vos établissements</strong>
+      (Chrome vous le demande quand vous choisissez un établissement ; vous pouvez le retirer à tout moment).
+      Sur ces pages, et uniquement lors d'une demande d'accès à un article, un petit script lit le titre et le texte de la page pour y reconnaître
+      le message « site non autorisé » ; s'il le trouve, l'article est rouvert avec l'établissement suivant de votre liste.
+      Ce texte est analysé dans l'extension, sur votre ordinateur, et n'est envoyé nulle part. Le script ne lit jamais les formulaires de connexion.</p>
 
     <h2>Permissions de l'extension Chrome</h2>
     <ul>
-      <li><code>contextMenus</code> : ajouter les commandes du clic droit (« Ouvrir via Passe-Partout »…).</li>
-      <li><code>storage</code> : enregistrer les réglages et l'historique, sur votre ordinateur.</li>
+      <li><code>contextMenus</code> : ajouter les commandes du clic droit (« Ouvrir via Passe-Partout », « Rouvrir avec… »…).</li>
+      <li><code>storage</code> : enregistrer votre établissement, vos réglages et l'historique.</li>
       <li><code>activeTab</code> : lire l'adresse de l'onglet affiché, seulement quand vous cliquez sur l'extension ou sur une commande du clic droit.</li>
       <li><code>clipboardRead</code> : pré-remplir la zone de saisie avec le presse-papiers.</li>
-      <li><code>clipboardWrite</code> et <code>offscreen</code> : copier le lien sans proxy depuis le clic droit.</li>
+      <li><code>clipboardWrite</code> et <code>scripting</code> : copier le lien sans proxy depuis le clic droit ; installer le script de la bascule automatique.</li>
+      <li>Accès facultatif aux <strong>hôtes des proxys</strong> de la liste (par exemple <code>*.docelec.u-bordeaux.fr</code>) : seulement ceux de vos établissements, et seulement si vous l'acceptez.</li>
     </ul>
-    <p>L'extension n'a accès au contenu d'aucun site.</p>
+    <p>L'extension n'a accès au contenu d'aucun autre site.</p>
 
     <h2>Contact</h2>
     <p>Pour une question ou un problème : page « Issues » du dépôt du projet,
       <a href="https://github.com/passe-partout-ub/passe-partout/issues">https://github.com/passe-partout-ub/passe-partout/issues</a>.</p>
 
     <p><a href="./">← Retour à Passe-Partout</a></p>
+    <footer class="doc-footer muted small">Dev by Alex B · <a href="https://github.com/passe-partout-ub/passe-partout">GitHub</a></footer>
   </body>
 </html>

@@ -1,13 +1,18 @@
 # Passe-Partout
 
+**Dev by Alex B** · Lien prêt à l'emploi pour l'Université de Bordeaux :
+**https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux**
+
 <img src="assets/icons/icon-128.png" alt="" width="64" align="right">
 
-Passe-Partout ouvre vos articles scientifiques **via le proxy de l'université** (EZproxy), pour accéder au texte intégral
-auquel l'université est abonnée, même hors du campus. Collez un lien, un DOI, un PMID ou toute une liste de références,
-appuyez sur Entrée : l'article s'ouvre, et vous vous connectez avec vos identifiants IDNUM si nécessaire.
+Passe-Partout ouvre vos articles scientifiques **via le proxy documentaire de votre établissement** (EZproxy ou OpenAthens),
+pour accéder au texte intégral auquel il est abonné, même hors du campus. Plus de 100 établissements français sont prêts
+à l'emploi : universités (dont les 35 qui ont une faculté de médecine), écoles, organismes de recherche et bibliothèques.
 
-> **Outil non officiel, sans lien avec l'université de Bordeaux.** Il est préréglé pour le proxy de l'UB
-> (`docelec.u-bordeaux.fr`) et fonctionne avec tout proxy EZproxy.
+Collez un lien, un DOI, un PMID ou toute une liste de références, puis appuyez sur Entrée : l'article s'ouvre,
+et vous vous connectez avec vos identifiants si nécessaire.
+
+> **Outil non officiel, sans lien avec les établissements cités.** Les pastilles de couleur ne sont pas des logos.
 
 Il existe en deux versions, avec la même petite fenêtre :
 
@@ -17,125 +22,150 @@ Il existe en deux versions, avec la même petite fenêtre :
 ## Installer l'extension Chrome
 
 1. Ouvrez le lien du Chrome Web Store : *(lien à venir, après publication)*.
-2. Cliquez sur **Ajouter à Chrome**, puis **Ajouter l'extension**.
-3. Cliquez sur l'icône puzzle 🧩 à droite de la barre d'adresse, puis sur l'épingle à côté de **Passe-Partout** :
-   la clé blanche sur fond bleu reste visible dans la barre d'outils.
+2. Cliquez sur **Ajouter à Chrome**, puis **Ajouter l'extension**. Un onglet d'accueil s'ouvre pour choisir votre établissement.
+3. Cliquez sur l'icône puzzle 🧩 à droite de la barre d'adresse, puis sur l'épingle à côté de **Passe-Partout**.
+
+## Choisir votre établissement
+
+Au premier lancement, l'écran **« Choisissez votre établissement »** s'affiche :
+
+1. Cherchez par nom, ville ou sigle (« Lyon », « UB », « CNRS »…), sans vous soucier des accents ni des majuscules.
+2. Cliquez sur votre établissement, puis sur **Valider**. L'Université de Bordeaux est en tête et déjà sélectionnée : ses usagers n'ont qu'à valider.
+3. Le choix est enregistré : l'écran ne revient plus, même après un redémarrage. Pour changer, ouvrez l'onglet **Réglages**.
+
+Un badge **« à vérifier »** signale un établissement dont l'adresse du proxy n'est pas encore confirmée.
+
+**Lien prêt à l'emploi.** Ajoutez `?etab=<identifiant>` à l'adresse de la version web pour la régler d'avance, sans écran de choix,
+par exemple https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux. C'est utile :
+- en favori sur les PC qui effacent tout à la fermeture de session ;
+- pour partager l'outil avec des collègues.
+
+Plusieurs établissements : séparez-les par des virgules (`?etab=u-bordeaux,cnrs-insb`).
+Chaque établissement a son lien sur la page [Établissements pris en charge](https://passe-partout-ub.github.io/passe-partout/etablissements.html).
 
 ## Utiliser Passe-Partout
 
-1. **Connectez-vous d'abord** : en bas de la fenêtre, cliquez sur « Se connecter (Université de Bordeaux) » et entrez
-   vos identifiants IDNUM sur la page de l'université. Passe-Partout ne voit jamais vos identifiants.
-2. Copiez un lien, un DOI ou un PMID, puis cliquez sur l'icône Passe-Partout : la zone est déjà remplie avec ce que
-   vous avez copié. Appuyez sur **Entrée**.
-3. Pour plusieurs références à la fois (liste copiée d'un article ou d'un PDF), collez tout le bloc :
-   Passe-Partout affiche les éléments reconnus. Cliquez sur **Tout ouvrir**, ou sur « Ouvrir » pour une ligne.
+1. **Connectez-vous d'abord** : en bas de la fenêtre, cliquez sur votre établissement après « Se connecter », puis entrez
+   vos identifiants sur sa page. Passe-Partout ne voit jamais vos identifiants.
+2. Copiez un lien, un DOI ou un PMID, puis cliquez sur l'icône Passe-Partout : la zone est déjà remplie. Appuyez sur **Entrée**.
+3. Pour plusieurs références à la fois (liste copiée d'un article ou d'un PDF), collez tout le bloc, puis cliquez sur **Tout ouvrir**.
 
-Ce que Passe-Partout reconnaît :
-
+Passe-Partout reconnaît :
 - les liens d'éditeurs (ScienceDirect, Wiley, Springer, AUA Journals, Nature, NEJM…) ;
-- les DOI : `10.1111/bju.16637`, `doi:10.…`, `https://doi.org/10.…` ;
-- les liens PubMed et les PMID : `PMID: 39725555`, ou un nombre seul ;
+- les DOI (`10.1111/bju.16637`, `doi:…`, `https://doi.org/…`) ;
+- les liens PubMed et les PMID (`PMID: 39725555`, ou un nombre seul) ;
 - les liens Google Scholar et Google, dont il extrait la vraie adresse.
 
 Avec l'extension, le **clic droit** propose aussi :
+- « Ouvrir via Passe-Partout » sur un lien ;
+- « Rouvrir cette page via Passe-Partout » ;
+- « Ouvrir la sélection via Passe-Partout » ;
+- « Rouvrir avec… » un autre de vos établissements ;
+- « Copier le lien sans proxy », sur une page proxifiée.
 
-- sur un lien : « Ouvrir via Passe-Partout » ;
-- sur la page : « Rouvrir cette page via Passe-Partout » ;
-- sur un texte sélectionné : « Ouvrir la sélection via Passe-Partout » ;
-- sur une page déjà proxifiée : « Copier le lien sans proxy », pour envoyer un lien qui marche chez tout le monde.
+L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir », « Avec… » et « Copier le lien propre ».
 
-L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir » et « Copier le lien propre ».
+## Plusieurs établissements
+
+Vous pouvez dépendre de plusieurs établissements, par exemple votre université et un organisme de recherche.
+
+- **Ajouter.** Dans **Réglages**, ouvrez **Ajouter un établissement**.
+- **Ordre de priorité.** Un article s'ouvre toujours d'abord avec le **premier** de la liste. Changez l'ordre en faisant glisser les lignes, ou avec les flèches ↑ ↓.
+- **« Avec… ».** Ce bouton, à côté de « Ouvrir », dans la liste des résultats et dans l'historique, ouvre l'article avec un autre établissement.
+- **Bascule automatique (extension seulement).** Quand le proxy affiche « site non autorisé », l'extension rouvre l'article avec l'établissement suivant et l'indique en haut de la page (par exemple « Non couvert par UB → essai via INSB »). Elle fait un seul tour de la liste, puis affiche « Aucun de vos établissements ne couvre ce site ». Chrome vous demande d'abord l'autorisation de lire les pages d'erreur de vos proxys, et seulement celles-là.
+- **Quand l'éditeur demande de payer.** Passe-Partout ne peut pas le détecter. Cliquez sur l'icône, puis sur **Essayer avec le proxy suivant**, ou faites un clic droit puis **Rouvrir avec…**.
+- **Une connexion par établissement.** La première fois, identifiez-vous sur la page de chaque établissement.
 
 ## Utiliser la version web
 
-Ouvrez https://passe-partout-ub.github.io/passe-partout/ dans Chrome (ou Edge).
+Ouvrez https://passe-partout-ub.github.io/passe-partout/ dans Chrome ou Edge, ou directement votre lien prêt à l'emploi.
 
-- **Sur un PC où l'on ne peut rien installer** (labo, hôpital) : ajoutez simplement la page à vos favoris (Ctrl+D).
-- **L'installer comme application**, avec son icône sur le bureau ou dans la barre des tâches :
-  1. sur la page, cliquez sur l'icône **Installer** à droite de la barre d'adresse
-     (ou sur le lien « Installer comme application » en bas de la fenêtre) ;
-  2. confirmez avec **Installer** : Passe-Partout s'ouvre dans sa propre petite fenêtre ;
-  3. pour l'avoir dans la barre des tâches : clic droit sur son icône dans la barre des tâches, puis **Épingler à la barre des tâches**.
-- La première fois, Chrome demande d'**autoriser l'accès au presse-papiers** : acceptez, pour que la zone se remplisse
-  toute seule avec ce que vous avez copié.
+- **Sur un PC où l'on ne peut rien installer** : mettez la page en favori (Ctrl+D), de préférence avec `?etab=…`.
+- **L'installer comme application**, avec son icône dans la barre des tâches :
+  1. cliquez sur l'icône **Installer** à droite de la barre d'adresse, ou sur « Installer comme application » en bas de la fenêtre ;
+  2. l'application s'ouvre en petite fenêtre ; le lien **Petite fenêtre**, en bas, remet cette taille à tout moment ;
+  3. pour la garder dans la barre des tâches : clic droit sur son icône, puis **Épingler à la barre des tâches**.
+- La première fois, Chrome demande d'**autoriser l'accès au presse-papiers** : acceptez, pour que la zone se remplisse toute seule.
+- La version web n'a pas de bascule automatique : utilisez **Avec…**.
 
 ### Autoriser les pop-ups pour « Tout ouvrir »
 
 Une page web ne peut ouvrir qu'un onglet par clic. Pour que « Tout ouvrir » ouvre toute la liste :
 
-1. cliquez une première fois sur **Tout ouvrir** : Chrome bloque les onglets suivants et affiche une petite icône
-   (fenêtre barrée) à droite de la barre d'adresse ;
-2. cliquez sur cette icône, choisissez **Toujours autoriser les pop-ups et les redirections de https://passe-partout-ub.github.io**,
-   puis **OK** ;
+1. cliquez une première fois sur **Tout ouvrir** : Chrome bloque les onglets suivants et affiche une petite icône (fenêtre barrée)
+   à droite de la barre d'adresse ;
+2. cliquez sur cette icône, choisissez **Toujours autoriser les pop-ups et les redirections de https://passe-partout-ub.github.io**, puis **OK** ;
 3. cliquez à nouveau sur **Tout ouvrir**.
 
 Autre méthode : collez `chrome://settings/content/popups` dans la barre d'adresse, puis ajoutez `https://passe-partout-ub.github.io`
 dans « Autorisés à envoyer des pop-ups et à utiliser des redirections ».
 
-L'extension, elle, n'a pas besoin de cette autorisation.
+## Ajouter un proxy personnalisé
 
-## Ajouter un autre proxy (autre université, autre établissement)
+Votre établissement n'est pas dans la liste ? Dans l'écran de choix ou dans **Réglages**, ouvrez **Mon établissement n'est pas dans la liste** :
 
-1. Onglet **Réglages**, puis **Ajouter un proxy**.
-2. Remplissez :
-   - **Nom** : par exemple « Université de X » ;
-   - **Modèle d'URL** : l'adresse du proxy, avec `{url}` à la place de l'adresse de l'article,
-     par exemple `https://ezproxy.univ-x.fr/login?url={url}`. On la trouve sur le site de la bibliothèque (rubrique
-     « accès à distance »). Utilisez `{qurl}` si le proxy attend une adresse encodée ;
-   - **Suffixe d'hôte** : le nom du serveur proxy, par exemple `ezproxy.univ-x.fr`. Il sert à reconnaître les liens
-     déjà proxifiés et à retrouver le lien d'origine ;
-   - **Page de connexion** (facultatif) : par exemple `https://ezproxy.univ-x.fr/login`.
-3. Cliquez sur **Enregistrer**. Un sélecteur apparaît en haut à droite pour choisir le proxy actif.
+- **Nom** : par exemple « Université d'Exemple » ;
+- **Modèle d'URL** : l'adresse du proxy, avec `{url}` à la place de l'adresse de l'article, toujours à la fin
+  (`https://ezproxy.univ-exemple.fr/login?url={url}`), ou `{qurl}` si le proxy attend une adresse encodée.
+  On la trouve sur le site de la bibliothèque (rubrique « accès à distance ») ;
+- **Suffixe d'hôte** : le nom du serveur proxy (`ezproxy.univ-exemple.fr`), qui sert à reconnaître et nettoyer les liens déjà proxifiés ;
+- **Page de connexion** (facultatif).
+
+## Proposer un établissement ou signaler une erreur
+
+- **Proposer un établissement** : lien dans l'écran de choix et dans les Réglages, ou
+  [formulaire sur GitHub](https://github.com/passe-partout-ub/passe-partout/issues/new?template=proposer-etablissement.yml).
+- **Signaler une erreur** : dans les Réglages, lien « Signaler une erreur » sous chaque établissement (le formulaire est pré-rempli).
+- Pour corriger la liste vous-même : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## FAQ
 
-**Une page EZproxy dit que le site n'est pas autorisé (« site non autorisé », *URL not configured*…).**
-La ressource n'est pas couverte par les abonnements de l'UB. Cherchez l'article dans **Babord+**, le moteur de recherche
-des bibliothèques (champ de recherche de https://bibliotheques.u-bordeaux.fr) : il indique s'il existe un autre accès.
-Si l'article est en accès libre, le bouton **Sans proxy** (quand un seul élément est affiché) l'ouvre directement chez l'éditeur.
+**Une page du proxy dit « site non autorisé » (ou *URL not configured*, *Host needed*…).**
+Votre établissement n'est pas abonné à cette ressource. Avec plusieurs établissements, l'extension essaie automatiquement le suivant.
+Sinon, cherchez l'article dans le catalogue de votre bibliothèque (à Bordeaux : **Babord+**, le champ de recherche de
+https://bibliotheques.u-bordeaux.fr), ou, s'il est en accès libre, ouvrez-le avec le bouton **Sans proxy**.
 
 **Chaque onglet me demande de me connecter.**
-Connectez-vous d'abord avec « Se connecter (Université de Bordeaux) », puis relancez « Tout ouvrir ».
+Connectez-vous d'abord avec « Se connecter », en bas de la fenêtre, puis relancez « Tout ouvrir ».
 
 **« Tout ouvrir » n'ouvre qu'un seul onglet (version web).**
 Autorisez les pop-ups pour le site (voir plus haut), ou utilisez l'extension.
 
 **Un PMID ouvre la page PubMed au lieu de l'article.**
-PubMed ne connaît pas de lien vers l'éditeur pour cet article (fréquent pour les articles anciens). Utilisez les liens
-« Full text » de la page PubMed avec le clic droit « Ouvrir via Passe-Partout ».
+PubMed ne connaît pas de lien vers l'éditeur pour cet article (fréquent pour les articles anciens). Faites un clic droit sur
+les liens « Full text » de la page PubMed, puis « Ouvrir via Passe-Partout ».
 
 **Le DOI est « introuvable ».**
-Vérifiez-le : un DOI copié depuis un PDF peut être coupé ou contenir un caractère en trop. Passe-Partout recolle les DOI
-coupés en fin de ligne, mais pas tous les cas.
+Vérifiez-le : un DOI copié depuis un PDF peut être coupé ou contenir un caractère en trop.
 
 **Le lien que j'ai envoyé à un collègue ne marche pas chez lui.**
-Vous avez sans doute envoyé un lien proxifié (avec `docelec` dedans). Envoyez plutôt le **lien propre** :
-clic droit « Copier le lien sans proxy », ou « Copier le lien propre » dans la fenêtre ou l'historique.
+Vous avez sans doute envoyé un lien proxifié. Envoyez plutôt le **lien propre** : clic droit « Copier le lien sans proxy »,
+ou « Copier le lien propre » dans la fenêtre ou l'historique.
+
+**Mon établissement a disparu après la fermeture de session (PC de l'hôpital).**
+Ce PC efface les données du navigateur. Mettez en favori votre **lien prêt à l'emploi** (`?etab=…`) : il règle l'outil à chaque ouverture.
 
 **Passe-Partout voit-il mes identifiants ou ce que je lis ?**
-Non. Vous vous connectez sur la page de l'université. Réglages et historique restent sur votre ordinateur ;
-seuls les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref pour trouver l'article.
-Détails : [politique de confidentialité](https://passe-partout-ub.github.io/passe-partout/confidentialite.html).
+Non. Vous vous connectez sur la page de votre établissement. Votre établissement, vos réglages et votre historique restent sur votre ordinateur ;
+seuls les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref. Détails :
+[politique de confidentialité](https://passe-partout-ub.github.io/passe-partout/confidentialite.html).
 
-**Ça marche avec Edge ou Firefox ?**
-La version web marche dans Edge comme dans Chrome. Dans Firefox, elle marche aussi, mais sans remplir la zone toute seule
-avec le presse-papiers : collez avec Ctrl+V. Edge peut aussi installer l'extension depuis le Chrome Web Store
-(il propose d'« autoriser les extensions provenant d'autres stores »).
-
-**Comment signaler un problème ?**
-Page « Issues » du projet : https://github.com/passe-partout-ub/passe-partout/issues
+**Ça marche avec Edge, Firefox ou Safari ?**
+- **Edge** : la version web fonctionne, et Edge peut installer l'extension depuis le Chrome Web Store (« autoriser les extensions provenant d'autres stores »).
+- **Firefox** : la version web fonctionne, mais sans remplir la zone toute seule (collez avec Ctrl+V).
+- **Safari** : une version de l'extension est prévue plus tard.
 
 ## Pour les développeurs
 
-HTML, CSS et JavaScript (modules ES) sans dépendance ni framework. Node.js (version 22 ou plus) sert seulement aux tests
-et au build.
+HTML, CSS et JavaScript (modules ES) sans dépendance ni framework. Node.js 22 ou plus sert seulement aux tests et au build.
 
 ```
-src/core/       logique pure, sans DOM : reconnaissance, proxy, nettoyage, résolution PMID/DOI, historique, réglages
-src/ui/         interface commune (popup de l'extension et version web)
-src/extension/  manifeste MV3, service worker (clic droit), adaptateur Chrome, document offscreen
+src/core/       logique pure, sans DOM : reconnaissance, proxys, nettoyage, bascule, résolution PMID/DOI, historique, réglages
+src/core/data/  proxys-france.json : la liste des établissements (voir CONTRIBUTING.md)
+src/ui/         interface commune (popup, onglet d'accueil de l'extension, version web)
+src/extension/  manifeste MV3, service worker (clic droit, bascule), script de détection, adaptateur
 src/web/        page web, adaptateur navigateur, manifeste PWA, service worker, confidentialité
-scripts/        build, serveur local, icônes et captures (Chrome headless)
+scripts/        build, serveur local, vérification des proxys, liste des établissements, icônes et captures
 tests/          tests unitaires (hors ligne) et d'intégration (NCBI, doi.org, Crossref)
 docs/           version web construite, publiée par GitHub Pages (branche main, dossier /docs)
 store/          fiche et visuels du Chrome Web Store
@@ -144,13 +174,160 @@ store/          fiche et visuels du Chrome Web Store
 ```powershell
 node --test "tests/unit/*.test.js"          # tests unitaires
 node --test "tests/integration/*.test.js"   # tests d'intégration (Internet)
-node scripts\build.mjs                      # docs/, dist/extension/ et dist/passe-partout-<version>.zip
+node scripts\build.mjs                      # docs/, dist/extension/, zip du Store, liste du README
 node scripts\serve.mjs                      # version web sur http://localhost:8080
+node scripts\verifier-proxys.mjs            # les proxys répondent-ils ? (rapport docs/etat-des-proxys.md)
 node scripts\screenshots.mjs                # visuels du Store (après un build)
 ```
 
 Check-list de tests manuels : [TESTS.md](TESTS.md). Publication sur le Store : [PUBLICATION.md](PUBLICATION.md).
+Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 2026 Alex B.
 
-## Licence
+## Établissements pris en charge
 
-[MIT](LICENSE) © 2026 Alex B
+<!-- etablissements:debut -->
+
+116 établissements (liste du 2026-12-02). « à vérifier » : adresse du proxy non confirmée.
+
+<details><summary><strong>Universités avec faculté de médecine</strong> (35)</summary>
+
+- **UB** — Université de Bordeaux (Bordeaux) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux)
+- **AMU** — Aix-Marseille Université (Marseille) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=amu)
+- Nantes Université (Nantes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=nantes)
+- **SU** — Sorbonne Université (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=sorbonne)
+- **UBE** — Université Bourgogne Europe (ex-Université de Bourgogne) (Dijon · à vérifier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ube)
+- Université Catholique de Lille (Lille) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-catholille)
+- **UCBL** — Université Claude Bernard Lyon 1 (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=lyon1)
+- **UCA** — Université Clermont Auvergne (Clermont-Ferrand) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uca-clermont)
+- Université Côte d'Azur (Nice) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-cotedazur)
+- **UA** — Université d'Angers (Angers) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-angers)
+- Université d'Orléans (Orléans) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-orleans)
+- **UBO** — Université de Bretagne Occidentale (Brest) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ubo)
+- **Unicaen** — Université de Caen Normandie (Caen) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=unicaen)
+- Université de La Réunion (Saint-Denis (La Réunion)) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-reunion)
+- Université de Lille (Lille) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-lille)
+- **Unilim** — Université de Limoges (Limoges) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=unilim)
+- **UL** — Université de Lorraine (Nancy / Metz) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-lorraine)
+- **UM** — Université de Montpellier (Montpellier / Nîmes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=umontpellier)
+- **UPJV** — Université de Picardie Jules Verne (Amiens) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=upjv)
+- Université de Poitiers (Poitiers) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-poitiers)
+- **URCA** — Université de Reims Champagne-Ardenne (Reims) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=urca)
+- Université de Rennes (Rennes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-rennes)
+- Université de Rouen Normandie (Rouen) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-rouen)
+- **Unistra** — Université de Strasbourg (Strasbourg) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=unistra)
+- **UT** — Université de Toulouse (ex-Toulouse III Paul Sabatier) (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-toulouse)
+- Université de Tours (Tours) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-tours)
+- **UVSQ** — Université de Versailles Saint-Quentin-en-Yvelines (Versailles / Montigny) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uvsq)
+- Université des Antilles (Pointe-à-Pitre / Fort-de-France · OpenAthens) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-antilles)
+- **UGA** — Université Grenoble Alpes (Grenoble · à vérifier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uga)
+- **UJM** — Université Jean Monnet Saint-Étienne (Saint-Étienne) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ujm)
+- **UMLP** — Université Marie et Louis Pasteur (ex-Franche-Comté) (Besançon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=umlp)
+- Université Paris Cité (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=u-paris)
+- **UPEC** — Université Paris-Est Créteil (Créteil) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=upec)
+- **UPSaclay** — Université Paris-Saclay (Orsay / Le Kremlin-Bicêtre) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=paris-saclay)
+- **USPN** — Université Sorbonne Paris Nord (Bobigny / Villetaneuse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uspn)
+
+</details>
+
+<details><summary><strong>Autres universités</strong> (38)</summary>
+
+- Avignon Université (Avignon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-avignon)
+- **CYU** — CY Cergy Paris Université (Cergy) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cyu)
+- INU Champollion (Albi) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=champollion)
+- La Rochelle Université (La Rochelle) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-lr)
+- Le Mans Université (Le Mans) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-lemans)
+- **UBM** — Université Bordeaux Montaigne (Bordeaux) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux-montaigne)
+- **UBS** — Université Bretagne Sud (Lorient / Vannes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-ubs)
+- **UCO** — Université Catholique de l'Ouest (Angers) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uco)
+- Université d'Artois (Arras) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-artois)
+- **UEVE** — Université d'Évry Paris-Saclay (Évry) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-evry)
+- **UHA** — Université de Haute-Alsace (Mulhouse / Colmar) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uha)
+- **UNC** — Université de la Nouvelle-Calédonie (Nouméa) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-nc)
+- **UPF** — Université de la Polynésie française (Papeete · à vérifier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=upf)
+- **Unîmes** — Université de Nîmes (Nîmes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=unimes)
+- **UPPA** — Université de Pau et des Pays de l'Adour (Pau) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-pau)
+- **UPVD** — Université de Perpignan Via Domitia (Perpignan) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-perp)
+- **UTBM** — Université de technologie de Belfort-Montbéliard (Belfort) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=utbm)
+- **UTC** — Université de technologie de Compiègne (Compiègne) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=utc)
+- **UTT** — Université de technologie de Troyes (Troyes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=utt)
+- **UTTOP** — Université de technologie Tarbes Occitanie Pyrénées (Tarbes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uttop)
+- **UTLN** — Université de Toulon (Toulon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-tln)
+- **ULCO** — Université du Littoral Côte d'Opale (Dunkerque / Calais / Boulogne) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-littoral)
+- **UGE** — Université Gustave Eiffel (Marne-la-Vallée) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-eiffel)
+- Université Jean Moulin Lyon 3 (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=lyon3)
+- **ULHN** — Université Le Havre Normandie (Le Havre) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-lehavre)
+- Université Lumière Lyon 2 (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=lyon2)
+- Université Paris 1 Panthéon-Sorbonne (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=paris1)
+- Université Paris 8 (Saint-Denis) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=paris8)
+- Université Paris Nanterre (Nanterre) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=parisnanterre)
+- Université Paris-Panthéon-Assas (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=paris2)
+- **UPVM** — Université Paul-Valéry Montpellier 3 (Montpellier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-montp3)
+- **UPHF** — Université Polytechnique Hauts-de-France (Valenciennes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uphf)
+- **PSL** — Université PSL (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=psl)
+- Université Rennes 2 (Rennes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=rennes2)
+- **USMB** — Université Savoie Mont Blanc (Chambéry / Annecy) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-smb)
+- Université Sorbonne Nouvelle (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=paris3)
+- **UT Capitole** — Université Toulouse Capitole (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ut-capitole)
+- **UT2J** — Université Toulouse Jean Jaurès (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ut2j)
+
+</details>
+
+<details><summary><strong>Écoles</strong> (31)</summary>
+
+- Arts et Métiers (ENSAM) (Paris et régions) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ensam)
+- **Cnam** — Conservatoire national des arts et métiers (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnam)
+- **ECL** — École Centrale de Lyon (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ec-lyon)
+- **ENAC** — École nationale de l'aviation civile (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=enac)
+- **ENPC** — École nationale des ponts et chaussées (Champs-sur-Marne) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=enpc)
+- École nationale supérieure d'architecture de Toulouse (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ensa-toulouse)
+- **ENS** — École normale supérieure (Ulm) (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ens-ulm)
+- **EHESP** — EHESP (École des hautes études en santé publique) (Rennes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ehesp)
+- **emlyon** — emlyon business school (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=em-lyon)
+- **ENS Lyon** — ENS de Lyon (Bibliothèque Diderot) (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ens-lyon)
+- ESC Clermont Business School (Clermont-Ferrand) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=esc-clermont)
+- **ESCP** — ESCP Business School (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=escp)
+- **ESSEC** — ESSEC (Cergy) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=essec)
+- **HEC** — HEC Paris (Jouy-en-Josas) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=hec)
+- Humathèque Campus Condorcet (Aubervilliers) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=condorcet)
+- **IMT Mines Albi** — IMT Mines Albi (Albi) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=mines-albi)
+- **INSA Lyon** — INSA Lyon (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=insa-lyon)
+- **INSA Rennes** — INSA Rennes (Rennes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=insa-rennes)
+- **INSA Toulouse** — INSA Toulouse (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=insa-toulouse)
+- **ISAE** — ISAE-SUPAERO (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=isae)
+- **KEDGE** — KEDGE Business School (Bordeaux / Marseille) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=kedge)
+- **NEOMA** — NEOMA Business School (Reims / Rouen) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=neoma)
+- **RSB** — Rennes School of Business (Rennes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=rennes-sb)
+- Sciences Po (Paris) (Paris · à vérifier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=scpo-paris)
+- Sciences Po Bordeaux (Pessac) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=scpo-bordeaux)
+- Sciences Po Grenoble (Grenoble) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=scpo-grenoble)
+- Sciences Po Lyon (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=scpo-lyon)
+- **TBS** — TBS Education (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=tbs)
+- Télécom SudParis / Institut Mines-Télécom Business School (Évry / Palaiseau) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=imt-bs)
+- **Toulouse INP** — Toulouse INP (et ENVT) (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=inp-toulouse)
+- VetAgro Sup (Lyon / Clermont-Ferrand) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=vetagro)
+
+</details>
+
+<details><summary><strong>Organismes de recherche</strong> (8)</summary>
+
+- **INEE** — CNRS – Écologie et environnement (BibCnrs INEE) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-inee)
+- **INSIS** — CNRS – Ingénierie et systèmes (BibCnrs INSIS) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-insis)
+- **INP** — CNRS – Physique (BibCnrs INP) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-inp)
+- **IN2P3** — CNRS – Physique nucléaire et des particules (BibCnrs IN2P3) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-in2p3)
+- **INSB** — CNRS – Sciences biologiques (BibCnrs INSB) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-insb)
+- **INSU** — CNRS – Sciences de l’Univers (BibCnrs INSU) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-insu)
+- **INSHS** — CNRS – Sciences humaines et sociales (BibCnrs INSHS) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-inshs)
+- Observatoire de Paris – PSL (Paris / Meudon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=obspm)
+
+</details>
+
+<details><summary><strong>Bibliothèques</strong> (4)</summary>
+
+- **BnF** — Bibliothèque nationale de France (titulaires d’un Pass) (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=bnf)
+- **BNU** — Bibliothèque nationale et universitaire de Strasbourg (Strasbourg) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=bnu)
+- **Bpi** — Bibliothèque publique d'information (Centre Pompidou) (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=bpi)
+- **BSG** — Bibliothèque Sainte-Geneviève (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=bsg)
+
+</details>
+
+<!-- etablissements:fin -->

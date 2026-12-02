@@ -968,7 +968,13 @@ function createApp(platform) {
     const ready = ids.length ? `${PAGES_URL}?etab=${ids.join(',')}` : null;
     $('about').replaceChildren(
       h('p', {}, h('strong', {}, `Passe-Partout${platform.version ? ` v${platform.version}` : ''}`), ' · ', SIGNATURE, ' · ', h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, 'Code source (GitHub)')),
-      h('p', { class: 'muted' }, `Outil non officiel, sans lien avec les établissements cités. Liste des établissements : ${catalog.list.length} entrées (version ${catalog.version}).`),
+      h(
+        'p',
+        { class: 'muted' },
+        'Outil non officiel, sans lien avec les établissements cités. ',
+        h('a', { href: platform.kind === 'web' ? 'etablissements.html' : `${PAGES_URL}etablissements.html`, target: '_blank', rel: 'noopener' }, `Liste des ${catalog.list.length} établissements pris en charge`),
+        ` (version du ${catalog.version}).`,
+      ),
       ready
         ? h(
             'p',

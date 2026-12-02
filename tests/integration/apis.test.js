@@ -4,7 +4,8 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createResolver, DEFAULT_PROXY, encodeDoi, parseInput, targetUrl } from '../../src/core/index.js';
+import { createResolver, encodeDoi, parseInput, targetUrl } from '../../src/core/index.js';
+import { UB } from '../catalog.js';
 import { ARTICLES } from '../fixtures.js';
 
 const resolver = createResolver();
@@ -88,6 +89,6 @@ test('PDF : DOI recollé validé par doi.org, sinon version courte', async () =>
 test('de bout en bout : lien PubMed → URL éditeur via le proxy UB', async () => {
   const [item] = parseInput(`https://pubmed.ncbi.nlm.nih.gov/${eurUrolRecent.pmid}/`).items;
   const res = await resolver.resolveItem(item);
-  assert.equal(targetUrl(res, DEFAULT_PROXY), `https://docelec.u-bordeaux.fr/login?url=${eurUrolRecent.publisherUrl}`);
+  assert.equal(targetUrl(res, UB), `https://docelec.u-bordeaux.fr/login?url=${eurUrolRecent.publisherUrl}`);
   assert.match(res.title, /NeuroSAFE PROOF/);
 });

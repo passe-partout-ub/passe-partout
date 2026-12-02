@@ -1,7 +1,7 @@
 {
   "name": "Passe-Partout",
   "short_name": "Passe-Partout",
-  "description": "Ouvre vos liens, DOI et PMID via le proxy de l'université. Outil non officiel.",
+  "description": "Ouvrez vos liens, DOI et PMID via le proxy de votre établissement. Outil non officiel.",
   "lang": "fr",
   "dir": "ltr",
   "id": "./",

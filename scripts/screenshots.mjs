@@ -33,27 +33,44 @@ const HISTORY = [
   { title: 'Retroperitoneal Pulmonary Sequestration: A Rare Congenital Anomaly in a 71-Year-Old Man', doi: '10.1016/s0022-5347(17)31673-7', pmid: '7966738' },
 ].map((e, i) => ({ ...e, url: `https://doi.org/${e.doi}`, at: new Date(Date.UTC(2026, 11, 2, 15 - i * 2, 10)).toISOString(), proxy: true, label: e.doi }));
 
+// Réglages de démonstration : UB puis CNRS INSB (et Lorraine pour la capture de priorité).
+const est = (...ids) => ({ version: 2, chosen: true, autoFallback: true, usedProxies: ids, proxies: ids.map((id) => ({ kind: 'establishment', id })) });
+
 const SHOTS = [
   {
     file: 'capture-1-liste.png',
     scheme: 'light',
     title: 'Toute une liste de références, en un clic',
-    points: ['DOI, PMID, liens PubMed et liens d’éditeurs, même mélangés', 'Titres retrouvés automatiquement', '« Tout ouvrir » : chaque article via le proxy de l’université'],
-    setup: { input: MIXED_LIST },
+    points: ['DOI, PMID, liens PubMed et liens d’éditeurs, même mélangés', 'Titres retrouvés automatiquement', '« Tout ouvrir » via le proxy de votre établissement, « Avec… » pour un autre'],
+    setup: { settings: est('u-bordeaux', 'cnrs-insb'), input: MIXED_LIST },
   },
   {
-    file: 'capture-2-lien-propre.png',
+    file: 'capture-2-choix.png',
+    scheme: 'light',
+    title: 'Plus de 100 établissements français',
+    points: ['Recherche par nom, ville ou sigle', 'Choix enregistré une fois pour toutes', 'Votre établissement manque ? Ajoutez son proxy'],
+    setup: { settings: null },
+  },
+  {
+    file: 'capture-3-priorite.png',
+    scheme: 'dark',
+    title: 'Plusieurs établissements, dans votre ordre',
+    points: ['Un article s’ouvre d’abord avec le premier', 'Site non couvert ? Bascule vers le suivant (extension)', 'Thème clair ou sombre, comme Windows'],
+    setup: { settings: est('u-bordeaux', 'cnrs-insb', 'univ-lorraine'), tab: 'settings' },
+  },
+  {
+    file: 'capture-4-lien-propre.png',
     scheme: 'dark',
     title: 'Un lien propre à partager',
-    points: ['Les liens déjà proxifiés s’ouvrent tels quels : jamais de double proxy', 'Le lien d’origine et le lien DOI, prêts à copier', 'Thème clair ou sombre, comme Windows'],
-    setup: { input: PROXIED },
+    points: ['Les liens déjà proxifiés s’ouvrent tels quels : jamais de double proxy', 'Le lien d’origine et le lien DOI, prêts à copier', 'Pour tous les proxys de la liste'],
+    setup: { settings: est('u-bordeaux'), input: PROXIED },
   },
   {
-    file: 'capture-3-historique.png',
+    file: 'capture-5-historique.png',
     scheme: 'light',
     title: 'Vos 100 derniers articles',
-    points: ['Rouvrir ou copier le lien propre', 'Historique et réglages restent sur votre ordinateur', 'Plusieurs proxys possibles (onglet Réglages)'],
-    setup: { tab: 'history' },
+    points: ['Rouvrir, avec le même établissement ou un autre', 'Établissement, réglages et historique restent sur votre ordinateur', 'Aucune donnée collectée'],
+    setup: { settings: est('u-bordeaux', 'cnrs-insb'), tab: 'history' },
   },
 ];
 
@@ -62,6 +79,7 @@ async function captureUi(chrome, { scheme, setup }) {
   await page.setColorScheme(scheme);
   await page.goto(BASE);
   await page.evaluate(`localStorage.setItem('passe-partout.history', ${JSON.stringify(JSON.stringify(HISTORY))}); 1`);
+  await page.evaluate(setup.settings ? `localStorage.setItem('passe-partout.settings', ${JSON.stringify(JSON.stringify(setup.settings))}); 1` : `localStorage.removeItem('passe-partout.settings'); 1`);
   await page.goto(BASE);
   await page.evaluate(`document.body.className = 'popup'; 1`);
   if (setup.input) {
@@ -71,7 +89,7 @@ async function captureUi(chrome, { scheme, setup }) {
   if (setup.tab) await page.evaluate(`document.getElementById('tab-${setup.tab}').click(); 1`);
   // Liens propres à la version web : absents de la popup de l'extension.
   await page.evaluate(
-    `['privacy-link', 'btn-install'].forEach((id) => document.getElementById(id).style.setProperty('display', 'none', 'important'));
+    `['btn-install'].forEach((id) => document.getElementById(id).style.setProperty('display', 'none', 'important'));
      document.getElementById('input').style.height = '92px';
      document.activeElement?.blur(); 1`,
   );
@@ -103,7 +121,7 @@ function composeHtml({ title, points, scheme }, ui) {
       <div class="brand"><img src="${icon}" alt="">Passe-Partout</div>
       <h1>${title}</h1>
       <ul>${points.map((p) => `<li>${p}</li>`).join('')}</ul>
-      <div class="note">Outil non officiel, sans lien avec l’université de Bordeaux.</div>
+      <div class="note">Outil non officiel, sans lien avec les établissements cités.</div>
     </div>
     <div class="ui"><img src="data:image/png;base64,${ui.png.toString('base64')}" alt=""></div>
   </body></html>`;
@@ -118,13 +136,15 @@ const PROMO_HTML = () => `<!doctype html><html><head><meta charset="utf-8"><styl
 </style></head><body>
   <img src="data:image/png;base64,${ICON_512.toString('base64')}" alt="">
   <div class="name">Passe-Partout</div>
-  <div class="tag">Vos articles via le proxy de l’université</div>
+  <div class="tag">Vos articles via le proxy de votre établissement</div>
 </body></html>`;
 
 const ICON = await readFile(join(root, 'assets', 'icons', 'icon-128.png'));
 const ICON_512 = await readFile(join(root, 'assets', 'icons', 'icon-512.png'));
 
 await mkdir(out, { recursive: true });
+// Les anciennes captures (autres noms) sont retirées.
+for (const f of (await import('node:fs')).readdirSync(out)) if (/^capture-.*.png$/.test(f)) (await import('node:fs')).rmSync(join(out, f));
 const server = await startStaticServer(join(root, 'docs'), PORT);
 const chrome = await launchChrome();
 try {

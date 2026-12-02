@@ -1,7 +1,7 @@
 {
   "name": "passe-partout",
   "version": "1.1.0",
-  "description": "Ouvre liens, DOI et PMID via le proxy EZproxy de l'université (outil non officiel).",
+  "description": "Ouvrez vos liens, DOI et PMID via le proxy de votre établissement (outil non officiel).",
   "private": true,
   "type": "module",
   "license": "MIT",

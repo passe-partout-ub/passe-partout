@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Liste des établissements pris en charge
+    url: https://passe-partout-ub.github.io/passe-partout/etablissements.html
+    about: Vérifiez d'abord si votre établissement y figure.

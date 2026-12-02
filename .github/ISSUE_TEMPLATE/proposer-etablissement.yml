@@ -1,0 +1,63 @@
+name: Proposer un établissement
+description: Ajouter à Passe-Partout le proxy documentaire d'un établissement français.
+title: "Proposer un établissement : "
+labels: ["établissement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Ne mettez **aucun identifiant ni mot de passe** dans ce formulaire : il est public.
+        Pour trouver l'adresse du proxy : page « accès à distance » de la bibliothèque, ou adresse d'un article
+        ouvert à distance (elle contient souvent `ezproxy`, `login?url=` ou un nom comme `docelec`).
+  - type: input
+    id: nom
+    attributes:
+      label: Nom de l'établissement
+      placeholder: Université d'Exemple
+    validations:
+      required: true
+  - type: input
+    id: ville
+    attributes:
+      label: Ville
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options:
+        - Université avec faculté de médecine
+        - Autre université
+        - École
+        - Organisme de recherche
+        - Bibliothèque
+    validations:
+      required: true
+  - type: input
+    id: modele
+    attributes:
+      label: Modèle d'URL du proxy
+      description: "{url} = adresse brute de l'article (toujours à la fin), {qurl} = adresse encodée."
+      placeholder: https://ezproxy.univ-exemple.fr/login?url={url}
+    validations:
+      required: true
+  - type: input
+    id: suffixe
+    attributes:
+      label: Suffixe d'hôte des liens proxifiés
+      placeholder: ezproxy.univ-exemple.fr
+  - type: input
+    id: source
+    attributes:
+      label: Source (page de la bibliothèque, document…)
+      placeholder: https://bibliotheque.univ-exemple.fr/acces-distant
+  - type: textarea
+    id: remarques
+    attributes:
+      label: Remarques
+  - type: checkboxes
+    id: confidentialite
+    attributes:
+      label: Confidentialité
+      options:
+        - label: Je n'ai mis aucun identifiant, mot de passe ni lien de session dans ce formulaire.
+          required: true

@@ -11,6 +11,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createZip } from './lib/zip.mjs';
 import { createCatalog, establishmentProxy, proxyPermissionOrigins } from '../src/core/index.js';
+import { renderHtml, updateReadme } from './liste-etablissements.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src');
@@ -67,6 +68,8 @@ async function replaceTokens(file, tokens) {
 
 // ---------- Version web → docs/ ----------
 
+// Le rapport de scripts/verifier-proxys.mjs vit dans docs/ : on le garde d'un build à l'autre.
+const keptReport = await readFile(join(docs, 'etat-des-proxys.md'), 'utf8').catch(() => null);
 await rm(docs, { recursive: true, force: true });
 await mkdir(docs, { recursive: true });
 await copyCore(docs);
@@ -74,6 +77,12 @@ await cp(join(src, 'ui'), join(docs, 'ui'), { recursive: true });
 await cp(join(src, 'web'), docs, { recursive: true });
 await copyIcons(docs, ['icon-16.png', 'icon-32.png', 'logo-64.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']);
 await writeFile(join(docs, '.nojekyll'), '');
+if (keptReport) await writeFile(join(docs, 'etat-des-proxys.md'), keptReport);
+
+// Liste lisible des établissements : page web et README.
+const establishmentsData = JSON.parse(await readFile(join(src, 'core', 'data', 'proxys-france.json'), 'utf8'));
+await writeFile(join(docs, 'etablissements.html'), renderHtml(establishmentsData, version));
+if (await updateReadme(establishmentsData)) console.log('✓ README : liste des établissements mise à jour');
 
 if (!repoUrl) console.warn('⚠ package.json n’a pas de champ « repository » : le lien de contact de la page de confidentialité sera incomplet.');
 for (const page of ['index.html', 'confidentialite.html']) {
@@ -81,7 +90,7 @@ for (const page of ['index.html', 'confidentialite.html']) {
 }
 
 // Le service worker met en cache la liste des fichiers ; son nom de cache change à chaque contenu différent.
-const webFiles = (await listFiles(docs)).filter((f) => !f.endsWith(`${sep}sw.js`) && !f.endsWith('.nojekyll'));
+const webFiles = (await listFiles(docs)).filter((f) => !f.endsWith(`${sep}sw.js`) && !f.endsWith('.nojekyll') && !f.endsWith('.md'));
 const hash = createHash('sha256');
 for (const f of webFiles) hash.update(toPosix(relative(docs, f))).update(await readFile(f));
 const buildId = `${version}-${hash.digest('hex').slice(0, 10)}`;
