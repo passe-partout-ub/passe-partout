@@ -349,7 +349,8 @@ body.web #result .items:not(.single) {
 }
 
 .history-item {
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr;
+  gap: 6px;
 }
 
 .items.single .item {
@@ -361,16 +362,18 @@ body.web #result .items:not(.single) {
   min-width: 0;
 }
 
+/* Titre sur deux lignes au maximum. */
 .item-title {
   font-weight: 600;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 
 .items.single .item-title {
-  white-space: normal;
-  word-break: break-word;
+  display: block;
 }
 
 .item-sub,
