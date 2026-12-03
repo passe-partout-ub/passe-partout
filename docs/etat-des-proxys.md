@@ -1,6 +1,6 @@
 # État des proxys
 
-Vérification du 2026-12-02 avec `node scripts/verifier-proxys.mjs` : 111 établissements répondent, 5 injoignables (sur 116).
+Vérification du 2026-12-03 avec `node scripts/verifier-proxys.mjs` : 113 établissements répondent, 2 injoignables (sur 115).
 
 Le script appelle seulement la page de connexion de chaque proxy, sans suivre les redirections et sans jamais se connecter.
 « Répond » : 200, 30x, 401, 403 (ou un autre code 4xx) ; « injoignable » : erreur DNS, refus, délai dépassé, 404 ou 5xx.
@@ -11,10 +11,7 @@ Un proxy injoignable peut n’être accessible que depuis le réseau de l’éta
 | Établissement | Adresse appelée | Résultat |
 |---|---|---|
 | Université Grenoble Alpes (`uga`) | https://sid2nomade-2.grenet.fr/login | délai dépassé |
-| Université de technologie de Troyes (`utt`) | http://proxy.utt.fr/login | connexion coupée |
 | INSA Lyon (`insa-lyon`) | https://docelec.insa-lyon.fr/login | délai dépassé |
-| ESC Clermont Business School (`esc-clermont`) | https://esc-clermont.idm.oclc.org/login | adresse inconnue (DNS) |
-| TBS Education (`tbs`) | http://hub.tbs-education.fr/login | délai dépassé |
 
 ## Certificats à vérifier
 
@@ -52,14 +49,12 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 - Université Sorbonne Nouvelle (`paris3`)
 - Université Paris Nanterre (`parisnanterre`)
 - Université Polytechnique Hauts-de-France (`uphf`)
-- Université de technologie de Troyes (`utt`)
 - INSA Rennes (`insa-rennes`)
 - Télécom SudParis / Institut Mines-Télécom Business School (`imt-bs`)
 - Sciences Po Bordeaux (`scpo-bordeaux`)
 - Sciences Po Lyon (`scpo-lyon`)
 - Sciences Po Grenoble (`scpo-grenoble`)
 - HEC Paris (`hec`)
-- TBS Education (`tbs`)
 - CNRS – Sciences biologiques (BibCnrs INSB) (`cnrs-insb`)
 - CNRS – Sciences humaines et sociales (BibCnrs INSHS) (`cnrs-inshs`)
 - CNRS – Écologie et environnement (BibCnrs INEE) (`cnrs-inee`)
@@ -77,7 +72,7 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 | Aix-Marseille Université | EZproxy | répond | 302 |
 | Université de Picardie Jules Verne | EZproxy | répond | chaîne de certificat incomplète |
 | Université d'Angers | EZproxy | répond | 302 |
-| Université des Antilles | OpenAthens | répond | 302 |
+| Université des Antilles | OpenAthens | répond | 200 |
 | Université Marie et Louis Pasteur (ex-Franche-Comté) | EZproxy | répond | 200 |
 | Université de Bretagne Occidentale | EZproxy | répond | 302 |
 | Université de Caen Normandie | EZproxy | répond | 302 |
@@ -144,7 +139,7 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 | Université Polytechnique Hauts-de-France | EZproxy | répond | 302 |
 | Université de technologie de Belfort-Montbéliard | EZproxy | répond | 200 |
 | Université de technologie de Compiègne | EZproxy | répond | 302 |
-| Université de technologie de Troyes | EZproxy | injoignable | connexion coupée |
+| Université de technologie de Troyes | EZproxy | répond | 302 |
 | Université de technologie Tarbes Occitanie Pyrénées | EZproxy | répond | 302 |
 | EHESP (École des hautes études en santé publique) | EZproxy | répond | 200 |
 | VetAgro Sup | EZproxy | répond | 302 |
@@ -172,11 +167,10 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 | ESSEC | EZproxy | répond | 302 |
 | ESCP Business School | EZproxy | répond | 200 |
 | emlyon business school | EZproxy | répond | 302 |
-| ESC Clermont Business School | EZproxy | injoignable | adresse inconnue (DNS) |
 | KEDGE Business School | EZproxy | répond | 200 |
 | NEOMA Business School | EZproxy | répond | 200 |
 | Rennes School of Business | EZproxy | répond | 200 |
-| TBS Education | EZproxy | injoignable | délai dépassé |
+| TBS Education | EZproxy | répond | 200 |
 | CNRS – Sciences biologiques (BibCnrs INSB) | EZproxy | répond | 302 |
 | CNRS – Sciences humaines et sociales (BibCnrs INSHS) | EZproxy | répond | 302 |
 | CNRS – Écologie et environnement (BibCnrs INEE) | EZproxy | répond | 302 |

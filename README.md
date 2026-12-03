@@ -230,7 +230,7 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 
 <!-- etablissements:debut -->
 
-116 établissements (liste du 2026-12-02). « à vérifier » : adresse du proxy non confirmée.
+115 établissements (liste du 2026-12-02). « à vérifier » : adresse du proxy non confirmée.
 
 <details><summary><strong>Universités avec faculté de médecine</strong> (35)</summary>
 
@@ -315,7 +315,7 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 
 </details>
 
-<details><summary><strong>Écoles</strong> (31)</summary>
+<details><summary><strong>Écoles</strong> (30)</summary>
 
 - Arts et Métiers (ENSAM) (Paris et régions) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ensam)
 - **Cnam** — Conservatoire national des arts et métiers (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnam)
@@ -327,13 +327,12 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 - **EHESP** — EHESP (École des hautes études en santé publique) (Rennes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ehesp)
 - **emlyon** — emlyon business school (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=em-lyon)
 - **ENS Lyon** — ENS de Lyon (Bibliothèque Diderot) (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ens-lyon)
-- ESC Clermont Business School (Clermont-Ferrand) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=esc-clermont)
 - **ESCP** — ESCP Business School (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=escp)
 - **ESSEC** — ESSEC (Cergy) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=essec)
 - **HEC** — HEC Paris (Jouy-en-Josas) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=hec)
 - Humathèque Campus Condorcet (Aubervilliers) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=condorcet)
 - **IMT Mines Albi** — IMT Mines Albi (Albi) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=mines-albi)
-- **INSA Lyon** — INSA Lyon (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=insa-lyon)
+- **INSA Lyon** — INSA Lyon (Lyon · à vérifier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=insa-lyon)
 - **INSA Rennes** — INSA Rennes (Rennes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=insa-rennes)
 - **INSA Toulouse** — INSA Toulouse (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=insa-toulouse)
 - **ISAE** — ISAE-SUPAERO (Toulouse) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=isae)
