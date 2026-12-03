@@ -5,7 +5,7 @@
  */
 import { searchEstablishments, TYPE_LABELS } from '../core/index.js';
 import { badge } from './badge.js';
-import { h } from './dom.js';
+import { h, setChildren } from './dom.js';
 
 export function createPicker({ catalog, initialId = null, exclude = new Set(), idPrefix, onChange, onActivate }) {
   let query = '';
@@ -80,7 +80,7 @@ export function createPicker({ catalog, initialId = null, exclude = new Set(), i
     results = searchEstablishments(catalog, query).filter((e) => !excluded.has(e.id));
     if (!results.some((e) => e.id === selectedId)) selectedId = results[0]?.id ?? null;
     count.textContent = results.length ? `${results.length} établissement${results.length > 1 ? 's' : ''}` : 'Aucun établissement trouvé.';
-    list.replaceChildren(...results.map(option));
+    setChildren(list, ...results.map(option));
     markSelection();
   }
 

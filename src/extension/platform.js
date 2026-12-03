@@ -7,6 +7,7 @@
  */
 import { PRIVACY_URL, proxyPermissionOrigins } from './core/index.js';
 import { createChromeStore, incognitoAllowed, openPrivate, settingsAreaName } from './storage.js';
+import { setChildren } from './ui/dom.js';
 
 /** Demande à Chrome l'accès aux pages d'erreur des proxys (bascule automatique). Vrai si accordé. */
 async function requestOrigins(origins) {
@@ -164,7 +165,7 @@ export function createExtensionPlatform() {
           'Chrome doit vous demander l’autorisation de lire les pages d’erreur des proxys de vos établissements. ',
           h('button', { type: 'button', class: 'small', onclick: async () => { await requestOrigins(origins); await save(settings); } }, 'Autoriser'),
         );
-      container.replaceChildren(
+      setChildren(container,
         h('h2', { class: 'about-title' }, 'Bascule automatique'),
         h('label', { class: 'radio', for: 'auto-fallback' }, checkbox, ' Si un site n’est pas couvert, rouvrir l’article avec l’établissement suivant de la liste'),
         h('p', { class: 'muted small' }, 'Passe-Partout lit seulement la page d’erreur « site non autorisé » des proxys de vos établissements. Il ne bascule jamais sur une page de connexion, et fait un seul tour de la liste.'),

@@ -3,6 +3,7 @@
  * Tout ce qui s'enregistre passe par l'adaptateur unique de core/storage.js, qui respecte le mode fantôme.
  */
 import { createStore, GHOST_KEY, sharedInputFromParams, withoutShareParams } from './core/index.js';
+import { setChildren } from './ui/dom.js';
 
 const PREFIX = 'passe-partout.';
 const SETTINGS_KEY = `${PREFIX}settings`;
@@ -107,7 +108,7 @@ export function createWebPlatform({ stats = null } = {}) {
     /** Rubrique « Mesure d'audience » des Réglages : le moyen de s'y opposer. */
     renderSettingsExtra(container, { h }) {
       if (!stats) {
-        container.replaceChildren();
+        setChildren(container);
         return;
       }
       const note = h('p', { class: 'small', role: 'status', 'aria-live': 'polite' });
@@ -126,7 +127,7 @@ export function createWebPlatform({ stats = null } = {}) {
         },
       });
       explain();
-      container.replaceChildren(
+      setChildren(container,
         h('h2', { class: 'about-title' }, 'Mesure d’audience'),
         h('label', { class: 'radio', for: 'audience' }, checkbox, ' Compter mes visites, de façon anonyme'),
         h(

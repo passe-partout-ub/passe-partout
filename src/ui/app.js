@@ -53,7 +53,7 @@ import {
   zoteroIdentifiers,
 } from '../core/index.js';
 import { badge } from './badge.js';
-import { h } from './dom.js';
+import { h, setChildren } from './dom.js';
 import { createPicker } from './picker.js';
 
 const CONFIRM_ABOVE = 10;
@@ -335,7 +335,7 @@ function createApp(platform) {
 
   function render() {
     const focusId = document.activeElement?.dataset?.focusId;
-    ui.result.replaceChildren(...renderResult());
+    setChildren(ui.result, ...renderResult());
     refocus(focusId);
   }
 
@@ -600,14 +600,14 @@ function createApp(platform) {
   }
 
   function showNotice(content, tone = 'info') {
-    ui.notice.replaceChildren(typeof content === 'string' ? h('p', {}, content) : content);
+    setChildren(ui.notice, typeof content === 'string' ? h('p', {}, content) : content);
     ui.notice.className = `notice notice-${tone}`;
     ui.notice.hidden = false;
   }
 
   function clearNotice() {
     ui.notice.hidden = true;
-    ui.notice.replaceChildren();
+    setChildren(ui.notice);
   }
 
   /** Chrome bloque les fenêtres ouvertes sans clic direct : on explique comment l'autoriser. */
@@ -816,7 +816,7 @@ function createApp(platform) {
   // ---------- Page actuelle (extension uniquement) ----------
 
   async function initPageActions() {
-    ui.pageActions.replaceChildren();
+    setChildren(ui.pageActions);
     ui.pageActions.hidden = true;
     if (!platform.currentTab) return;
     const tab = await platform.currentTab();
@@ -868,7 +868,7 @@ function createApp(platform) {
       buttons.push(current);
     }
     if (!buttons.length) return;
-    ui.pageActions.replaceChildren(...buttons);
+    setChildren(ui.pageActions, ...buttons);
     ui.pageActions.hidden = false;
   }
 
@@ -891,7 +891,7 @@ function createApp(platform) {
     if (ghost) {
       ui.btnClearHistory.disabled = true;
       ui.exportBar.hidden = true;
-      ui.historyList.replaceChildren(
+      setChildren(ui.historyList,
         h('li', { class: 'empty ghost-empty' }, h('strong', {}, 'Mode fantôme : rien n’est enregistré.'), ' Désactivez-le dans les Réglages pour retrouver un historique : il repartira de zéro.'),
       );
       return;
@@ -902,10 +902,10 @@ function createApp(platform) {
     ui.exportBar.hidden = history.length === 0;
     updateExportBar();
     if (!history.length) {
-      ui.historyList.replaceChildren(h('li', { class: 'empty' }, "Aucun article ouvert pour l'instant."));
+      setChildren(ui.historyList, h('li', { class: 'empty' }, "Aucun article ouvert pour l'instant."));
       return;
     }
-    ui.historyList.replaceChildren(
+    setChildren(ui.historyList,
       ...history.map((entry, i) => {
         const title = entryTitle(entry);
         const meta = [formatDate(entry.at), entryDetails(entry)].filter(Boolean).join(' · ');
@@ -959,7 +959,7 @@ function createApp(platform) {
   }
 
   function exportStatus(content, tone = 'info') {
-    ui.exportStatus.replaceChildren(typeof content === 'string' ? h('p', {}, content) : content);
+    setChildren(ui.exportStatus, typeof content === 'string' ? h('p', {}, content) : content);
     ui.exportStatus.className = `notice notice-${tone}`;
     ui.exportStatus.hidden = false;
   }
@@ -1118,7 +1118,7 @@ function createApp(platform) {
       );
     };
     const draw = (errors = {}) => {
-      form.replaceChildren(
+      setChildren(form,
         field('name', 'Nom', errors, { placeholder: 'Université d’Exemple' }),
         field('template', "Modèle d'URL", errors, { placeholder: 'https://ezproxy.univ-exemple.fr/login?url={url}' }),
         h('p', { class: 'help' }, '{url} : adresse brute de l’article, toujours à la fin. {qurl} : adresse encodée.'),
@@ -1165,9 +1165,9 @@ function createApp(platform) {
         },
         onActivate: (e) => chooseEstablishment(e),
       });
-      $('choose-picker').replaceChildren(choosePicker.element);
+      setChildren($('choose-picker'), choosePicker.element);
       $('btn-choose').addEventListener('click', () => chooseEstablishment(choosePicker.selected()));
-      $('choose-custom-body').replaceChildren(
+      setChildren($('choose-custom-body'),
         customForm('choose-custom', 'Utiliser ce proxy', (values) => finishChoice(addCustomProxy(withProxies(settings, []), values))),
       );
     }
@@ -1261,7 +1261,7 @@ function createApp(platform) {
         'Gérer mes établissements…',
       ),
     );
-    primaryMenu().replaceChildren(h('p', { class: 'chip-menu-title' }, 'Ouvrir d’abord via :'), ...items);
+    setChildren(primaryMenu(), h('p', { class: 'chip-menu-title' }, 'Ouvrir d’abord via :'), ...items);
     primaryMenu().hidden = false;
     ui.chip.setAttribute('aria-expanded', 'true');
     primaryMenu().querySelector('[aria-checked="true"]')?.focus();
@@ -1296,7 +1296,7 @@ function createApp(platform) {
   function applySettings() {
     const p = primary();
     closePrimaryMenu();
-    ui.chip.replaceChildren(badge(p, 'sm'), h('span', {}, shortLabel(p)), chain.length > 1 ? h('span', { class: 'chip-caret', 'aria-hidden': 'true' }, '▾') : null);
+    setChildren(ui.chip, badge(p, 'sm'), h('span', {}, shortLabel(p)), chain.length > 1 ? h('span', { class: 'chip-caret', 'aria-hidden': 'true' }, '▾') : null);
     ui.chip.title = chain.length > 1 ? `Vos articles s'ouvrent d'abord via ${p.name}. Cliquez pour en choisir un autre.` : `Vos articles s'ouvrent via ${p.name}. Cliquez pour changer.`;
     if (chain.length > 1) ui.chip.setAttribute('aria-haspopup', 'menu');
     else ui.chip.removeAttribute('aria-haspopup');
@@ -1309,7 +1309,7 @@ function createApp(platform) {
   function renderLoginLine() {
     const withLogin = chain.filter((p) => p.loginUrl);
     ui.loginLine.hidden = !withLogin.length;
-    ui.loginLine.replaceChildren(
+    setChildren(ui.loginLine,
       h('span', {}, 'Se connecter : '),
       ...withLogin.map((p) => h('button', { type: 'button', class: 'login-button', title: `Page de connexion — ${p.name}`, onclick: () => openLogin(p) }, badge(p, 'sm'), shortLabel(p))),
       h('span', { class: 'muted' }, ' vous saisissez vos identifiants sur la page de l’établissement, jamais dans Passe-Partout.'),
@@ -1457,7 +1457,7 @@ function createApp(platform) {
         status,
       );
       platform.incognitoAllowed?.().then((allowed) => {
-        status.replaceChildren(
+        setChildren(status,
           ...(allowed
             ? ['✓ Passe-Partout est autorisé en navigation privée : la bascule automatique y fonctionne.']
             : [
@@ -1482,17 +1482,17 @@ function createApp(platform) {
         h('p', { class: 'muted small' }, 'En navigation privée, même votre établissement n’est pas conservé à la fermeture.'),
       );
     }
-    $('ghost-settings').replaceChildren(...nodes.filter(Boolean));
+    setChildren($('ghost-settings'), ...nodes.filter(Boolean));
   }
 
   function renderSettings() {
     const proxies = chosenProxies(settings, catalog);
-    ui.prioList.replaceChildren(...proxies.map((p, i) => prioRow(p, i, proxies.length)));
+    setChildren(ui.prioList, ...proxies.map((p, i) => prioRow(p, i, proxies.length)));
     if (!addPicker) {
       addPicker = createPicker({ catalog, idPrefix: 'add', onActivate: (e) => addChosen(e) });
-      $('add-picker').replaceChildren(addPicker.element);
+      setChildren($('add-picker'), addPicker.element);
       $('btn-add-establishment').addEventListener('click', () => addChosen(addPicker.selected()));
-      $('custom-body').replaceChildren(
+      setChildren($('custom-body'),
         customForm('custom', 'Ajouter ce proxy', async (values) => {
           await saveSettings(addCustomProxy(settings, values), `${values.name} ajouté ✓`);
           $('add-custom').open = false;
@@ -1513,7 +1513,7 @@ function createApp(platform) {
 
   function renderAbout() {
     const ready = readyLink();
-    $('about').replaceChildren(
+    setChildren($('about'),
       h('p', {}, h('strong', {}, `Passe-Partout${platform.version ? ` v${platform.version}` : ''}`), ' · ', SIGNATURE, ' · ', h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, 'Code source (GitHub)')),
       h(
         'p',
