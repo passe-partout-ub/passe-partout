@@ -1,0 +1,45 @@
+# Chaque lundi : vérifie que la page de connexion de chaque proxy répond (sans jamais se connecter).
+# Une issue n'est ouverte que pour un proxy injoignable deux semaines de suite :
+# les machines de GitHub sont à l'étranger, un échec isolé ne prouve rien.
+# Le résultat de chaque semaine est conservé 90 jours (artefact « etat-proxys ») ; rien n'est modifié dans le dépôt.
+name: Vérification des proxys
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # chaque lundi à 6 h (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Résultat de la semaine précédente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p precedent
+          run_id=$(gh run list --workflow proxys.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name etat-proxys --dir precedent || echo "Aucun résultat précédent récupérable."
+          fi
+      - name: Vérification des proxys
+        run: node scripts/verifier-proxys.mjs --json etat-proxys.json --sans-ecrire
+      - name: Conserver le résultat de cette semaine
+        uses: actions/upload-artifact@v4
+        with:
+          name: etat-proxys
+          path: etat-proxys.json
+          retention-days: 90
+      - name: Issues pour les proxys injoignables deux semaines de suite
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/issues-proxys.mjs etat-proxys.json precedent/etat-proxys.json

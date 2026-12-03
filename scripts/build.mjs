@@ -33,7 +33,8 @@ async function listFiles(dir) {
     if (entry.isDirectory()) out.push(...(await listFiles(full)));
     else out.push(full);
   }
-  return out.sort();
+  // Tri indépendant du système (séparateurs Windows ou Linux) : le build donne le même résultat partout.
+  return out.sort((a, b) => (toPosix(a) < toPosix(b) ? -1 : toPosix(a) > toPosix(b) ? 1 : 0));
 }
 
 const toPosix = (p) => p.split(sep).join('/');

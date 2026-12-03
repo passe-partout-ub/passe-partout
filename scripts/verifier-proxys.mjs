@@ -11,6 +11,10 @@
  *   Chrome complète souvent la chaîne tout seul. Elle est classée « répond » et signalée à part.
  * - Pour les proxys en http, regarde aussi si https répond (information seulement : le schéma n'est pas modifié).
  * - Écrit le rapport docs/etat-des-proxys.md et le champ lastCheck { date, status, code } dans le JSON.
+ *
+ * Options (utilisées par GitHub Actions, voir .github/workflows/proxys.yml) :
+ *   --json <fichier>  écrit aussi le résultat sous forme de données (pour comparer d'une semaine à l'autre) ;
+ *   --sans-ecrire     ne modifie ni la liste ni le rapport.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -77,7 +81,10 @@ function escapeCell(text) {
   return String(text ?? '').replace(/\|/g, '\\|');
 }
 
-async function main() {
+async function main(argv = process.argv.slice(2)) {
+  const jsonIndex = argv.indexOf('--json');
+  const jsonFile = jsonIndex >= 0 ? argv[jsonIndex + 1] : null;
+  const readOnly = argv.includes('--sans-ecrire');
   const raw = await readFile(dataFile, 'utf8');
   const data = JSON.parse(raw);
   const date = new Date().toISOString().slice(0, 10);
@@ -105,6 +112,15 @@ async function main() {
     const r = results.get(url);
     e.lastCheck = { date, status: r.status, code: r.code };
     rows.push({ e, url, r });
+  }
+  if (jsonFile) {
+    const results = rows.map(({ e, url, r }) => ({ id: e.id, name: e.name, url, status: r.status, code: r.code, detail: r.error ?? r.tls ?? null }));
+    await writeFile(jsonFile, `${JSON.stringify({ date, results }, null, 2)}\n`);
+  }
+  if (readOnly) {
+    const failing = rows.filter((x) => x.r.status === 'injoignable').length;
+    console.log(`✓ ${rows.length - failing} répondent, ${failing} injoignables (lecture seule : rien n'est modifié).`);
+    return;
   }
   await writeFile(dataFile, `${JSON.stringify(data, null, 2)}\n`);
 

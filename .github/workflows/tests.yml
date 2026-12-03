@@ -1,0 +1,28 @@
+# À chaque push : tests unitaires (dont la validation de la liste des établissements)
+# et contrôle que le dossier docs/ (version web publiée) correspond bien au code.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tests unitaires et validation de la liste des établissements
+        run: node --test "tests/unit/*.test.js"
+      - name: La version web publiée (docs/) est à jour
+        run: |
+          node scripts/build.mjs
+          git diff --stat --exit-code -- docs README.md || {
+            echo "::error::docs/ ou README.md ne correspondent pas au code : lancez « node scripts/build.mjs » puis faites un commit."
+            exit 1
+          }
