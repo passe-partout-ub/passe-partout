@@ -13,6 +13,7 @@ export * from './settings.js';
 export * from './fallback.js';
 export * from './needhost.js';
 export * from './share.js';
+export * from './bibliography.js';
 export * from './parse.js';
 export * from './resolve.js';
 export * from './history.js';

@@ -434,6 +434,55 @@ body.web #result .items:not(.single) {
   opacity: 0.6;
 }
 
+/* Références sans DOI : trois boutons, sur leur propre ligne. */
+.item-ref {
+  grid-template-columns: auto 1fr;
+}
+
+.item-ref .item-actions {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.badge.kind-ref {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+}
+
+.item-ref .item-status {
+  color: var(--muted);
+}
+
+.conf {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 11px;
+  border: 1px solid transparent;
+}
+
+.conf-sure {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.conf-check {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border-color: var(--warn-border);
+}
+
+.conf-none {
+  background: var(--err-bg);
+  color: var(--err);
+  border-color: var(--err);
+}
+
 .status-pending .item-status::before {
   content: "";
   display: inline-block;

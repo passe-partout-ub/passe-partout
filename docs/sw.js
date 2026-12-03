@@ -3,10 +3,11 @@
  * de la rouvrir hors connexion. Le réseau est toujours prioritaire (pas de version périmée).
  * Les appels aux API (NCBI, doi.org, Crossref) ne passent pas par ici.
  */
-const VERSION = '1.3.0-527d6dc252';
+const VERSION = '1.3.0-3d283d4020';
 const ASSETS = [
   "./",
   "./confidentialite.html",
+  "./core/bibliography.js",
   "./core/data/proxys-france.js",
   "./core/doi.js",
   "./core/establishments.js",

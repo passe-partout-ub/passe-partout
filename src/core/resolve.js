@@ -4,6 +4,7 @@
  * - DOI → URL de l'éditeur : API de doi.org, puis Crossref, puis https://doi.org/<DOI>.
  * Seuls des identifiants d'articles sont envoyés (aucun cookie, aucun référent).
  */
+import { candidateFromCrossref, CONFIDENCE_ORDER, pubmedSearchUrl, scoreCandidate } from './bibliography.js';
 import { doiUrl, encodeDoi, normalizeDoi } from './doi.js';
 import { proxify } from './proxy.js';
 import { isFreeUrl, pubmedUrl, toUrl } from './urls.js';
@@ -117,6 +118,7 @@ export function createResolver(options = {}) {
     timeoutMs = 10000,
     titleTimeoutMs = 2500,
     concurrency = 6,
+    crossrefIntervalMs = 600, // recherches bibliographiques : une à la fois, sans rafale
     now,
     sleep,
   } = options;
@@ -127,12 +129,20 @@ export function createResolver(options = {}) {
   const dois = new Map(); // doi → Promise<{url, via} | {notFound}>
   const titles = new Map(); // doi → Promise<titre | null>
   const resolutions = new Map(); // clé d'élément → Promise<résolution>
+  const citMatches = new Map(); // clé d'une référence → Promise<PMID | null> (ECitMatch)
+  const crossrefQueue = createRateLimiter(crossrefIntervalMs, { now, sleep });
 
   async function getJson(url, ms = timeoutMs) {
     const res = await fetchFn(url, { signal: timeoutSignal(ms), credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (res.status === 404) return { notFound: true };
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return { data: await res.json() };
+  }
+
+  async function getText(url, ms = timeoutMs) {
+    const res = await fetchFn(url, { signal: timeoutSignal(ms), credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.text();
   }
 
   // ---------- NCBI ----------
@@ -250,7 +260,7 @@ export function createResolver(options = {}) {
     }
     if (summary.doi) {
       const r = await resolveDoi(summary.doi, null, summary.title);
-      if (r.status !== 'notfound') return { ...r, pmid };
+      if (r.status !== 'notfound') return { ...r, pmid, journal: summary.journal, year: summary.year };
     }
     let link = null;
     try {
@@ -259,7 +269,7 @@ export function createResolver(options = {}) {
       link = null;
     }
     if (link) {
-      return { status: 'ok', url: link, proxy: needsProxy(link), pmid, doi: summary.doi, title: summary.title, via: 'pubmed', message: null };
+      return { status: 'ok', url: link, proxy: needsProxy(link), pmid, doi: summary.doi, title: summary.title, journal: summary.journal, year: summary.year, via: 'pubmed', message: null };
     }
     return {
       status: 'pubmed',
@@ -284,6 +294,8 @@ export function createResolver(options = {}) {
         return resolveDoi(item.doi, item.altDoi);
       case 'pmid':
         return resolvePmid(item.pmid);
+      case 'ref':
+        return resolveRef(item);
       default:
         throw new Error(`Type inconnu : ${item.kind}`);
     }
@@ -292,6 +304,7 @@ export function createResolver(options = {}) {
   function fallbackFor(item) {
     if (item.kind === 'doi') return { url: doiUrl(item.doi), proxy: true, doi: item.doi };
     if (item.kind === 'pmid') return { url: pubmedUrl(item.pmid), proxy: false, pmid: item.pmid };
+    if (item.kind === 'ref') return { url: pubmedSearchUrl(item.citation), proxy: false, kind: 'ref', confidence: 'introuvable', candidates: [], index: 0 };
     return { url: item.url, proxy: item.kind === 'url' };
   }
 
@@ -315,10 +328,120 @@ export function createResolver(options = {}) {
   function resolveItems(items) {
     const pending = [...new Set(items.filter((i) => i.kind === 'pmid' && !resolutions.has(i.key) && !summaries.has(i.pmid)).map((i) => i.pmid))];
     if (pending.length) fetchSummaries(pending);
+    const refs = items.filter((i) => i.kind === 'ref' && !resolutions.has(i.key) && !citMatches.has(i.key));
+    if (refs.length) fetchCitMatches(refs);
     return items.map(resolveItem);
   }
 
-  return { resolveItem, resolveItems, summaryFor, lookupDoi, prlink, titleFor };
+  // ---------- Références sans identifiant : PubMed (ECitMatch), puis Crossref ----------
+
+  /** Champs exigés par ECitMatch : revue, année, volume, première page (l'auteur aide). */
+  function citMatchFields(c) {
+    if (!c?.journal || !c.year || !c.volume || !c.firstPage) return null;
+    const author = c.firstAuthor ? c.firstAuthor.family + ' ' + c.firstAuthor.initials : '';
+    return [c.journal, c.year, c.volume, c.firstPage, author].map((v) => encodeURIComponent(String(v).replace(/\|/g, ' ')).replace(/%20/g, '+'));
+  }
+
+  /** Une seule requête ECitMatch pour plusieurs références (revue|année|volume|page|auteur|clé|, séparées par %0D). */
+  function fetchCitMatches(items) {
+    const usable = items.filter((i) => citMatchFields(i.citation));
+    for (const item of items.filter((i) => !citMatchFields(i.citation))) citMatches.set(item.key, Promise.resolve(null));
+    for (let start = 0; start < usable.length; start += 40) {
+      const batch = usable.slice(start, start + 40);
+      const bdata = batch.map((item, i) => citMatchFields(item.citation).join('|') + '|r' + i + '|').join('%0D');
+      const url = EUTILS + '/ecitmatch.cgi?db=pubmed&retmode=xml&tool=' + tool + '&bdata=' + bdata;
+      const request = ncbi(() => getText(url)).then((text) => {
+        const found = new Map();
+        for (const line of text.split(/\r?\n/)) {
+          const parts = line.split('|');
+          const key = parts[5]?.trim();
+          const pmid = parts[6]?.trim();
+          if (key && /^\d+$/.test(pmid ?? '')) found.set(key, pmid);
+        }
+        return found;
+      });
+      request.catch(() => batch.forEach((item) => citMatches.delete(item.key)));
+      batch.forEach((item, i) => {
+        const one = request.then((found) => found.get('r' + i) ?? null);
+        one.catch(() => {});
+        citMatches.set(item.key, one);
+      });
+    }
+  }
+
+  function citMatchFor(item) {
+    if (!citMatches.has(item.key)) fetchCitMatches([item]);
+    return citMatches.get(item.key);
+  }
+
+  /** Trois candidats Crossref (query.bibliographic), vérifiés champ par champ puis classés. */
+  async function crossrefCandidates(citation) {
+    const select = 'DOI,title,container-title,short-container-title,issued,published,volume,page,author,type';
+    const url = 'https://api.crossref.org/works?query.bibliographic=' + encodeURIComponent(citation.text) + '&rows=3&select=' + select;
+    const r = await crossrefQueue(() => getJson(url));
+    const items = r.data?.message?.items ?? [];
+    return items
+      .map(candidateFromCrossref)
+      .filter((c) => c.doi)
+      .map((c) => ({ ...c, ...scoreCandidate(citation, c) }))
+      .sort((a, b) => CONFIDENCE_ORDER[a.confidence] - CONFIDENCE_ORDER[b.confidence] || b.score - a.score);
+  }
+
+  async function resolveCandidate(item, candidates, index, via, rejected = index > 0) {
+    const candidate = candidates[index];
+    if (!candidate || candidate.confidence === 'introuvable') {
+      return {
+        status: 'notfound',
+        kind: 'ref',
+        confidence: 'introuvable',
+        candidates,
+        index,
+        url: pubmedSearchUrl(item.citation),
+        proxy: false,
+        message: rejected ? 'Plus d’autre candidat : cherchez sur PubMed.' : 'Aucun article correspondant trouvé.',
+      };
+    }
+    const r = await resolveDoi(candidate.doi, null, candidate.title);
+    return { ...r, kind: 'ref', confidence: candidate.confidence, candidates, index, journal: candidate.journal, year: candidate.year, via };
+  }
+
+  async function resolveRef(item) {
+    let pmid = null;
+    try {
+      pmid = await citMatchFor(item);
+    } catch {
+      pmid = null; // PubMed injoignable : on passe à Crossref
+    }
+    if (pmid) {
+      const r = await resolvePmid(pmid);
+      if (r.status !== 'notfound') {
+        const candidate = { doi: r.doi, title: r.title, journal: r.journal, year: r.year, pmid, confidence: 'sûr', score: 5 };
+        return { ...r, kind: 'ref', confidence: 'sûr', candidates: [candidate], index: 0, via: 'pubmed' };
+      }
+    }
+    let candidates;
+    try {
+      candidates = await crossrefCandidates(item.citation);
+    } catch {
+      return { ...fallbackFor(item), status: 'error', message: 'Crossref n’a pas répondu : réessayez, ou cherchez sur PubMed.' };
+    }
+    return resolveCandidate(item, candidates, 0, 'crossref');
+  }
+
+  /** « Ce n'est pas ça » : candidat suivant (après un résultat PubMed, on demande des candidats à Crossref). */
+  function nextCandidate(item, current) {
+    const promise = (async () => {
+      if (current?.via === 'pubmed') {
+        const others = (await crossrefCandidates(item.citation)).filter((c) => c.doi?.toLowerCase() !== current.doi?.toLowerCase());
+        return resolveCandidate(item, others, 0, 'crossref', true);
+      }
+      return resolveCandidate(item, current?.candidates ?? [], (current?.index ?? 0) + 1, 'crossref');
+    })().catch(() => ({ ...fallbackFor(item), status: 'error', message: 'Crossref n’a pas répondu.' }));
+    resolutions.set(item.key, promise);
+    return promise;
+  }
+
+  return { resolveItem, resolveItems, summaryFor, lookupDoi, prlink, titleFor, nextCandidate, crossrefCandidates };
 }
 
 /** Adresse à ouvrir : avec le proxy actif si nécessaire. */
@@ -329,7 +452,8 @@ export function targetUrl(resolution, proxy, proxies = proxy ? [proxy] : []) {
 
 /** Un élément introuvable n'est pas ouvert par « Tout ouvrir ». */
 export function isOpenable(resolution) {
-  return !!resolution && resolution.status !== 'notfound';
+  // Références sans DOI : seules les « sûres » s'ouvrent avec « Tout ouvrir ».
+  return !!resolution && resolution.status !== 'notfound' && (resolution.confidence == null || resolution.confidence === 'sûr');
 }
 
 /** Repère les doublons (même DOI, ou même adresse) une fois les éléments résolus. */

@@ -10,6 +10,7 @@
 import DATA from './core/data/proxys-france.js';
 import {
   addToHistory,
+  analyzeInput,
   chosenProxies,
   cleanProxiedUrl,
   createCatalog,
@@ -273,10 +274,10 @@ async function openFromUrl(text, tab, state, where, proxy) {
 }
 
 async function openSelection(text, tab, state) {
-  const { items } = parseInput(text, { proxies: state.known });
+  const { items } = analyzeInput(text, { proxies: state.known });
   if (!items.length) return flash(tab, '?', 'Passe-Partout : rien de reconnu dans la sélection.');
-  if (items.length === 1) return openItem(items[0], tab, state, 'new');
-  // Plusieurs éléments : on affiche la liste dans une petite fenêtre, avec « Tout ouvrir ».
+  if (items.length === 1 && items[0].kind !== 'ref') return openItem(items[0], tab, state, 'new');
+  // Plusieurs éléments, ou une référence sans DOI à vérifier : on affiche la liste dans une petite fenêtre.
   await chrome.storage.session.set({ pendingInput: { text, windowId: tab?.windowId ?? null } });
   await chrome.windows.create({ url: chrome.runtime.getURL('popup.html?mode=window'), type: 'popup', width: 500, height: 680, focused: true });
 }

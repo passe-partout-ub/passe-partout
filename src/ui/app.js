@@ -9,6 +9,7 @@ import {
   addCustomProxy,
   addEstablishment,
   addToHistory,
+  analyzeInput,
   chosenProxies,
   cleanLink,
   createCatalog,
@@ -17,6 +18,7 @@ import {
   entryDetails,
   entryTitle,
   findDuplicates,
+  foldText,
   isOpenable,
   knownProxies,
   makeEntry,
@@ -31,6 +33,7 @@ import {
   proxify,
   proxyChain,
   proxyForUrl,
+  pubmedSearchUrl,
   removeProxy,
   reopenWith,
   REPO_URL,
@@ -51,7 +54,13 @@ import { createPicker } from './picker.js';
 const CONFIRM_ABOVE = 10;
 const TABS = ['open', 'history', 'settings'];
 
-const KIND_LABELS = { doi: 'DOI', pmid: 'PMID', url: 'Lien', proxied: 'Proxifié', free: 'Gratuit' };
+const KIND_LABELS = { doi: 'DOI', pmid: 'PMID', url: 'Lien', proxied: 'Proxifié', free: 'Gratuit', ref: 'Réf.' };
+// Références sans DOI : niveau de confiance du rapprochement avec un article.
+const CONFIDENCE = {
+  sûr: { label: 'Sûr', cls: 'conf-sure', hint: 'Année, pages, volume, premier auteur et revue concordent.' },
+  'à vérifier': { label: 'À vérifier', cls: 'conf-check', hint: 'Une partie seulement concorde : comparez le titre trouvé à votre référence.' },
+  introuvable: { label: 'Introuvable', cls: 'conf-none', hint: 'Aucun article ne correspond à cette référence.' },
+};
 const STATUS_LABELS = {
   pending: 'Recherche…',
   ok: 'Prêt',
@@ -225,7 +234,7 @@ function createApp(platform) {
     lastText = text;
     confirmOpenAll = false;
     clearNotice();
-    items = text.trim() ? parseInput(text, { proxies: known }).items : [];
+    items = text.trim() ? analyzeInput(text, { proxies: known }).items : [];
     // La recherche démarre tout de suite : quand on appuie sur Entrée, l'adresse est souvent déjà prête.
     resolveAll(items.filter((it) => !results.has(it.key) || results.get(it.key).status === 'error'));
     render();
@@ -253,7 +262,7 @@ function createApp(platform) {
     const text = await platform.clipboard.read();
     if (!text || !text.trim() || text === ui.input.value) return;
     if (dirty && ui.input.value.trim()) return;
-    if (!parseInput(text, { proxies: known }).items.length) return;
+    if (!analyzeInput(text, { proxies: known }).items.length) return;
     setInput(text, !$('main-ui').hidden);
   }
 
@@ -296,7 +305,7 @@ function createApp(platform) {
   function renderResult() {
     if (!items.length) {
       if (!ui.input.value.trim()) return [];
-      return [h('p', { class: 'empty' }, 'Rien de reconnu. Collez un lien, un DOI (10.xxxx/…) ou un PMID (« PMID: 12345678 »).')];
+      return [h('p', { class: 'empty' }, 'Rien de reconnu. Collez un lien, un DOI (10.xxxx/…), un PMID (« PMID: 12345678 ») ou une bibliographie numérotée.')];
     }
     const duplicates = findDuplicates(items.map((it) => ({ key: it.key, res: resOf(it) })));
     return items.length === 1 ? renderSingle(items[0]) : renderList(duplicates);
@@ -341,7 +350,80 @@ function createApp(platform) {
     return item.kind === 'proxied' ? !!item.cleanUrl : !!res?.proxy;
   }
 
+  /** Message quand une référence ne peut pas s'ouvrir directement (Entrée, partage). */
+  function refWarning(res) {
+    if (res?.status === 'error') return res.message;
+    if (res?.confidence === 'à vérifier') return 'Référence à vérifier : comparez le titre trouvé à votre référence, puis cliquez sur « Ouvrir », ou sur « Ce n’est pas ça ».';
+    return 'Aucun article trouvé pour cette référence : cherchez-le sur PubMed.';
+  }
+
+  async function searchPubmed(item) {
+    const url = pubmedSearchUrl(item.citation);
+    const ok = await platform.open(url, { active: true });
+    if (!ok) showBlocked([{ url, title: 'Recherche PubMed' }]);
+  }
+
+  /** « Ce n'est pas ça » : on passe au candidat suivant. */
+  async function rejectCandidate(item) {
+    const current = resOf(item);
+    results.delete(item.key);
+    opened.delete(item.key);
+    render();
+    refocus(`pubmed:${item.key}`);
+    const next = await resolver.nextCandidate(item, current);
+    results.set(item.key, next);
+    render();
+    refocus(next.status === 'notfound' ? `pubmed:${item.key}` : `open:${item.key}`);
+  }
+
+  function refRow(item, status, { single = false } = {}) {
+    const res = resOf(item);
+    const found = !!res && res.status !== 'notfound' && res.status !== 'error';
+    const conf = res && res.status !== 'error' ? CONFIDENCE[res.confidence] : null;
+    const title = found && res.title ? res.title : item.label;
+    const where = found ? [res.journal, res.year].filter(Boolean).join(' · ') : '';
+    const via = found ? `Trouvé via ${res.via === 'pubmed' ? 'PubMed' : 'Crossref'}` : null;
+    const statusText = !res
+      ? STATUS_LABELS.pending
+      : [status === 'opened' || status === 'duplicate' ? STATUS_LABELS[status] : null, via, status === 'opened' ? null : res.message].filter(Boolean).join(' — ');
+    const actions = [];
+    if (found && status !== 'duplicate') {
+      const sure = res.confidence === 'sûr';
+      actions.push(
+        h('button', { type: 'button', class: single && sure ? 'primary' : 'small', 'data-focus-id': `open:${item.key}`, onclick: () => openItems([item], { single: true }) }, 'Ouvrir'),
+      );
+      if (canChooseProxy(item, res)) actions.push(withMenu('Ouvrir avec un autre établissement', `with:${item.key}`, (p) => openItems([item], { single: true, proxy: p })));
+    }
+    if (found) {
+      actions.push(
+        h('button', { type: 'button', class: 'small ghost', 'data-focus-id': `next:${item.key}`, title: 'Proposer un autre article', onclick: () => rejectCandidate(item) }, 'Ce n’est pas ça'),
+      );
+    }
+    actions.push(
+      h(
+        'button',
+        { type: 'button', class: found ? 'small ghost' : single ? 'primary' : 'small', 'data-focus-id': `pubmed:${item.key}`, title: 'Rechercher cette référence sur PubMed', onclick: () => searchPubmed(item) },
+        'Chercher sur PubMed',
+      ),
+    );
+    return h(
+      'li',
+      { class: `item item-ref status-${res ? status : 'pending'}` },
+      h('span', { class: 'badge kind-ref', title: 'Référence sans DOI' }, item.n ? `Réf. ${item.n}` : 'Réf.'),
+      h(
+        'div',
+        { class: 'item-main' },
+        h('div', { class: 'item-title', title }, title),
+        where ? h('div', { class: 'item-sub' }, where) : null,
+        found && res.title && foldText(res.title) !== foldText(item.citation.title || item.citation.text) ? h('div', { class: 'item-sub', title: item.citation.text }, `Votre référence : ${item.label}`) : null,
+        h('div', { class: 'item-status' }, conf ? h('span', { class: `conf ${conf.cls}`, title: conf.hint }, conf.label) : null, statusText),
+      ),
+      h('div', { class: 'item-actions' }, actions),
+    );
+  }
+
   function itemRow(item, status, { single = false } = {}) {
+    if (item.kind === 'ref') return refRow(item, status, { single });
     const res = resOf(item);
     const title = res?.title || item.label;
     const statusText = [STATUS_LABELS[status] ?? status, status === 'opened' ? null : res?.message].filter(Boolean).join(' — ');
@@ -411,8 +493,12 @@ function createApp(platform) {
   }
 
   function renderList(duplicates) {
-    const n = items.filter((it) => !duplicates.has(it.key) && resOf(it)?.status !== 'notfound').length;
+    const n = items.filter((it) => {
+      const res = resOf(it);
+      return !duplicates.has(it.key) && (res ? isOpenable(res) : it.kind !== 'ref');
+    }).length;
     const head = h('div', { class: 'list-head' }, h('span', { class: 'count' }, `${items.length} éléments reconnus`));
+    const refTip = items.some((it) => it.kind === 'ref') ? h('p', { class: 'tip' }, '« Tout ouvrir » n’ouvre que les références sûres. Vérifiez les autres une par une.') : null;
     if (platform.mobile) {
       // Un téléphone n'ouvre qu'un onglet à la fois : un bouton « Ouvrir » par article.
       return [head, h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))), h('p', { class: 'tip' }, 'Touchez « Ouvrir » sur chaque article. Connectez-vous d’abord (« Se connecter », en bas).')];
@@ -444,6 +530,7 @@ function createApp(platform) {
     return [
       head,
       h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))),
+      refTip,
       h('p', { class: 'tip' }, "Astuce : connectez-vous d'abord (« Se connecter », en bas), sinon chaque onglet demandera vos identifiants."),
     ];
   }
@@ -529,6 +616,10 @@ function createApp(platform) {
   async function openItems(list, { single = false, direct = false, fromEnter = false, proxy = null } = {}) {
     clearNotice();
     const resolutions = await Promise.all(resolveAll(list));
+    if (fromEnter && list[0]?.kind === 'ref' && resolutions[0]?.confidence !== 'sûr') {
+      showNotice(refWarning(resolutions[0]), 'warn');
+      return;
+    }
     if (fromEnter && resolutions[0]?.status === 'notfound') {
       showNotice(`${resolutions[0].message} Vérifiez-le, ou cliquez sur « Ouvrir quand même ».`, 'warn');
       return;
@@ -626,6 +717,12 @@ function createApp(platform) {
     const [item] = items;
     showNotice('Ouverture de l’article…', 'info');
     const [res] = await Promise.all(resolveAll([item]));
+    if (item.kind === 'ref' && res.confidence !== 'sûr') {
+      platform.forgetShared?.();
+      render();
+      showNotice(refWarning(res), 'warn');
+      return;
+    }
     if (res.status === 'notfound') {
       platform.forgetShared?.();
       showNotice(`${res.message} Vérifiez-le, ou touchez « Ouvrir quand même ».`, 'warn');
