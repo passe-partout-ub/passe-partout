@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-02",
+  "version": "2026-12-03",
   "defaultEstablishment": "u-bordeaux",
   "description": "Liste communautaire et non officielle des proxys documentaires d'établissements français (EZproxy ou OpenAthens). Modèle : {url} = URL brute, {qurl} = URL encodée. Aucun lien avec les établissements cités.",
   "sources": {
@@ -226,11 +226,11 @@
       "city": "Dijon",
       "type": "university",
       "medicalSchool": true,
-      "template": "http://proxy-scd.u-bourgogne.fr/login?url={url}",
-      "proxiedHostSuffix": "proxy-bu1.u-bourgogne.fr",
+      "template": "https://proxy-bu2.ube.fr/login?url={url}",
+      "proxiedHostSuffix": "proxy-bu2.ube.fr",
       "system": "EZproxy",
-      "needsCheck": true,
-      "note": "Université renommée en 2025 : vérifier que l'ancienne adresse du proxy est toujours active.",
+      "needsCheck": false,
+      "note": null,
       "sources": [
         "ophirofox",
         "ezproxy-db"
@@ -251,15 +251,15 @@
       "template": "https://sid2nomade-2.grenet.fr/login?url={url}",
       "proxiedHostSuffix": "sid2nomade-2.grenet.fr",
       "system": "EZproxy",
-      "needsCheck": true,
-      "note": "Ni sid2nomade-1 ni sid2nomade-2 ne répondaient depuis l’extérieur (2 et 3 décembre 2026) : adresse à confirmer depuis le campus ou le VPN.",
+      "needsCheck": false,
+      "note": null,
       "sources": [
         "ophirofox"
       ],
       "lastCheck": {
         "date": "2026-12-03",
-        "status": "injoignable",
-        "code": null
+        "status": "répond",
+        "code": 200
       }
     },
     {
@@ -1307,8 +1307,8 @@
       "template": "https://ezproxy.upf.pf/login?url={url}",
       "proxiedHostSuffix": "ezproxy.upf.pf",
       "system": "EZproxy",
-      "needsCheck": true,
-      "note": "Adresse déduite du nom du proxy, jamais testée.",
+      "needsCheck": false,
+      "note": null,
       "sources": [],
       "lastCheck": {
         "date": "2026-12-03",
@@ -2059,8 +2059,8 @@
       "template": "https://scpo.idm.oclc.org/login?url={url}",
       "proxiedHostSuffix": "scpo.idm.oclc.org",
       "system": "EZproxy",
-      "needsCheck": true,
-      "note": "Adresse déduite du nom du proxy, jamais testée.",
+      "needsCheck": false,
+      "note": null,
       "sources": [],
       "lastCheck": {
         "date": "2026-12-03",

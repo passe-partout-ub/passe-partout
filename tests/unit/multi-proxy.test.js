@@ -65,16 +65,24 @@ test('lien proxifié par un établissement que l’utilisateur n’a pas choisi 
   assert.equal(proxify(proxied, proxyOf('u-bordeaux'), KNOWN), proxied);
 });
 
-test('Bourgogne : serveur de connexion hors du suffixe des liens proxifiés', () => {
+test('Sciences Po Grenoble : serveur de connexion hors du suffixe des liens proxifiés', () => {
+  const iep = proxyOf('scpo-grenoble');
+  assert.deepEqual(iep.extraHosts, ['iepnomade.grenet.fr']);
+  assert.equal(isProxiedUrl(new URL('http://iepnomade.grenet.fr/menu'), KNOWN), true);
+  assert.equal(cleanProxiedUrl('https://onlinelibrary-wiley-com.iepnomade-2.grenet.fr/doi/10.1111/bju.16637', KNOWN)?.href, WILEY);
+});
+
+test('Bourgogne Europe : nouveau proxy (proxy-bu2.ube.fr, vérifié le 3 décembre 2026)', () => {
   const ube = proxyOf('ube');
-  assert.deepEqual(ube.extraHosts, ['proxy-scd.u-bourgogne.fr']);
-  assert.equal(isProxiedUrl(new URL('http://proxy-scd.u-bourgogne.fr/menu'), KNOWN), true);
-  assert.equal(cleanProxiedUrl('https://onlinelibrary-wiley-com.proxy-bu1.u-bourgogne.fr/doi/10.1111/bju.16637', KNOWN)?.href, WILEY);
+  assert.deepEqual(ube.extraHosts, []);
+  assert.equal(proxify(WILEY, ube, KNOWN), `https://proxy-bu2.ube.fr/login?url=${WILEY}`);
+  assert.equal(cleanProxiedUrl('https://onlinelibrary-wiley-com.proxy-bu2.ube.fr/doi/10.1111/bju.16637', KNOWN)?.href, WILEY);
 });
 
 test('origines à demander pour la bascule automatique', () => {
   assert.deepEqual(proxyPermissionOrigins([proxyOf('u-bordeaux')]), ['*://*.docelec.u-bordeaux.fr/*']);
-  assert.deepEqual(proxyPermissionOrigins([proxyOf('ube')]), ['*://*.proxy-bu1.u-bourgogne.fr/*', '*://proxy-scd.u-bourgogne.fr/*']);
+  assert.deepEqual(proxyPermissionOrigins([proxyOf('ube')]), ['*://*.proxy-bu2.ube.fr/*']);
+  assert.deepEqual(proxyPermissionOrigins([proxyOf('scpo-grenoble')]), ['*://*.iepnomade-2.grenet.fr/*', '*://iepnomade.grenet.fr/*']);
   assert.deepEqual(proxyPermissionOrigins([proxyOf('univ-antilles')]), []); // OpenAthens : pas de page « non autorisé »
   const all = proxyPermissionOrigins(KNOWN);
   assert.ok(all.length > 50 && all.every((o) => /^\*:\/\/[a-z0-9.*-]+\/\*$/.test(o)));

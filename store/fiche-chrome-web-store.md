@@ -13,7 +13,9 @@ La marche à suivre pas à pas est dans [PUBLICATION.md](../PUBLICATION.md).
 | Captures d'écran (1280 × 800) | `store/capture-1-liste.png`, `store/capture-2-choix.png`, `store/capture-3-priorite.png`, `store/capture-4-lien-propre.png`, `store/capture-5-historique.png` |
 | Petite vignette promotionnelle (440 × 280) | `store/vignette-440x280.png` |
 
-Les captures se régénèrent avec `node scripts/screenshots.mjs` après un build. Aucune ne montre de logo d'établissement.
+Les captures se régénèrent avec `node scripts/screenshots.mjs` après un build. Aucune ne montre de logo d'établissement,
+ni la mesure d'audience de la version web (l'extension n'en a aucune).
+Elles montrent l'interface de la 1.3.0 : pour resoumettre la 1.2.0, gardez les captures déjà envoyées.
 
 ## Onglet « Store listing » (fiche de l'extension)
 
@@ -112,11 +114,26 @@ Aucun nom d'éditeur, de revue, d'établissement ni de logiciel tiers dans ces t
 • une bibliographie copiée d'un article ou d'un PDF, même sans DOI : chaque référence est retrouvée et affichée avec un niveau de confiance (sûr, à vérifier, introuvable) ; « Tout ouvrir » n'ouvre que les références sûres.
 ```
 
-**Description**, ajoutez cette rubrique après « PLUSIEURS ÉTABLISSEMENTS » :
+**Description**, rubrique « PLUSIEURS ÉTABLISSEMENTS » : ajoutez à la fin cette phrase :
+
+```
+Un sélecteur, en haut de la fenêtre, permet de choisir celui qui sert en premier.
+```
+
+**Description**, ajoutez ces deux rubriques après « PLUSIEURS ÉTABLISSEMENTS » :
 
 ```
 EXPORT
 Cochez des articles de l'historique, puis copiez leurs identifiants ou exportez-les dans un fichier RIS, lu par les gestionnaires de références. Le lien exporté est toujours le lien propre, sans proxy.
+
+MODE FANTÔME
+Rien n'est enregistré, pas même l'historique, et les articles s'ouvrent dans une fenêtre de navigation privée. À activer dans les Réglages.
+```
+
+**Description**, rubrique « VIE PRIVÉE » : ajoutez à la fin, avant « Dev by Alex B », la phrase :
+
+```
+Le bouton « Info » ouvre une page qui explique en détail comment fonctionne l'outil et ce que deviennent vos données.
 ```
 
 **Description**, rubrique « VIE PRIVÉE » : remplacez la phrase
@@ -133,6 +150,11 @@ Des identifiants d'articles (DOI, PMID) sont envoyés à NCBI (PubMed), doi.org 
   Copie dans le presse-papiers ce que l'utilisateur demande : le lien sans proxy (commande du clic droit « Copier le lien sans proxy » ou bouton « Copier ») et les identifiants des articles cochés dans l'historique, pour les ajouter à un gestionnaire de références.
   ```
 - `clipboardRead` : inchangé (une bibliographie sans identifiants n'est jamais pré-remplie).
+- `storage` : remplacez la justification par
+  ```
+  Enregistre sur l'ordinateur de l'utilisateur l'établissement choisi, les réglages (ordre des établissements, proxys personnalisés, mode fantôme) et l'historique des 100 derniers articles ouverts. En mode fantôme, seuls les réglages sont enregistrés. Ces données ne sont envoyées nulle part.
+  ```
+- Aucune nouvelle autorisation : la fenêtre de navigation privée du mode fantôme n'en demande pas.
 - **Utilisation des données** : toujours **Contenu du site Web** seulement. Explication si on vous la demande :
   le DOI, le PMID ou le texte d'une référence collée ou sélectionnée par l'utilisateur est envoyé à NCBI, doi.org ou Crossref,
   uniquement pour retrouver l'article.

@@ -18,10 +18,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Articles réels (voir tests/fixtures.js).
 const MIXED_LIST = [
-  '1. The Financial Burden of Localized and Metastatic Bladder Cancer. Eur Urol. 2025. doi:10.1016/j.eururo.2024.12.002.',
-  '2. TYTOCARE home telemonitoring device after radical cystectomy. BJU Int. 2025. https://doi.org/10.1111/bju.16637',
-  '3. Optimal candidates for active surveillance in NMIBC. World J Urol. 2024. PMID: 39739061',
-  '4. Retroperitoneal pulmonary sequestration. J Urol. 1994. doi: 10.1016/s0022-5347(17)31673-7.',
+  // Référence sans DOI (style Vancouver) : retrouvée dans PubMed, avec son niveau de confiance.
+  '1. Nelson JB, Blum MD, Cook WA. Retroperitoneal pulmonary sequestration: a rare congenital anomaly in a 71-year-old man. J Urol. 1994;152(6 Pt 2):2341-3.',
+  '2. The Financial Burden of Localized and Metastatic Bladder Cancer. Eur Urol. 2025. doi:10.1016/j.eururo.2024.12.002.',
+  '3. TYTOCARE home telemonitoring device after radical cystectomy. BJU Int. 2025. https://doi.org/10.1111/bju.16637',
+  '4. Optimal candidates for active surveillance in NMIBC. World J Urol. 2024. PMID: 39739061',
   '5. https://pubmed.ncbi.nlm.nih.gov/39740108/',
 ].join('\n');
 const PROXIED = 'https://onlinelibrary-wiley-com.docelec.u-bordeaux.fr/doi/full/10.1111/bju.16637?utm_source=newsletter';
@@ -41,7 +42,7 @@ const SHOTS = [
     file: 'capture-1-liste.png',
     scheme: 'light',
     title: 'Toute une liste de références, en un clic',
-    points: ['DOI, PMID, liens PubMed et liens d’éditeurs, même mélangés', 'Titres retrouvés automatiquement', '« Tout ouvrir » via le proxy de votre établissement, « Avec… » pour un autre'],
+    points: ['DOI, PMID, liens PubMed et liens d’éditeurs, même mélangés', 'Références sans DOI retrouvées, avec un niveau de confiance', '« Tout ouvrir » via le proxy de votre établissement, « Avec… » pour un autre'],
     setup: { settings: est('u-bordeaux', 'cnrs-insb'), input: MIXED_LIST },
   },
   {
@@ -69,7 +70,7 @@ const SHOTS = [
     file: 'capture-5-historique.png',
     scheme: 'light',
     title: 'Vos 100 derniers articles',
-    points: ['Rouvrir, avec le même établissement ou un autre', 'Établissement, réglages et historique restent sur votre ordinateur', 'Aucune donnée collectée'],
+    points: ['Rouvrir, avec le même établissement ou un autre', 'Export RIS ou identifiants pour votre gestionnaire de références', 'Historique sur votre ordinateur, ou rien du tout en mode fantôme'],
     setup: { settings: est('u-bordeaux', 'cnrs-insb'), tab: 'history' },
   },
 ];
@@ -87,9 +88,11 @@ async function captureUi(chrome, { scheme, setup }) {
     await sleep(6000);
   }
   if (setup.tab) await page.evaluate(`document.getElementById('tab-${setup.tab}').click(); 1`);
-  // Liens propres à la version web : absents de la popup de l'extension.
+  // Éléments propres à la version web, absents de la popup de l'extension : bouton d'installation,
+  // rubriques « Mesure d'audience » (l'extension n'en a aucune) et conseils de navigation privée de la version web.
   await page.evaluate(
-    `['btn-install'].forEach((id) => document.getElementById(id).style.setProperty('display', 'none', 'important'));
+    `['btn-install', 'settings-extra', 'ghost-settings'].forEach((id) => document.getElementById(id).style.setProperty('display', 'none', 'important'));
+     document.getElementById('ghost-settings').previousElementSibling.style.setProperty('display', 'none', 'important');
      document.getElementById('input').style.height = '92px';
      document.activeElement?.blur(); 1`,
   );

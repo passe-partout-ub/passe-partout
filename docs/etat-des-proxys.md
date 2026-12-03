@@ -1,6 +1,6 @@
 # État des proxys
 
-Vérification du 2026-12-03 avec `node scripts/verifier-proxys.mjs` : 113 établissements répondent, 2 injoignables (sur 115).
+Vérification du 2026-12-03 avec `node scripts/verifier-proxys.mjs` : 114 établissements répondent, 1 injoignables (sur 115).
 
 Le script appelle seulement la page de connexion de chaque proxy, sans suivre les redirections et sans jamais se connecter.
 « Répond » : 200, 30x, 401, 403 (ou un autre code 4xx) ; « injoignable » : erreur DNS, refus, délai dépassé, 404 ou 5xx.
@@ -10,7 +10,6 @@ Un proxy injoignable peut n’être accessible que depuis le réseau de l’éta
 
 | Établissement | Adresse appelée | Résultat |
 |---|---|---|
-| Université Grenoble Alpes (`uga`) | https://sid2nomade-2.grenet.fr/login | délai dépassé |
 | INSA Lyon (`insa-lyon`) | https://docelec.insa-lyon.fr/login | délai dépassé |
 
 ## Certificats à vérifier
@@ -78,7 +77,7 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 | Université de Caen Normandie | EZproxy | répond | 302 |
 | Université Clermont Auvergne | EZproxy | répond | 200 |
 | Université Bourgogne Europe (ex-Université de Bourgogne) | EZproxy | répond | 302 |
-| Université Grenoble Alpes | EZproxy | injoignable | délai dépassé |
+| Université Grenoble Alpes | EZproxy | répond | 200 |
 | Université de Lille | EZproxy | répond | 302 |
 | Université Catholique de Lille | EZproxy | répond | 302 |
 | Université de Limoges | EZproxy | répond | 302 |

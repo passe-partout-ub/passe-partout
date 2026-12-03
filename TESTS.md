@@ -192,6 +192,43 @@ Ouvrez les outils de développement de Chrome (F12) → onglet **Réseau**, filt
 | 57 | « Ne pas suivre » | Chrome → Paramètres → Confidentialité et sécurité → Cookies → « Envoyer une demande "Ne pas suivre" », puis test 55 | Aucune requête vers goatcounter | ☐ |
 | 58 | Extension | Clic droit dans la popup → Inspecter → Réseau, puis ouvrez un article | Aucune requête vers goatcounter | ☐ |
 
+## 15. Mode fantôme (version 1.3)
+
+Avec au moins un article dans l'Historique avant de commencer.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 59 | Confirmation | Réglages → « Mode fantôme » → cochez la case | La case reste décochée ; un encadré demande « L'historique sera effacé définitivement. Activer le mode fantôme ? » | ☐ |
+| 60 | Annuler | Cliquez sur « Annuler » | L'encadré disparaît ; rien ne change, l'historique est intact | ☐ |
+| 61 | Activation | Recochez, puis « Activer et effacer l'historique » | Pastille violette « Mode fantôme » en haut de la fenêtre ; l'Historique affiche « Mode fantôme : rien n'est enregistré » | ☐ |
+| 62 | Extension : fenêtre privée | Collez `10.1111/bju.16637`, Entrée | L'article s'ouvre dans une **fenêtre de navigation privée** ; connectez-vous à l'UB dans cette fenêtre | ☐ |
+| 63 | Extension : « Tout ouvrir » | Collez la liste de 5 références de la section 4, « Tout ouvrir » | Une seule fenêtre privée, avec un onglet par article | ☐ |
+| 64 | Extension : clic droit | Sur une page, clic droit sur un lien d'article → « Ouvrir via Passe-Partout » | Il s'ouvre en fenêtre privée | ☐ |
+| 65 | Extension : bascule en privé | Réglages → « Ouvrir la page de l'extension » → activez « Autoriser en mode navigation privée », puis rouvrez les Réglages | La ligne devient « ✓ Passe-Partout est autorisé en navigation privée » | ☐ |
+| 66 | Rien d'enregistré | Fermez et rouvrez la fenêtre Passe-Partout, onglet Historique | Toujours « Mode fantôme : rien n'est enregistré » ; la pastille est toujours là | ☐ |
+| 67 | Version web | Activez le mode fantôme dans la version web, F12 → Réseau, filtre `goatcounter`, rechargez et ouvrez un article | Aucune requête vers goatcounter ; les Réglages conseillent la navigation privée avec votre lien prêt à l'emploi | ☐ |
+| 68 | Désactivation | Décochez « Mode fantôme », ouvrez un article | Plus de pastille ; l'Historique ne contient que ce nouvel article (il est reparti de zéro) | ☐ |
+| 69 | Navigation privée interdite (si possible) | Sur un PC où la navigation privée est bloquée (par exemple à l'hôpital), mode fantôme actif, ouvrez un article depuis l'extension | Message « La navigation privée est bloquée sur cet ordinateur » et bouton « Ouvrir normalement » | ☐ |
+
+## 16. Lien « Info » (version 1.3)
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 70 | Ordinateur | Dans l'extension puis la version web, cliquez sur **Info** en haut de la fenêtre, dès l'accueil | Le PDF « Comment ça marche, en détail » s'ouvre dans un nouvel onglet | ☐ |
+| 71 | Contenu à jour | Dans le PDF : parties « Les autres fonctions » et « Vos données » | Références sans DOI, export Zotero et mode fantôme y sont ; mesure d'audience et son interrupteur dans « Vos données » ; plus de partie « Bientôt » | ☐ |
+| 72 | Téléphone | Version web sur téléphone : touchez **Info** | La page web `info.html` s'ouvre (pas le PDF) ; tout tient dans la largeur | ☐ |
+
+## 17. Sélecteur d'établissement (version 1.3)
+
+Avec deux établissements, par exemple UB puis CNRS INSB.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 73 | Ouvrir le sélecteur | Cliquez sur la pastille **UB ▾** en haut à droite | Menu « Ouvrir d'abord via : » avec UB (✓), INSB et « Gérer mes établissements… » | ☐ |
+| 74 | Changer | Choisissez INSB | La pastille affiche INSB ; message « Vos articles s'ouvrent maintenant d'abord via INSB… » ; dans les Réglages, INSB est en tête | ☐ |
+| 75 | Clavier | Tab jusqu'à la pastille, Entrée, flèche ↓, Entrée ; puis Échap sur le menu ouvert | Le choix se fait au clavier ; Échap ferme le menu et rend la main à la pastille | ☐ |
+| 76 | Un seul établissement | Avec l'UB seule, cliquez sur la pastille | Les Réglages s'ouvrent (pas de menu) | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell

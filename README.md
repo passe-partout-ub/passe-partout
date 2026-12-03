@@ -67,7 +67,23 @@ Avec l'extension, le **clic droit** propose aussi :
 - « Rouvrir avec… » un autre de vos établissements ;
 - « Copier le lien sans proxy », sur une page proxifiée.
 
-L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir », « Avec… » et « Copier le lien propre ».
+L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir », « Avec… » et « Copier le lien propre » (rien en mode fantôme).
+
+Le bouton **Info**, en haut de la fenêtre, ouvre « Comment ça marche, en détail » : le PDF sur ordinateur, la page web sur téléphone.
+
+### Mode fantôme
+
+Pour ne rien laisser derrière vous (PC partagé, recherche confidentielle) : **Réglages** → **Mode fantôme**.
+
+- À l'activation, une confirmation, puis l'historique est **effacé définitivement**. Une pastille « Mode fantôme » reste en haut de la fenêtre.
+- Ensuite, **rien n'est enregistré** : ni historique, ni texte collé, ni résultats. Seuls restent votre établissement et vos réglages.
+  Pas de mesure d'audience non plus.
+- **Extension** : les articles s'ouvrent dans une **fenêtre de navigation privée** ; connectez-vous à votre établissement dans cette fenêtre.
+  Pour que la bascule automatique y marche, autorisez l'extension en navigation privée (le bouton est dans les Réglages).
+  Si la navigation privée est interdite sur l'ordinateur, Passe-Partout le signale et propose d'ouvrir normalement.
+- **Version web** : elle ne peut pas imposer la navigation privée. Ouvrez-la vous-même dans une fenêtre privée (Ctrl+Maj+N),
+  avec votre lien prêt à l'emploi.
+- À la désactivation, l'historique repart de zéro.
 
 ### Références sans DOI (bibliographie collée)
 
@@ -242,7 +258,7 @@ Les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref ; le texte d
 - La **version web** compte ses visites de façon anonyme et sans cookie, avec GoatCounter. Elle envoie trois choses : une visite (toujours le même chemin « / »), l'établissement principal à chaque visite (« etab/<identifiant> », ou « etab/perso » pour un proxy personnalisé) et « article-ouvert » à chaque ouverture.
 - Pour ne pas être compté : **Réglages** → « Mesure d'audience » → décochez « Compter mes visites ». Plus rien n'est envoyé depuis ce navigateur.
 - Elle n'envoie jamais d'adresse d'article, de DOI, de PMID, de paramètre d'URL ni de texte collé.
-- Rien n'est compté si votre navigateur demande de ne pas être suivi, et un bloqueur de publicité ne gêne en rien l'outil.
+- Rien n'est compté si votre navigateur demande de ne pas être suivi, ni en mode fantôme, et un bloqueur de publicité ne gêne en rien l'outil.
 
 **Ça marche avec Edge, Firefox ou Safari ?**
 - **Edge** : la version web fonctionne, et Edge peut installer l'extension depuis le Chrome Web Store (« autoriser les extensions provenant d'autres stores »).
@@ -277,7 +293,8 @@ node scripts\screenshots.mjs                                    # visuels du Sto
 
 Mesure d'audience de la version web : code du site GoatCounter dans `src/web/stats.js` (`GOATCOUNTER_CODE` = `passe-partout-ub`, vide = désactivée).
 Si vous le changez, mettez à jour la CSP de `src/web/index.html` (`connect-src`) : un test le vérifie.
-Pour brancher un futur « mode fantôme » : `stats.setGhost(true)` coupe tout appel.
+Mode fantôme : tout ce qui s'enregistre passe par `src/core/storage.js` (`createStore`), qui n'écrit rien d'autre que l'état du mode et les réglages ;
+une nouvelle donnée d'activité s'ajoute à `ACTIVITY_KEYS` pour être effacée à l'activation. `stats.setGhost(true)` coupe la mesure d'audience.
 Elle n'existe pas dans l'extension : le build refuse de produire un zip qui contiendrait une trace de GoatCounter, et un test relit le zip.
 Lancez donc le build avant les tests unitaires.
 
@@ -288,7 +305,7 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 
 <!-- etablissements:debut -->
 
-115 établissements (liste du 2026-12-02). « à vérifier » : adresse du proxy non confirmée.
+115 établissements (liste du 2026-12-03). « à vérifier » : adresse du proxy non confirmée.
 
 <details><summary><strong>Universités avec faculté de médecine</strong> (35)</summary>
 
@@ -296,7 +313,7 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 - **AMU** — Aix-Marseille Université (Marseille) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=amu)
 - Nantes Université (Nantes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=nantes)
 - **SU** — Sorbonne Université (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=sorbonne)
-- **UBE** — Université Bourgogne Europe (ex-Université de Bourgogne) (Dijon · à vérifier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ube)
+- **UBE** — Université Bourgogne Europe (ex-Université de Bourgogne) (Dijon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ube)
 - Université Catholique de Lille (Lille) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-catholille)
 - **UCBL** — Université Claude Bernard Lyon 1 (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=lyon1)
 - **UCA** — Université Clermont Auvergne (Clermont-Ferrand) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uca-clermont)
@@ -320,7 +337,7 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 - Université de Tours (Tours) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-tours)
 - **UVSQ** — Université de Versailles Saint-Quentin-en-Yvelines (Versailles / Montigny) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uvsq)
 - Université des Antilles (Pointe-à-Pitre / Fort-de-France · OpenAthens) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-antilles)
-- **UGA** — Université Grenoble Alpes (Grenoble · à vérifier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uga)
+- **UGA** — Université Grenoble Alpes (Grenoble) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uga)
 - **UJM** — Université Jean Monnet Saint-Étienne (Saint-Étienne) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=ujm)
 - **UMLP** — Université Marie et Louis Pasteur (ex-Franche-Comté) (Besançon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=umlp)
 - Université Paris Cité (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=u-paris)
@@ -344,7 +361,7 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 - **UEVE** — Université d'Évry Paris-Saclay (Évry) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-evry)
 - **UHA** — Université de Haute-Alsace (Mulhouse / Colmar) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=uha)
 - **UNC** — Université de la Nouvelle-Calédonie (Nouméa) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-nc)
-- **UPF** — Université de la Polynésie française (Papeete · à vérifier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=upf)
+- **UPF** — Université de la Polynésie française (Papeete) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=upf)
 - **Unîmes** — Université de Nîmes (Nîmes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=unimes)
 - **UPPA** — Université de Pau et des Pays de l'Adour (Pau) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-pau)
 - **UPVD** — Université de Perpignan Via Domitia (Perpignan) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=univ-perp)
@@ -397,7 +414,7 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 - **KEDGE** — KEDGE Business School (Bordeaux / Marseille) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=kedge)
 - **NEOMA** — NEOMA Business School (Reims / Rouen) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=neoma)
 - **RSB** — Rennes School of Business (Rennes) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=rennes-sb)
-- Sciences Po (Paris) (Paris · à vérifier) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=scpo-paris)
+- Sciences Po (Paris) (Paris) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=scpo-paris)
 - Sciences Po Bordeaux (Pessac) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=scpo-bordeaux)
 - Sciences Po Grenoble (Grenoble) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=scpo-grenoble)
 - Sciences Po Lyon (Lyon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=scpo-lyon)

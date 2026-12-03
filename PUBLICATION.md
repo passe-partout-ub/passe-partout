@@ -111,11 +111,14 @@ plus de liste d'éditeurs, de revues ni d'établissements.
    (déjà construit : ne relancez pas le build pour cette resoumission).
 2. Onglet **Store listing** : remplacez **toute** la description par celle de la fiche (section « Description »).
 3. Vérifiez les autres textes (résumé, justifications) : ils n'ont pas changé.
-4. **Envoyer pour examen**.
+4. **Ne remplacez pas les captures** déjà envoyées : celles du dossier `store\` montrent maintenant la 1.3.0.
+5. **Envoyer pour examen**.
 
 ## Mise à jour 1.3.0 (plus tard, une fois la 1.2.0 publiée)
 
 1. Onglet **Package** → **Importer un nouveau package** → `dist\passe-partout-1.3.0.zip`.
 2. Fiche et pratiques de confidentialité : appliquez les changements de la section « Mise à jour 1.3.0 »
-   de [store/fiche-chrome-web-store.md](store/fiche-chrome-web-store.md). Les captures ne changent pas.
-3. **Envoyer pour examen**.
+   de [store/fiche-chrome-web-store.md](store/fiche-chrome-web-store.md).
+3. Remplacez les cinq captures par les nouvelles (`store\capture-*.png`) : elles montrent les références sans DOI,
+   l'export, le bouton « Info » et le sélecteur d'établissement.
+4. **Envoyer pour examen**.

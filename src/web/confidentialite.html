@@ -20,6 +20,7 @@
       <li>Passe-Partout ne collecte <strong>aucune donnée personnelle</strong> : pas de compte, pas de publicité, pas de serveur Passe-Partout.</li>
       <li>L'<strong>extension Chrome</strong> n'a <strong>aucune mesure d'audience</strong>. La <strong>version web</strong> compte ses visites de façon anonyme et sans cookie, avec GoatCounter ; vous pouvez la désactiver dans les Réglages (voir plus bas).</li>
       <li>L'<strong>établissement choisi</strong>, vos réglages et votre historique restent <strong>sur votre ordinateur</strong>.</li>
+      <li>En <strong>mode fantôme</strong>, rien n'est enregistré, pas même l'historique, et l'extension ouvre les articles en navigation privée (voir plus bas).</li>
       <li>Des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref, pour trouver l'adresse du texte intégral.</li>
       <li>Si vous collez une <strong>bibliographie</strong>, le texte des références sans DOI ni PMID est envoyé à NCBI et à Crossref pour retrouver les articles.</li>
       <li>Passe-Partout ne voit, ne stocke ni ne transmet <strong>jamais vos identifiants</strong> : vous vous connectez sur la page de votre établissement.</li>
@@ -34,8 +35,25 @@
         Dans la version web, ils restent dans le stockage local du navigateur. Les deux sont indépendants.</li>
       <li><strong>Historique</strong> : les 100 derniers articles ouverts (date, titre s'il est connu, DOI ou PMID, adresse).
         Il reste sur cet ordinateur (<code>chrome.storage.local</code> pour l'extension, stockage local du navigateur pour la version web).
-        Le bouton « Effacer l'historique » le supprime ; désinstaller l'extension supprime tout.</li>
+        Le bouton « Effacer l'historique » le supprime ; désinstaller l'extension supprime tout. Rien n'y est ajouté en mode fantôme.</li>
       <li>Le <strong>lien prêt à l'emploi</strong> (<code>?etab=…</code>) ne contient que l'identifiant public de l'établissement, jamais de donnée personnelle.</li>
+    </ul>
+
+    <h2 id="mode-fantome">Mode fantôme</h2>
+    <p>Dans les Réglages, l'interrupteur « Mode fantôme » arrête tout enregistrement. Une pastille « Mode fantôme » reste visible en haut de la fenêtre tant qu'il est actif.</p>
+    <ul>
+      <li>À l'activation, après confirmation, l'<strong>historique existant est effacé définitivement</strong>.</li>
+      <li>Tant qu'il est actif, <strong>rien n'est enregistré</strong> : ni historique, ni texte collé, ni titres, ni résultats de recherche.
+        Tout reste en mémoire et disparaît à la fermeture de la fenêtre. Seuls restent enregistrés l'état du mode fantôme
+        et vos réglages (dont vos établissements), sans quoi l'outil serait inutilisable.</li>
+      <li><strong>Aucune mesure d'audience</strong> n'est envoyée.</li>
+      <li><strong>Extension</strong> : les articles s'ouvrent dans une fenêtre de navigation privée, qui ne laisse rien dans l'historique de Chrome.
+        Vous vous y connectez à nouveau à votre établissement. La bascule automatique n'y fonctionne que si vous autorisez l'extension
+        en navigation privée. Si la navigation privée est interdite sur l'ordinateur, Passe-Partout le signale et propose d'ouvrir normalement.</li>
+      <li><strong>Version web</strong> : une page web ne peut pas imposer la navigation privée. Pour ne rien laisser dans l'historique du navigateur,
+        ouvrez Passe-Partout dans une fenêtre de navigation privée, avec votre lien prêt à l'emploi (<code>?etab=…</code>) :
+        même votre établissement n'est alors pas conservé.</li>
+      <li>À la désactivation, l'historique repart de zéro.</li>
     </ul>
 
     <h2>Données envoyées à des services extérieurs</h2>
@@ -85,7 +103,8 @@
     <p>Ne sont <strong>jamais</strong> transmis : l'adresse de la page avec ses paramètres (<code>?url=</code>, <code>?etab=</code>…), le lien d'un article,
       un DOI, un PMID, ni le texte que vous collez. Aucun cookie ni identifiant n'est déposé ; comme pour toute connexion à Internet,
       GoatCounter voit l'adresse IP et le type de navigateur, qu'il utilise pour compter les visites (voir sa politique de confidentialité sur son site).
-      Rien n'est compté si votre navigateur demande de ne pas être suivi (<em>Do Not Track</em> ou <em>Global Privacy Control</em>).
+      Rien n'est compté si votre navigateur demande de ne pas être suivi (<em>Do Not Track</em> ou <em>Global Privacy Control</em>),
+      ni en mode fantôme.
       Si un bloqueur de publicité empêche ce comptage, Passe-Partout fonctionne exactement pareil.</p>
     <p>L'<strong>extension Chrome</strong> ne contient aucune mesure d'audience.</p>
 

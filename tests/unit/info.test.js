@@ -21,13 +21,12 @@ test('huit parties, dans l’ordre, avec le sommaire', () => {
   assert.match(read('scripts/build.mjs'), /'info\.html'/);
 });
 
-test('« Bientôt » ne garde que ce qui n’existe pas encore', () => {
-  const soon = text(section('fonctions').split('<h3>Bientôt</h3>')[1] ?? '');
-  assert.match(soon, /Mode fantôme/);
-  assert.doesNotMatch(soon, /Références sans DOI|Zotero|RIS/);
-  const features = text(section('fonctions').split('<h3>Bientôt</h3>')[0]);
-  assert.match(features, /Références sans DOI/);
-  assert.match(features, /Export vers Zotero/);
+test('« Bientôt » ne garde que ce qui n’existe pas encore (aujourd’hui : rien)', () => {
+  const [features, soon = ''] = section('fonctions').split('<h3>Bientôt</h3>');
+  // Tout ce qui était annoncé existe : la partie « Bientôt » n'annonce plus aucune de ces fonctions.
+  assert.doesNotMatch(text(soon), /Mode fantôme|Références sans DOI|Zotero|RIS/);
+  for (const name of ['Références sans DOI', 'Export vers Zotero', 'Mode fantôme']) assert.match(text(features), new RegExp(name), name);
+  assert.match(text(section('etablissement')), /pastille en haut de la fenêtre/);
 });
 
 test('« Vos données » : mesure d’audience, son interrupteur, références envoyées à NCBI et Crossref', () => {
@@ -38,6 +37,7 @@ test('« Vos données » : mesure d’audience, son interrupteur, références e
   assert.match(data, /Réglages → Mesure d'audience/);
   assert.match(data, /texte est envoyé à PubMed et à Crossref/);
   assert.match(data, /L'extension ne contient aucune mesure d'audience/);
+  assert.match(data, /Mode fantôme : rien n'est enregistré/);
 });
 
 test('PDF présent, et lien « Info » dans l’en-tête (PDF, ou page web sur téléphone)', () => {
