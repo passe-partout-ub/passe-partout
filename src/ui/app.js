@@ -91,7 +91,10 @@ const TEMPLATE = `
   <div class="topbar-end">
     <button type="button" class="ghost-badge" id="ghost-badge" title="Mode fantôme : rien n’est enregistré. Cliquez pour le régler." hidden>Mode fantôme</button>
     <a id="info-link" class="info-link" title="Comment ça marche, en détail (PDF)" hidden>Info</a>
-    <button type="button" class="chip" id="primary-chip" hidden></button>
+    <div class="chip-wrap">
+      <button type="button" class="chip" id="primary-chip" aria-haspopup="menu" aria-expanded="false" hidden></button>
+      <div class="menu-list chip-menu" id="primary-menu" role="menu" aria-label="Établissement utilisé en premier" hidden></div>
+    </div>
   </div>
 </header>
 
@@ -1148,6 +1151,7 @@ function createApp(platform) {
   function showChooser() {
     $('main-ui').hidden = true;
     ui.chip.hidden = true;
+    closePrimaryMenu();
     $('panel-choose').hidden = false;
     if (!choosePicker) {
       choosePicker = createPicker({
@@ -1207,10 +1211,95 @@ function createApp(platform) {
     ui.input.focus();
   }
 
+  // ---------- Sélecteur d'établissement (pastille du haut) ----------
+
+  const primaryMenu = () => $('primary-menu');
+
+  function closePrimaryMenu({ focusChip = false } = {}) {
+    if (primaryMenu().hidden) return;
+    primaryMenu().hidden = true;
+    ui.chip.setAttribute('aria-expanded', 'false');
+    if (focusChip) ui.chip.focus();
+  }
+
+  /** Un seul établissement : la pastille mène aux Réglages. Plusieurs : elle ouvre le sélecteur. */
+  function onChipClick() {
+    if (chain.length < 2) {
+      selectTab('settings');
+      return;
+    }
+    if (!primaryMenu().hidden) {
+      closePrimaryMenu();
+      return;
+    }
+    const items = chain.map((p, i) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          role: 'menuitemradio',
+          'aria-checked': String(i === 0),
+          onclick: () => choosePrimary(p),
+        },
+        badge(p, 'sm'),
+        h('span', { class: 'chip-menu-name' }, proxyLabel(p)),
+        i === 0 ? h('span', { class: 'chip-menu-check', 'aria-hidden': 'true' }, '✓') : null,
+      ),
+    );
+    items.push(
+      h(
+        'button',
+        {
+          type: 'button',
+          role: 'menuitem',
+          class: 'chip-menu-manage',
+          onclick: () => {
+            closePrimaryMenu();
+            selectTab('settings');
+          },
+        },
+        'Gérer mes établissements…',
+      ),
+    );
+    primaryMenu().replaceChildren(h('p', { class: 'chip-menu-title' }, 'Ouvrir d’abord via :'), ...items);
+    primaryMenu().hidden = false;
+    ui.chip.setAttribute('aria-expanded', 'true');
+    primaryMenu().querySelector('[aria-checked="true"]')?.focus();
+  }
+
+  /** Clavier dans le sélecteur : flèches, Début, Fin, Échap. */
+  function onPrimaryMenuKey(event) {
+    const buttons = [...primaryMenu().querySelectorAll('button')];
+    const i = buttons.indexOf(document.activeElement);
+    const go = (j) => {
+      event.preventDefault();
+      buttons[(j + buttons.length) % buttons.length]?.focus();
+    };
+    if (event.key === 'ArrowDown') go(i + 1);
+    else if (event.key === 'ArrowUp') go(i - 1);
+    else if (event.key === 'Home') go(0);
+    else if (event.key === 'End') go(buttons.length - 1);
+    else if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      closePrimaryMenu({ focusChip: event.key === 'Escape' });
+    }
+  }
+
+  /** L'établissement choisi passe en tête de la liste (le même ordre que dans les Réglages). */
+  async function choosePrimary(p) {
+    closePrimaryMenu({ focusChip: true });
+    if (p === primary()) return;
+    await saveSettings(placeProxy(settings, p.id, 0));
+    showNotice(`Vos articles s'ouvrent maintenant d'abord via ${proxyLabel(p)}. L'ordre complet se règle dans les Réglages.`, 'info');
+  }
+
   function applySettings() {
     const p = primary();
-    ui.chip.replaceChildren(badge(p, 'sm'), h('span', {}, shortLabel(p)));
-    ui.chip.title = `Vos articles s'ouvrent d'abord via ${p.name}. Cliquez pour changer.`;
+    closePrimaryMenu();
+    ui.chip.replaceChildren(badge(p, 'sm'), h('span', {}, shortLabel(p)), chain.length > 1 ? h('span', { class: 'chip-caret', 'aria-hidden': 'true' }, '▾') : null);
+    ui.chip.title = chain.length > 1 ? `Vos articles s'ouvrent d'abord via ${p.name}. Cliquez pour en choisir un autre.` : `Vos articles s'ouvrent via ${p.name}. Cliquez pour changer.`;
+    if (chain.length > 1) ui.chip.setAttribute('aria-haspopup', 'menu');
+    else ui.chip.removeAttribute('aria-haspopup');
     renderLoginLine();
     lastText = null;
     update();
@@ -1491,7 +1580,11 @@ function createApp(platform) {
     ui.input.addEventListener('keydown', onKeyDown);
     for (const t of TABS) $(`tab-${t}`).addEventListener('click', () => selectTab(t));
     root.querySelector('[role="tablist"]').addEventListener('keydown', onTabKey);
-    ui.chip.addEventListener('click', () => selectTab('settings'));
+    ui.chip.addEventListener('click', onChipClick);
+    primaryMenu().addEventListener('keydown', onPrimaryMenuKey);
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest?.('.chip-wrap')) closePrimaryMenu();
+    });
     ui.btnClearHistory.addEventListener('click', onClearHistory);
     $('ghost-badge').addEventListener('click', () => {
       selectTab('settings');

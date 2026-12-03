@@ -108,6 +108,7 @@ Vous pouvez dépendre de plusieurs établissements, par exemple votre universit�
 
 - **Ajouter.** Dans **Réglages**, ouvrez **Ajouter un établissement**.
 - **Ordre de priorité.** Un article s'ouvre toujours d'abord avec le **premier** de la liste. Changez l'ordre en faisant glisser les lignes, ou avec les flèches ↑ ↓.
+- **Sélecteur.** Dans la fenêtre, la pastille en haut à droite indique l'établissement utilisé en premier. Cliquez dessus pour en choisir un autre de votre liste : il passe en tête.
 - **« Avec… ».** Ce bouton, à côté de « Ouvrir », dans la liste des résultats et dans l'historique, ouvre l'article avec un autre établissement.
 - **Bascule automatique (extension seulement).** Quand le proxy affiche « site non autorisé », l'extension rouvre l'article avec l'établissement suivant et l'indique en haut de la page (par exemple « Non couvert par UB → essai via INSB »). Elle fait un seul tour de la liste, puis affiche « Aucun de vos établissements ne couvre ce site ». Chrome vous demande d'abord l'autorisation de lire les pages d'erreur de vos proxys, et seulement celles-là.
 - **Quand l'éditeur demande de payer.** Passe-Partout ne peut pas le détecter. Cliquez sur l'icône, puis sur **Essayer avec le proxy suivant**, ou faites un clic droit puis **Rouvrir avec…**.
