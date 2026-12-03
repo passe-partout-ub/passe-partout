@@ -40,7 +40,7 @@ CHOISISSEZ VOTRE ÉTABLISSEMENT
 • plusieurs établissements possibles, dans l'ordre de votre choix.
 
 CE QUE VOUS POUVEZ COLLER
-• un lien d'éditeur (ScienceDirect, Wiley, Springer, AUA Journals, Nature, NEJM…) : le proxy est ajouté devant ;
+• un lien vers la page d'un article chez son éditeur : le proxy est ajouté devant ;
 • un DOI, un lien PubMed ou un PMID : Passe-Partout retrouve l'article chez l'éditeur ;
 • une liste de références copiée d'un article ou d'un PDF : « Tout ouvrir ».
 
@@ -79,7 +79,7 @@ Ouvrir des articles scientifiques (liens d'éditeurs, DOI, PMID) via le proxy do
 | `clipboardRead` | À l'ouverture de la fenêtre de l'extension, pré-remplit la zone de saisie avec le presse-papiers s'il contient un lien, un DOI ou un PMID, pour qu'il suffise d'appuyer sur Entrée. Le contenu n'est ni stocké ni transmis, à l'exception de l'identifiant d'article recherché. |
 | `clipboardWrite` | Copie dans le presse-papiers le lien sans proxy demandé par l'utilisateur avec la commande du clic droit « Copier le lien sans proxy ». |
 | `scripting` | Deux usages, tous deux limités : (1) copier le lien sans proxy dans l'onglet où l'utilisateur a fait le clic droit (accès donné par activeTab), quand le service worker ne peut pas écrire dans le presse-papiers ; (2) installer, sur les seuls hôtes des proxys accordés par l'utilisateur, le script qui reconnaît la page « site non autorisé » pour la bascule automatique. |
-| Autorisations d'hôte facultatives (`optional_host_permissions`) | La liste ne contient que les hôtes des proxys documentaires des établissements pris en charge (par exemple `*://*.docelec.u-bordeaux.fr/*`). Rien n'est demandé à l'installation : l'extension demande l'accès aux seuls proxys des établissements que l'utilisateur choisit, au moment de ce choix, et l'utilisateur peut le refuser ou le retirer. Sur ces pages, un script lit le titre et le texte d'une demande d'accès pour reconnaître le message « site non autorisé » d'EZproxy, et rouvrir l'article avec l'établissement suivant. Ce texte est analysé localement et n'est transmis nulle part. |
+| Autorisations d'hôte facultatives (`optional_host_permissions`) | La liste ne contient que les hôtes des proxys documentaires des établissements pris en charge (par exemple `*://*.ezproxy.univ-exemple.fr/*`). Rien n'est demandé à l'installation : l'extension demande l'accès aux seuls proxys des établissements que l'utilisateur choisit, au moment de ce choix, et l'utilisateur peut le refuser ou le retirer. Sur ces pages, un script lit le titre et le texte d'une demande d'accès pour reconnaître le message « site non autorisé » d'EZproxy, et rouvrir l'article avec l'établissement suivant. Ce texte est analysé localement et n'est transmis nulle part. |
 
 **Code distant** : « Non, je n'utilise pas de code distant. » Tout le code JavaScript est dans le paquet ;
 la liste des établissements est intégrée ; les seules requêtes réseau récupèrent des données JSON (NCBI, doi.org, Crossref).
