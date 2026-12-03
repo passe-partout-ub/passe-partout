@@ -235,7 +235,8 @@ Les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref ; le texte d
 
 **Y a-t-il des statistiques ?**
 - L'**extension** n'en a aucune.
-- La **version web** compte ses visites de façon anonyme et sans cookie, avec GoatCounter. Elle envoie trois choses : une visite (toujours le même chemin « / »), « article-ouvert » à chaque ouverture, et « etab/<identifiant> » au choix d'un établissement.
+- La **version web** compte ses visites de façon anonyme et sans cookie, avec GoatCounter. Elle envoie trois choses : une visite (toujours le même chemin « / »), l'établissement principal à chaque visite (« etab/<identifiant> », ou « etab/perso » pour un proxy personnalisé) et « article-ouvert » à chaque ouverture.
+- Pour ne pas être compté : **Réglages** → « Mesure d'audience » → décochez « Compter mes visites ». Plus rien n'est envoyé depuis ce navigateur.
 - Elle n'envoie jamais d'adresse d'article, de DOI, de PMID, de paramètre d'URL ni de texte collé.
 - Rien n'est compté si votre navigateur demande de ne pas être suivi, et un bloqueur de publicité ne gêne en rien l'outil.
 
@@ -270,7 +271,9 @@ node scripts\verifier-proxys.mjs                                # les proxys ré
 node scripts\screenshots.mjs                                    # visuels du Store (après un build)
 ```
 
-Mesure d'audience de la version web : code du site GoatCounter dans `src/web/stats.js` (`GOATCOUNTER_CODE`, vide = désactivée).
+Mesure d'audience de la version web : code du site GoatCounter dans `src/web/stats.js` (`GOATCOUNTER_CODE` = `passe-partout-ub`, vide = désactivée).
+Si vous le changez, mettez à jour la CSP de `src/web/index.html` (`connect-src`) : un test le vérifie.
+Pour brancher un futur « mode fantôme » : `stats.setGhost(true)` coupe tout appel.
 Elle n'existe pas dans l'extension (un test le vérifie).
 
 Check-list de tests manuels : [TESTS.md](TESTS.md). Publication sur le Store : [PUBLICATION.md](PUBLICATION.md).

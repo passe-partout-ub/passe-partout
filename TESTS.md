@@ -179,13 +179,15 @@ et un lien sans DOI ni PMID (par exemple la page d'accueil d'un site).
 | 53 | Fichier RIS | « Exporter en RIS », puis dans Zotero : Fichier › Importer… → le fichier `passe-partout-AAAA-MM-JJ.ris` | 3 documents : l'article de BJU International avec ses **12 auteurs** (dont « Quarà », avec l'accent) ; Journal of Urology 1994, pages **2341-2343** ; la page web avec son lien | ☐ |
 | 54 | Lien propre | Ouvrez le fichier .ris avec le Bloc-notes | Lignes « TY  - JOUR »… ; les liens commencent par `https://doi.org/` et ne contiennent **jamais** `docelec` | ☐ |
 
-## 14. Mesure d'audience (version web, une fois le code GoatCounter renseigné)
+## 14. Mesure d'audience (version web, après la mise en ligne)
 
 Ouvrez les outils de développement de Chrome (F12) → onglet **Réseau**, filtre `goatcounter`.
 
 | # | Cas | Comment faire | Résultat attendu | OK ? |
 |---|-----|---------------|------------------|------|
-| 55 | Comptage | Rechargez la version web, choisissez un établissement, ouvrez un article | Requêtes `count?p=%2F`, `p=etab%2F…` et `p=article-ouvert` ; jamais de DOI, de PMID, de lien ni de texte collé | ☐ |
+| 55 | Comptage | Rechargez la version web (établissement déjà choisi), puis ouvrez un article | Requêtes vers `passe-partout-ub.goatcounter.com/count` : `p=%2F` et `p=etab%2Fu-bordeaux` au chargement (une seule fois), `p=article-ouvert` à l'ouverture ; jamais de DOI, de PMID, de lien ni de texte collé | ☐ |
+| 55 b | Interrupteur | Réglages → « Mesure d'audience » → décochez, rechargez, ouvrez un article ; puis recochez | Décoché : **aucune** requête vers goatcounter, même après rechargement. Recoché : les requêtes reviennent | ☐ |
+| 55 c | Tableau de bord | Ouvrez https://passe-partout-ub.goatcounter.com (connecté à votre compte) quelques minutes après le test 55 | La visite « / » et les événements « etab/u-bordeaux » et « article-ouvert » apparaissent | ☐ |
 | 56 | Bloqueur de publicité | Avec uBlock Origin (ou équivalent), refaites le test 55 | Les requêtes sont bloquées ; Passe-Partout fonctionne exactement pareil | ☐ |
 | 57 | « Ne pas suivre » | Chrome → Paramètres → Confidentialité et sécurité → Cookies → « Envoyer une demande "Ne pas suivre" », puis test 55 | Aucune requête vers goatcounter | ☐ |
 | 58 | Extension | Clic droit dans la popup → Inspecter → Réseau, puis ouvrez un article | Aucune requête vers goatcounter | ☐ |

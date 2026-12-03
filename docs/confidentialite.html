@@ -18,7 +18,7 @@
     <h2>En résumé</h2>
     <ul>
       <li>Passe-Partout ne collecte <strong>aucune donnée personnelle</strong> : pas de compte, pas de publicité, pas de serveur Passe-Partout.</li>
-      <li>L'<strong>extension Chrome</strong> n'a <strong>aucune mesure d'audience</strong>. La <strong>version web</strong> compte ses visites de façon anonyme et sans cookie, avec GoatCounter (voir plus bas).</li>
+      <li>L'<strong>extension Chrome</strong> n'a <strong>aucune mesure d'audience</strong>. La <strong>version web</strong> compte ses visites de façon anonyme et sans cookie, avec GoatCounter ; vous pouvez la désactiver dans les Réglages (voir plus bas).</li>
       <li>L'<strong>établissement choisi</strong>, vos réglages et votre historique restent <strong>sur votre ordinateur</strong>.</li>
       <li>Des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref, pour trouver l'adresse du texte intégral.</li>
       <li>Si vous collez une <strong>bibliographie</strong>, le texte des références sans DOI ni PMID est envoyé à NCBI et à Crossref pour retrouver les articles.</li>
@@ -68,14 +68,20 @@
       sur Entrée : seuls ces identifiants sont alors envoyés.</p>
     <p>La liste des établissements est intégrée à l'outil : rien n'est téléchargé pour la consulter.</p>
 
-    <h2>Mesure d'audience (version web uniquement)</h2>
+    <h2 id="mesure-audience">Mesure d'audience (version web uniquement)</h2>
     <p>La version web compte ses visites de façon <strong>anonyme et sans cookie</strong> avec <a href="https://www.goatcounter.com">GoatCounter</a>,
-      un service de statistiques respectueux de la vie privée. Seuls trois éléments sont transmis, toujours sous une forme fixe :</p>
+      un service de statistiques respectueux de la vie privée, appelé directement à l'adresse <code>passe-partout-ub.goatcounter.com</code>
+      (aucun script GoatCounter n'est chargé). Elle sert uniquement à savoir combien de personnes utilisent l'outil, et dans quels établissements.
+      Seuls trois éléments sont transmis, toujours sous une forme fixe :</p>
     <ul>
       <li>une visite de la page, toujours sous le même chemin « / » ;</li>
-      <li>l'événement « article-ouvert », à chaque ouverture d'un article ;</li>
-      <li>l'événement « etab/&lt;identifiant&gt; » quand vous choisissez un établissement de la liste (par exemple « etab/u-bordeaux »).</li>
+      <li>à chaque visite, l'établissement principal de vos réglages, sous la forme « etab/&lt;identifiant&gt; »
+        (par exemple « etab/u-bordeaux ») ; « etab/perso » pour un proxy personnalisé, dont ni le nom ni l'adresse ne sont transmis ;</li>
+      <li>l'événement « article-ouvert », à chaque ouverture d'un article.</li>
     </ul>
+    <p><strong>Pour vous y opposer</strong> : onglet <strong>Réglages</strong>, rubrique « Mesure d'audience », décochez
+      « Compter mes visites, de façon anonyme ». Plus aucun appel n'est alors envoyé à GoatCounter depuis ce navigateur.
+      Le choix est enregistré dans ce navigateur : refaites-le sur chaque ordinateur ou téléphone, et après avoir effacé les données du navigateur.</p>
     <p>Ne sont <strong>jamais</strong> transmis : l'adresse de la page avec ses paramètres (<code>?url=</code>, <code>?etab=</code>…), le lien d'un article,
       un DOI, un PMID, ni le texte que vous collez. Aucun cookie ni identifiant n'est déposé ; comme pour toute connexion à Internet,
       GoatCounter voit l'adresse IP et le type de navigateur, qu'il utilise pour compter les visites (voir sa politique de confidentialité sur son site).

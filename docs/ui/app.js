@@ -1104,14 +1104,22 @@ function createApp(platform) {
 
   function chooseEstablishment(e) {
     if (!e) return;
-    platform.track?.(`etab/${e.id}`);
     const custom = settings.chosen ? settings.proxies.filter((p) => p.kind === 'custom') : [];
     finishChoice(withProxies(settings, [{ kind: 'establishment', id: e.id }, ...custom]));
+  }
+
+  /** Mesure d'audience (version web) : l'établissement principal, une fois par visite. Rien pour l'extension. */
+  function reportEstablishment() {
+    const p = primary();
+    if (!settings.chosen || !p || !platform.trackEstablishment) return;
+    // Un proxy personnalisé n'a pas d'identifiant public : on ne transmet rien de son nom ni de son adresse.
+    platform.trackEstablishment(p.kind === 'establishment' ? p.id : 'perso');
   }
 
   async function finishChoice(next) {
     await saveSettings({ ...next, chosen: true });
     showMain();
+    reportEstablishment();
     await platform.afterChoose?.(chain, settings);
     const p = primary();
     const lines = [h('p', {}, `C'est enregistré : vos articles s'ouvriront via ${proxyLabel(p)}. Vous pourrez changer dans les Réglages.`)];
@@ -1227,7 +1235,6 @@ function createApp(platform) {
 
   async function addChosen(e) {
     if (!e) return;
-    platform.track?.(`etab/${e.id}`);
     await saveSettings(addEstablishment(settings, e.id), `${e.shortName || e.name} ajouté ✓ — il demandera sa propre connexion la première fois.`);
     await platform.afterChoose?.(chain, settings);
   }
@@ -1328,6 +1335,7 @@ function createApp(platform) {
     applySettings();
     if (settings.chosen) showMain();
     else showChooser();
+    reportEstablishment(); // avant un éventuel départ vers l'article (lien partagé)
 
     const shared = platform.sharedInput?.() ?? null;
     const pending = platform.pendingInput ? await platform.pendingInput() : null;

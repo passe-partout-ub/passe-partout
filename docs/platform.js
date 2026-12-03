@@ -66,17 +66,61 @@ function storageWorks() {
   }
 }
 
-export function createWebPlatform({ track = null } = {}) {
+/** Appel de la mesure d'audience : jamais bloquant, quoi qu'il arrive. */
+function safely(fn) {
+  try {
+    return fn();
+  } catch {
+    return false;
+  }
+}
+
+export function createWebPlatform({ stats = null } = {}) {
   const available = storageWorks();
   return {
     kind: 'web',
-    /** Mesure d'audience anonyme (« article-ouvert », « etab/<id> ») ; absente de l'extension. */
+    /** Mesure d'audience anonyme (« article-ouvert ») ; absente de l'extension. */
     track(name) {
-      try {
-        track?.(name);
-      } catch {
-        // Jamais bloquant.
+      safely(() => stats?.event(name));
+    },
+    /** Mesure d'audience : l'établissement principal (« etab/<id> »), une fois par visite. */
+    trackEstablishment(id) {
+      safely(() => stats?.establishment(id));
+    },
+    /** Rubrique « Mesure d'audience » des Réglages : le moyen de s'y opposer. */
+    renderSettingsExtra(container, { h }) {
+      if (!stats) {
+        container.replaceChildren();
+        return;
       }
+      const note = h('p', { class: 'small', role: 'status', 'aria-live': 'polite' });
+      const explain = () => {
+        if (stats.browserRefuses) note.textContent = 'Votre navigateur demande de ne pas être suivi : rien n’est compté, quel que soit ce réglage.';
+        else note.textContent = stats.optedOut() ? 'Désactivée : plus aucune visite n’est comptée depuis ce navigateur.' : '';
+      };
+      const checkbox = h('input', {
+        type: 'checkbox',
+        id: 'audience',
+        role: 'switch',
+        checked: !stats.optedOut(),
+        onchange: (event) => {
+          stats.setEnabled(event.target.checked);
+          explain();
+        },
+      });
+      explain();
+      container.replaceChildren(
+        h('h2', { class: 'about-title' }, 'Mesure d’audience'),
+        h('label', { class: 'radio', for: 'audience' }, checkbox, ' Compter mes visites, de façon anonyme'),
+        h(
+          'p',
+          { class: 'muted small' },
+          'Sans cookie ni identifiant (GoatCounter) : une visite, l’établissement principal et le nombre d’articles ouverts, jamais leurs adresses ni ce que vous collez. ',
+          'Décochez pour ne plus rien envoyer depuis ce navigateur. ',
+          h('a', { href: 'confidentialite.html#mesure-audience', target: '_blank', rel: 'noopener' }, 'En savoir plus'),
+        ),
+        note,
+      );
     },
     version: document.querySelector('meta[name="version"]')?.content ?? '',
     privacyUrl: 'confidentialite.html',
