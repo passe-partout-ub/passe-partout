@@ -7,6 +7,7 @@
 import { candidateFromCrossref, CONFIDENCE_ORDER, pubmedSearchUrl, scoreCandidate } from './bibliography.js';
 import { doiUrl, encodeDoi, normalizeDoi } from './doi.js';
 import { proxify } from './proxy.js';
+import { recordFromCrossref, recordFromPubmed } from './ris.js';
 import { isFreeUrl, pubmedUrl, toUrl } from './urls.js';
 
 export const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
@@ -91,7 +92,8 @@ function needsProxy(url) {
   return !isFreeUrl(url);
 }
 
-function parseSummary(response, pmid) {
+/** Résumé PubMed (esummary) : identifiants, titre, revue, année, et de quoi faire une notice (auteurs, pages…). */
+export function parsePubmedSummary(response, pmid) {
   const r = response?.data?.result?.[pmid];
   if (!r || r.error) return null;
   const ids = Array.isArray(r.articleids) ? r.articleids : [];
@@ -107,6 +109,11 @@ function parseSummary(response, pmid) {
     pmc: ids.find((a) => a.idtype === 'pmc')?.value ?? null,
     journal: r.source || null,
     year: String(r.pubdate || '').slice(0, 4) || null,
+    fullJournal: r.fulljournalname || null,
+    authors: (Array.isArray(r.authors) ? r.authors : []).map((a) => a?.name).filter(Boolean),
+    volume: r.volume || null,
+    issue: r.issue || null,
+    pages: r.pages || null,
   };
 }
 
@@ -154,7 +161,7 @@ export function createResolver(options = {}) {
       const request = ncbi(() => getJson(url));
       request.catch(() => batch.forEach((id) => summaries.delete(id)));
       for (const id of batch) {
-        const one = request.then((response) => parseSummary(response, id));
+        const one = request.then((response) => parsePubmedSummary(response, id));
         one.catch(() => {});
         summaries.set(id, one);
       }
@@ -441,7 +448,37 @@ export function createResolver(options = {}) {
     return promise;
   }
 
-  return { resolveItem, resolveItems, summaryFor, lookupDoi, prlink, titleFor, nextCandidate, crossrefCandidates };
+  // ---------- Métadonnées pour l'export (RIS) ----------
+
+  /** Notice d'un article de l'historique : Crossref si un DOI est connu, sinon (ou à défaut) PubMed. */
+  async function metadataFor(entry) {
+    if (entry?.doi) {
+      try {
+        const r = await limit(() => getJson(`https://api.crossref.org/works/${encodeDoi(entry.doi)}`));
+        if (r.data?.message) return recordFromCrossref(r.data.message);
+      } catch {
+        // Crossref injoignable : on tente PubMed.
+      }
+    }
+    if (entry?.pmid) {
+      try {
+        const summary = await summaryFor(entry.pmid);
+        if (summary) return recordFromPubmed(summary);
+      } catch {
+        // PubMed injoignable : notice minimale.
+      }
+    }
+    return null;
+  }
+
+  /** Plusieurs articles : les PMID sans DOI sont demandés à PubMed en une seule requête. */
+  function metadataForAll(entries) {
+    const pmids = [...new Set(entries.filter((e) => !e.doi && e.pmid && !summaries.has(e.pmid)).map((e) => e.pmid))];
+    if (pmids.length) fetchSummaries(pmids);
+    return Promise.all(entries.map((e) => metadataFor(e).catch(() => null)));
+  }
+
+  return { resolveItem, resolveItems, summaryFor, lookupDoi, prlink, titleFor, nextCandidate, crossrefCandidates, metadataFor, metadataForAll };
 }
 
 /** Adresse à ouvrir : avec le proxy actif si nécessaire. */

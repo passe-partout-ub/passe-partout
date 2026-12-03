@@ -19,6 +19,7 @@ import {
   entryTitle,
   findDuplicates,
   foldText,
+  historyKey,
   isOpenable,
   knownProxies,
   makeEntry,
@@ -34,18 +35,22 @@ import {
   proxyChain,
   proxyForUrl,
   pubmedSearchUrl,
+  recordForEntry,
   removeProxy,
   reopenWith,
   REPO_URL,
   reportIssueUrl,
+  risFilename,
   sanitizeHistory,
   settingsFromEtabParam,
   SIGNATURE,
   suggestHostSuffix,
   targetUrl,
+  toRis,
   TYPE_LABELS,
   validateProxy,
   withProxies,
+  zoteroIdentifiers,
 } from '../core/index.js';
 import { badge } from './badge.js';
 import { h } from './dom.js';
@@ -121,6 +126,15 @@ const TEMPLATE = `
       <button type="button" id="btn-clear-history" class="small danger">Effacer l'historique</button>
     </div>
     <p class="muted small">Les 100 derniers articles ouverts, conservés uniquement sur cet ordinateur.</p>
+    <div class="export-bar" id="export-bar" hidden>
+      <label class="check"><input type="checkbox" id="select-all"> Tout sélectionner</label>
+      <span class="muted small" id="selection-count" aria-live="polite"></span>
+      <div class="export-actions">
+        <button type="button" class="small" id="btn-copy-ids" title="DOI (sinon PMID), un par ligne, à coller dans Zotero">Copier les identifiants pour Zotero</button>
+        <button type="button" class="small" id="btn-export-ris" title="Fichier .ris pour Zotero, EndNote, Mendeley…">Exporter en RIS</button>
+      </div>
+    </div>
+    <div id="export-status" class="notice" role="status" aria-live="polite" hidden></div>
     <ol id="history-list" class="items history"></ol>
   </section>
 
@@ -175,6 +189,12 @@ function createApp(platform) {
     chip: $('primary-chip'),
     historyList: $('history-list'),
     btnClearHistory: $('btn-clear-history'),
+    exportBar: $('export-bar'),
+    selectAll: $('select-all'),
+    selectionCount: $('selection-count'),
+    btnCopyIds: $('btn-copy-ids'),
+    btnExportRis: $('btn-export-ris'),
+    exportStatus: $('export-status'),
     prioList: $('prio-list'),
     settingsStatus: $('settings-status'),
   };
@@ -187,6 +207,7 @@ function createApp(platform) {
   let chain = []; // proxys choisis, dans l'ordre de priorité, sans doublon
   let known = []; // tous les proxys connus : pour reconnaître et nettoyer les liens
   let history = [];
+  const selected = new Set(); // historique : clés des articles cochés (export Zotero)
   let items = [];
   let dirty = false; // vrai si l'utilisateur a modifié la zone de saisie
   let lastText = null;
@@ -805,7 +826,12 @@ function createApp(platform) {
   }
 
   function renderHistory() {
+    const focusId = document.activeElement?.dataset?.focusId;
     ui.btnClearHistory.disabled = history.length === 0;
+    const keys = new Set(history.map(historyKey));
+    for (const key of [...selected]) if (!keys.has(key)) selected.delete(key);
+    ui.exportBar.hidden = history.length === 0;
+    updateExportBar();
     if (!history.length) {
       ui.historyList.replaceChildren(h('li', { class: 'empty' }, "Aucun article ouvert pour l'instant."));
       return;
@@ -814,9 +840,22 @@ function createApp(platform) {
       ...history.map((entry, i) => {
         const title = entryTitle(entry);
         const meta = [formatDate(entry.at), entryDetails(entry)].filter(Boolean).join(' · ');
+        const key = historyKey(entry);
         return h(
           'li',
           { class: 'item history-item' },
+          h('input', {
+            type: 'checkbox',
+            class: 'pick',
+            'aria-label': `Sélectionner : ${title}`,
+            'data-focus-id': `pick:${i}`,
+            checked: selected.has(key),
+            onchange: (event) => {
+              if (event.currentTarget.checked) selected.add(key);
+              else selected.delete(key);
+              updateExportBar();
+            },
+          }),
           h('div', { class: 'item-main' }, h('div', { class: 'item-title', title }, title), h('div', { class: 'item-sub' }, meta)),
           h(
             'div',
@@ -828,6 +867,97 @@ function createApp(platform) {
         );
       }),
     );
+    refocus(focusId);
+  }
+
+  // ---------- Export vers Zotero (identifiants, fichier RIS) ----------
+
+  const selectedEntries = () => history.filter((entry) => selected.has(historyKey(entry)));
+
+  function updateExportBar() {
+    const n = selectedEntries().length;
+    ui.selectAll.checked = n > 0 && n === history.length;
+    ui.selectAll.indeterminate = n > 0 && n < history.length;
+    ui.selectionCount.textContent = n ? `${n} sélectionné${n > 1 ? 's' : ''}` : 'Cochez les articles à exporter.';
+    ui.btnCopyIds.disabled = n === 0;
+    ui.btnExportRis.disabled = n === 0;
+  }
+
+  function onSelectAll() {
+    if (ui.selectAll.checked) history.forEach((entry) => selected.add(historyKey(entry)));
+    else selected.clear();
+    renderHistory();
+  }
+
+  function exportStatus(content, tone = 'info') {
+    ui.exportStatus.replaceChildren(typeof content === 'string' ? h('p', {}, content) : content);
+    ui.exportStatus.className = `notice notice-${tone}`;
+    ui.exportStatus.hidden = false;
+  }
+
+  async function copyIdentifiers() {
+    const { text, count, skipped } = zoteroIdentifiers(selectedEntries());
+    if (!count) {
+      exportStatus('Aucun DOI ni PMID dans la sélection : utilisez « Exporter en RIS ».', 'warn');
+      return;
+    }
+    const ok = await platform.clipboard.write(text);
+    if (!ok) {
+      exportStatus('Copie impossible : votre navigateur a refusé l’accès au presse-papiers.', 'warn');
+      return;
+    }
+    const s = count > 1 ? 's' : '';
+    exportStatus(
+      h(
+        'div',
+        {},
+        h('p', {}, h('strong', {}, `${count} identifiant${s} copié${s}.`), ' Dans Zotero : cliquez sur la baguette magique « Ajouter un document par son identifiant », collez, puis validez.'),
+        skipped ? h('p', {}, `${skipped} article${skipped > 1 ? 's' : ''} sans DOI ni PMID : exportez-le${skipped > 1 ? 's' : ''} en RIS.`) : null,
+      ),
+      'ok',
+    );
+  }
+
+  /** Enregistre un fichier texte (lien de téléchargement temporaire). */
+  function downloadText(filename, text, type) {
+    const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+    const link = h('a', { href: url, download: filename, hidden: true });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  async function exportRis() {
+    const entries = selectedEntries();
+    if (!entries.length) return;
+    const button = ui.btnExportRis;
+    button.disabled = true;
+    button.textContent = 'Préparation…';
+    exportStatus(`Recherche des notices dans Crossref et PubMed (${entries.length})…`, 'info');
+    try {
+      const metas = await resolver.metadataForAll(entries);
+      const records = entries.map((entry, i) => recordForEntry(entry, metas[i]));
+      const filename = risFilename();
+      // BOM UTF-8 : les accents s'affichent correctement dans tous les logiciels.
+      downloadText(filename, `\uFEFF${toRis(records)}`, 'application/x-research-info-systems');
+      const missing = metas.filter((m, i) => !m && (entries[i].doi || entries[i].pmid)).length;
+      const s = entries.length > 1 ? 's' : '';
+      exportStatus(
+        h(
+          'div',
+          {},
+          h('p', {}, h('strong', {}, `Fichier « ${filename} » enregistré (${entries.length} notice${s}).`), ' Dans Zotero : Fichier › Importer…, puis choisissez ce fichier.'),
+          missing ? h('p', {}, `${missing} notice${missing > 1 ? 's' : ''} incomplète${missing > 1 ? 's' : ''} : Crossref et PubMed n’ont pas répondu. Réessayez plus tard, ou complétez dans Zotero.`) : null,
+        ),
+        'ok',
+      );
+    } catch (err) {
+      exportStatus(`Export impossible : ${err?.message || err}`, 'warn');
+    } finally {
+      button.textContent = 'Exporter en RIS';
+      updateExportBar();
+    }
   }
 
   async function reopen(entry, proxy = primary()) {
@@ -865,6 +995,8 @@ function createApp(platform) {
       return;
     }
     resetClearButton();
+    selected.clear();
+    ui.exportStatus.hidden = true;
     await saveHistory([]);
     renderHistory();
   }
@@ -1169,6 +1301,9 @@ function createApp(platform) {
     root.querySelector('[role="tablist"]').addEventListener('keydown', onTabKey);
     ui.chip.addEventListener('click', () => selectTab('settings'));
     ui.btnClearHistory.addEventListener('click', onClearHistory);
+    ui.selectAll.addEventListener('change', onSelectAll);
+    ui.btnCopyIds.addEventListener('click', copyIdentifiers);
+    ui.btnExportRis.addEventListener('click', exportRis);
   }
 
   async function init() {

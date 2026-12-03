@@ -349,8 +349,57 @@ body.web #result .items:not(.single) {
 }
 
 .history-item {
-  grid-template-columns: 1fr;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+}
+
+.history-item .item-actions {
+  grid-column: 2;
+}
+
+.history-item .pick,
+.export-bar .check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.history-item .pick {
+  align-self: start;
+  margin-top: 2px;
+}
+
+/* Barre d'export (Zotero) au-dessus de l'historique. */
+.export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.export-bar .check {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+#export-status {
+  margin: 0 0 8px;
 }
 
 .items.single .item {
@@ -1209,5 +1258,16 @@ body.popup.welcome .picker-list {
 @media (pointer: coarse) {
   body.web .hint {
     display: none;
+  }
+
+  /* Cases à cocher plus faciles à toucher. */
+  body.web .history-item .pick,
+  body.web .export-bar .check input {
+    width: 24px;
+    height: 24px;
+  }
+
+  body.web .export-bar .check {
+    min-height: 44px;
   }
 }
