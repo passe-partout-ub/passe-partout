@@ -54,7 +54,8 @@ Passe-Partout reconnaît :
 - les liens d'éditeurs (ScienceDirect, Wiley, Springer, AUA Journals, Nature, NEJM…) ;
 - les DOI (`10.1111/bju.16637`, `doi:…`, `https://doi.org/…`) ;
 - les liens PubMed et les PMID (`PMID: 39725555`, ou un nombre seul) ;
-- les liens Google Scholar et Google, dont il extrait la vraie adresse.
+- les liens Google Scholar et Google, dont il extrait la vraie adresse ;
+- les références d'une bibliographie, **même sans DOI** (voir ci-dessous).
 
 Avec l'extension, le **clic droit** propose aussi :
 - « Ouvrir via Passe-Partout » sur un lien ;
@@ -64,6 +65,39 @@ Avec l'extension, le **clic droit** propose aussi :
 - « Copier le lien sans proxy », sur une page proxifiée.
 
 L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir », « Avec… » et « Copier le lien propre ».
+
+### Références sans DOI (bibliographie collée)
+
+Collez la bibliographie d'un article ou d'un PDF, numérotée (« 1. », « [1] », « 1) »), même avec des lignes coupées :
+
+- les références qui contiennent un DOI, un PMID ou un lien s'ouvrent comme d'habitude ;
+- pour les autres, Passe-Partout cherche l'article dans **PubMed**, puis, à défaut, dans **Crossref**, et compare
+  l'année, la première page, le volume, le premier auteur et la revue.
+
+Chaque référence affiche le titre et la revue trouvés, avec un niveau de confiance :
+
+| Niveau | Signification |
+| --- | --- |
+| **Sûr** | tout concorde : la référence s'ouvre avec « Tout ouvrir » |
+| **À vérifier** | une partie seulement concorde : comparez le titre, puis cliquez sur « Ouvrir » |
+| **Introuvable** | aucun article ne correspond |
+
+Boutons : **Ouvrir**, **Ce n'est pas ça** (article suivant proposé) et **Chercher sur PubMed**.
+« Tout ouvrir » n'ouvre que les références sûres.
+
+Le texte des références sans DOI est envoyé à PubMed (NCBI) et à Crossref, uniquement quand vous le collez vous-même :
+n'y mettez pas de texte confidentiel.
+
+### Exporter vers Zotero
+
+Dans l'onglet **Historique**, cochez des articles (ou **Tout sélectionner**), puis :
+
+- **Copier les identifiants pour Zotero** : le DOI de chaque article (sinon son PMID), un par ligne.
+  Dans Zotero, cliquez sur la baguette magique (« Ajouter un document par son identifiant »), collez, puis validez.
+- **Exporter en RIS** : un fichier `.ris` avec les notices complètes (auteurs, titre, revue, année, volume, numéro, pages, DOI)
+  et le lien propre, sans proxy. Dans Zotero : **Fichier › Importer…**, puis choisissez le fichier.
+  Le format RIS est lu aussi par EndNote, Mendeley et la plupart des gestionnaires de références.
+  Un article sans DOI ni PMID est exporté comme page web, avec son lien.
 
 ## Plusieurs établissements
 
@@ -181,6 +215,11 @@ les liens « Full text » de la page PubMed, puis « Ouvrir via Passe-Partout »
 **Le DOI est « introuvable ».**
 Vérifiez-le : un DOI copié depuis un PDF peut être coupé ou contenir un caractère en trop.
 
+**Une référence est « à vérifier » ou « introuvable ».**
+La référence est incomplète, abrégée autrement, ou l'article n'est pas indexé. Comparez le titre trouvé, cliquez sur
+« Ce n'est pas ça » pour voir l'article suivant, ou sur « Chercher sur PubMed ». Les références au style Vancouver
+(« Auteur AB, … Titre. Revue. Année;Volume(Numéro):Pages. ») sont les mieux reconnues.
+
 **Le lien que j'ai envoyé à un collègue ne marche pas chez lui.**
 Vous avez sans doute envoyé un lien proxifié. Envoyez plutôt le **lien propre** : clic droit « Copier le lien sans proxy »,
 ou « Copier le lien propre » dans la fenêtre ou l'historique.
@@ -189,8 +228,9 @@ ou « Copier le lien propre » dans la fenêtre ou l'historique.
 Ce PC efface les données du navigateur. Mettez en favori votre **lien prêt à l'emploi** (`?etab=…`) : il règle l'outil à chaque ouverture.
 
 **Passe-Partout voit-il mes identifiants ou ce que je lis ?**
-Non. Vous vous connectez sur la page de votre établissement. Votre établissement, vos réglages et votre historique restent sur votre ordinateur ;
-seuls les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref. Détails :
+Non. Vous vous connectez sur la page de votre établissement. Votre établissement, vos réglages et votre historique restent sur votre ordinateur.
+Les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref ; le texte d'une référence sans DOI que vous collez est envoyé
+à PubMed et à Crossref pour retrouver l'article. Détails :
 [politique de confidentialité](https://passe-partout-ub.github.io/passe-partout/confidentialite.html).
 
 **Y a-t-il des statistiques ?**
@@ -209,24 +249,25 @@ seuls les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref. Déta
 HTML, CSS et JavaScript (modules ES) sans dépendance ni framework. Node.js 22 ou plus sert seulement aux tests et au build.
 
 ```
-src/core/       logique pure, sans DOM : reconnaissance, proxys, nettoyage, bascule, résolution PMID/DOI, historique, réglages
+src/core/       logique pure, sans DOM : reconnaissance, proxys, nettoyage, bascule, résolution PMID/DOI,
+                bibliographies sans DOI, historique, export RIS, réglages
 src/core/data/  proxys-france.json : la liste des établissements (voir CONTRIBUTING.md)
 src/ui/         interface commune (popup, onglet d'accueil de l'extension, version web)
 src/extension/  manifeste MV3, service worker (clic droit, bascule), script de détection, adaptateur
 src/web/        page web, adaptateur navigateur, manifeste PWA, service worker, confidentialité
 scripts/        build, serveur local, vérification des proxys, liste des établissements, icônes et captures
-tests/          tests unitaires (hors ligne) et d'intégration (NCBI, doi.org, Crossref)
+tests/          tests unitaires (hors ligne) et d'intégration (NCBI, ECitMatch, doi.org, Crossref)
 docs/           version web construite, publiée par GitHub Pages (branche main, dossier /docs)
 store/          fiche et visuels du Chrome Web Store
 ```
 
 ```powershell
-node --test "tests/unit/*.test.js"          # tests unitaires
-node --test "tests/integration/*.test.js"   # tests d'intégration (Internet)
-node scripts\build.mjs                      # docs/, dist/extension/, zip du Store, liste du README
-node scripts\serve.mjs                      # version web sur http://localhost:8080
-node scripts\verifier-proxys.mjs            # les proxys répondent-ils ? (rapport docs/etat-des-proxys.md)
-node scripts\screenshots.mjs                # visuels du Store (après un build)
+node --test "tests/unit/*.test.js"                              # tests unitaires
+node --test --test-concurrency=1 "tests/integration/*.test.js"  # tests d'intégration (Internet)
+node scripts\build.mjs                                          # docs/, dist/extension/, zip du Store, liste du README
+node scripts\serve.mjs                                          # version web sur http://localhost:8080
+node scripts\verifier-proxys.mjs                                # les proxys répondent-ils ? (rapport docs/etat-des-proxys.md)
+node scripts\screenshots.mjs                                    # visuels du Store (après un build)
 ```
 
 Mesure d'audience de la version web : code du site GoatCounter dans `src/web/stats.js` (`GOATCOUNTER_CODE`, vide = désactivée).

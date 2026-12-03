@@ -283,7 +283,10 @@ function createApp(platform) {
     const text = await platform.clipboard.read();
     if (!text || !text.trim() || text === ui.input.value) return;
     if (dirty && ui.input.value.trim()) return;
-    if (!analyzeInput(text, { proxies: known }).items.length) return;
+    // Seulement des liens et identifiants : une référence sans DOI (texte libre) n'est jamais envoyée
+    // à PubMed ou Crossref sans que l'utilisateur l'ait collée lui-même.
+    const found = analyzeInput(text, { proxies: known }).items;
+    if (!found.length || found.some((it) => it.kind === 'ref')) return;
     setInput(text, !$('main-ui').hidden);
   }
 

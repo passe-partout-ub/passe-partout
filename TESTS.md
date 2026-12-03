@@ -145,11 +145,57 @@ Ces essais demandent un vrai téléphone. Suivez d'abord l'installation de la se
 | 42 | Raccourci iPhone depuis Safari | Créez le raccourci (README), puis dans Safari, sur une page d'article : Partager → Passe-Partout | Safari ouvre Passe-Partout, qui ouvre l'article via docelec | ☐ |
 | 43 | Raccourci iPhone depuis un texte | Sélectionnez un DOI dans Notes ou Mail → Partager → Passe-Partout | L'article correspondant s'ouvre | ☐ |
 
+## 12. Références sans DOI (version 1.3)
+
+Références réelles d'urologie (PMID et DOI vérifiés). Bloc à coller pour les tests 44 à 47, tel quel (la ligne coupée est voulue) :
+
+```
+1. Nelson JB, Blum MD, Cook WA. Retroperitoneal pulmonary sequestration: a rare congenital anomaly in a 71-year-old
+man. J Urol. 1994;152(6 Pt 2):2341-3.
+2. Ha A, Zhang CA, Li S, Langroudi AP, et al. A Contemporary Estimate of Vasectomy Failure in the United States: Analysis of US Claims Data. J Urol. 2025 May;213(5):638-647. doi: 10.1097/JU.0000000000004405
+3. Chevalier MF, Bohner P, Pieraerts C, Lhermitte B, et al. Immunoregulation of Dendritic Cell Subsets by Inhibitory Receptors in Urothelial Cancer. Eur Urol. 2017;71(6):854-857.
+4. Scilipoti P, Moschini M, Li R, Lerner SP, et al. The Financial Burden of Localized and Metastatic Bladder Cancer. Eur Urol. 2025.
+```
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 44 | Bibliographie collée | Collez le bloc ci-dessus | 4 lignes : « Réf. 1 » et « Réf. 3 » **Sûr** (« Trouvé via PubMed », titre et revue affichés) ; la 2 en **DOI** ; « Réf. 4 » **À vérifier** (« Trouvé via Crossref ») | ☐ |
+| 45 | « Tout ouvrir » | Cliquez sur « Tout ouvrir » | Le bouton indique **3** ; s'ouvrent les articles 1, 2 et 3 via docelec, **pas** le 4 | ☐ |
+| 46 | « Ce n'est pas ça » | Sur la « Réf. 1 », cliquez sur « Ce n'est pas ça » | « Recherche… », puis **Introuvable** — « Plus d'autre candidat : cherchez sur PubMed. » | ☐ |
+| 47 | « Chercher sur PubMed » | Sur la « Réf. 4 », cliquez sur « Chercher sur PubMed » | PubMed s'ouvre sur une recherche du titre ; l'article de European Urology 2025 est en tête | ☐ |
+| 48 | Une seule référence + Entrée | Collez seulement la ligne 4 (sans « 4. »), puis Entrée | Rien ne s'ouvre ; message « Référence à vérifier : comparez le titre trouvé… » | ☐ |
+| 49 | Clic droit (extension) | Sur une page web, sélectionnez la référence 3, clic droit → « Ouvrir la sélection via Passe-Partout » | Une petite fenêtre Passe-Partout montre la référence, **Sûr**, avec « Ouvrir » | ☐ |
+| 50 | Presse-papiers | Copiez la référence 3 (sans DOI), puis ouvrez la popup ou la version web | La zone n'est **pas** pré-remplie (une référence n'est envoyée que si vous la collez vous-même) | ☐ |
+
+## 13. Export vers Zotero (version 1.3)
+
+Avec Zotero installé sur l'ordinateur. Ouvrez d'abord, avec Passe-Partout, `10.1111/bju.16637`, `PMID: 7966738`
+et un lien sans DOI ni PMID (par exemple la page d'accueil d'un site).
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 51 | Sélection | Onglet Historique : cochez une ligne, puis « Tout sélectionner » | « 1 sélectionné », puis « 3 sélectionnés » ; les boutons d'export s'activent | ☐ |
+| 52 | Identifiants | « Copier les identifiants pour Zotero », puis dans Zotero : baguette magique → collez → validez | Message « 2 identifiants copiés » et « 1 article sans DOI ni PMID » ; Zotero crée 2 documents complets | ☐ |
+| 53 | Fichier RIS | « Exporter en RIS », puis dans Zotero : Fichier › Importer… → le fichier `passe-partout-AAAA-MM-JJ.ris` | 3 documents : l'article de BJU International avec ses **12 auteurs** (dont « Quarà », avec l'accent) ; Journal of Urology 1994, pages **2341-2343** ; la page web avec son lien | ☐ |
+| 54 | Lien propre | Ouvrez le fichier .ris avec le Bloc-notes | Lignes « TY  - JOUR »… ; les liens commencent par `https://doi.org/` et ne contiennent **jamais** `docelec` | ☐ |
+
+## 14. Mesure d'audience (version web, une fois le code GoatCounter renseigné)
+
+Ouvrez les outils de développement de Chrome (F12) → onglet **Réseau**, filtre `goatcounter`.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 55 | Comptage | Rechargez la version web, choisissez un établissement, ouvrez un article | Requêtes `count?p=%2F`, `p=etab%2F…` et `p=article-ouvert` ; jamais de DOI, de PMID, de lien ni de texte collé | ☐ |
+| 56 | Bloqueur de publicité | Avec uBlock Origin (ou équivalent), refaites le test 55 | Les requêtes sont bloquées ; Passe-Partout fonctionne exactement pareil | ☐ |
+| 57 | « Ne pas suivre » | Chrome → Paramètres → Confidentialité et sécurité → Cookies → « Envoyer une demande "Ne pas suivre" », puis test 55 | Aucune requête vers goatcounter | ☐ |
+| 58 | Extension | Clic droit dans la popup → Inspecter → Réseau, puis ouvrez un article | Aucune requête vers goatcounter | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell
 node --test "tests/unit/*.test.js"
-node --test "tests/integration/*.test.js"
+node --test --test-concurrency=1 "tests/integration/*.test.js"
 ```
 
-Les premiers vérifient la logique hors ligne ; les seconds interrogent vraiment NCBI, doi.org et Crossref.
+Les premiers vérifient la logique hors ligne ; les seconds interrogent vraiment NCBI (dont ECitMatch), doi.org et Crossref.
+Sur GitHub, les tests unitaires tournent à chaque envoi (onglet **Actions**), et les proxys sont vérifiés chaque lundi.

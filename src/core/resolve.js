@@ -1,8 +1,11 @@
 /**
  * Résolution en ligne :
  * - PMID → DOI : NCBI E-utilities (esummary, par lots), puis elink prlinks s'il n'y a pas de DOI ;
- * - DOI → URL de l'éditeur : API de doi.org, puis Crossref, puis https://doi.org/<DOI>.
- * Seuls des identifiants d'articles sont envoyés (aucun cookie, aucun référent).
+ * - DOI → URL de l'éditeur : API de doi.org, puis Crossref, puis https://doi.org/<DOI> ;
+ * - référence sans DOI : ECitMatch (PubMed), puis recherche bibliographique Crossref (3 candidats notés) ;
+ * - notices pour l'export RIS : Crossref (DOI), sinon esummary (PMID).
+ * Sont envoyés des identifiants d'articles, et le texte des références sans DOI collées par l'utilisateur
+ * (aucun cookie, aucun référent).
  */
 import { candidateFromCrossref, CONFIDENCE_ORDER, pubmedSearchUrl, scoreCandidate } from './bibliography.js';
 import { doiUrl, encodeDoi, normalizeDoi } from './doi.js';
@@ -126,11 +129,20 @@ export function createResolver(options = {}) {
     titleTimeoutMs = 2500,
     concurrency = 6,
     crossrefIntervalMs = 600, // recherches bibliographiques : une à la fois, sans rafale
+    ncbiRetryMs = 1500,
     now,
     sleep,
   } = options;
 
-  const ncbi = createRateLimiter(ncbiIntervalMs, { now, sleep });
+  const ncbiQueue = createRateLimiter(ncbiIntervalMs, { now, sleep });
+  // NCBI accepte 3 requêtes par seconde et par adresse IP, que partagent parfois tous les postes d'un hôpital :
+  // en cas de refus (HTTP 429), une seule nouvelle tentative, un peu plus tard.
+  const ncbi = (task) =>
+    ncbiQueue(task).catch(async (err) => {
+      if (!/\bHTTP 429\b/.test(String(err?.message))) throw err;
+      await (sleep ?? defaultSleep)(ncbiRetryMs);
+      return ncbiQueue(task);
+    });
   const limit = createConcurrencyLimit(concurrency);
   const summaries = new Map(); // pmid → Promise<résumé | null>
   const dois = new Map(); // doi → Promise<{url, via} | {notFound}>

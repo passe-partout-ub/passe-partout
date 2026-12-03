@@ -7,6 +7,8 @@ qui ont le lien peuvent l'installer.
 
 - **Première publication** (version 1.0.1, déjà envoyée) : étapes 0 à 7.
 - **Mise à jour vers la 1.2.0** (multi-établissements, version mobile) : section « Publier une mise à jour », à la fin.
+- **Après un refus** : section « Resoumettre après un refus ».
+- **Mise à jour vers la 1.3.0** (références sans DOI, export RIS), une fois la 1.2.0 publiée : section « Mise à jour 1.3.0 ».
 
 ## 0. Avant de commencer
 
@@ -18,8 +20,8 @@ qui ont le lien peuvent l'installer.
    node scripts\build.mjs
    ```
 
-   Le fichier à envoyer est `dist\passe-partout-<version>.zip` : `dist\passe-partout-1.2.0.zip` pour la version actuelle.
-   Les zips des versions précédentes restent dans `dist\`.
+   Le fichier à envoyer est `dist\passe-partout-<version>.zip`. Le build produit le zip de la version du code
+   (`dist\passe-partout-1.3.0.zip`) ; les zips des versions précédentes, dont `dist\passe-partout-1.2.0.zip`, restent dans `dist\`.
 
 ## 1. Créer le compte développeur (une seule fois)
 
@@ -99,3 +101,21 @@ N'ajoutez **aucun logo d'établissement** (sauf accord écrit) : la fiche doit r
 6. Une fois la version publiée, Chrome met l'extension à jour tout seul chez vos collègues.
 
 Si la version précédente est encore en cours d'examen, le tableau de bord peut demander d'attendre la fin de cet examen, ou de l'annuler.
+
+## Resoumettre après un refus (par exemple « Yellow Argon »)
+
+« Yellow Argon » vise une description jugée trop chargée en mots-clés ou en noms de marques. La fiche a été corrigée :
+plus de liste d'éditeurs, de revues ni d'établissements.
+
+1. Onglet **Package** : si le paquet refusé est toujours là, gardez-le ; sinon, importez `dist\passe-partout-1.2.0.zip`
+   (déjà construit : ne relancez pas le build pour cette resoumission).
+2. Onglet **Store listing** : remplacez **toute** la description par celle de la fiche (section « Description »).
+3. Vérifiez les autres textes (résumé, justifications) : ils n'ont pas changé.
+4. **Envoyer pour examen**.
+
+## Mise à jour 1.3.0 (plus tard, une fois la 1.2.0 publiée)
+
+1. Onglet **Package** → **Importer un nouveau package** → `dist\passe-partout-1.3.0.zip`.
+2. Fiche et pratiques de confidentialité : appliquez les changements de la section « Mise à jour 1.3.0 »
+   de [store/fiche-chrome-web-store.md](store/fiche-chrome-web-store.md). Les captures ne changent pas.
+3. **Envoyer pour examen**.

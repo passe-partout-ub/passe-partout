@@ -1,6 +1,7 @@
 # Fiche Chrome Web Store : textes à copier-coller
 
 Tout ce qu'il faut saisir dans le tableau de bord développeur du Chrome Web Store (version 1.2.0).
+Les changements pour la 1.3.0 sont à la fin, dans « Mise à jour 1.3.0 » : à n'appliquer qu'avec le paquet 1.3.0.
 La marche à suivre pas à pas est dans [PUBLICATION.md](../PUBLICATION.md).
 
 ## Fichiers à envoyer
@@ -99,3 +100,39 @@ Les noms d'onglets et de champs peuvent apparaître en français ou en anglais s
 - Paiement : **Gratuit**
 - Visibilité : **Non répertoriée** (seules les personnes qui ont le lien peuvent installer l'extension)
 - Régions : toutes
+
+## Mise à jour 1.3.0 (avec `dist/passe-partout-1.3.0.zip` seulement)
+
+Aucun nom d'éditeur, de revue, d'établissement ni de logiciel tiers dans ces textes.
+
+**Description**, rubrique « CE QUE VOUS POUVEZ COLLER » : remplacez la dernière ligne
+(« • une liste de références copiée d'un article ou d'un PDF : « Tout ouvrir ». ») par :
+
+```
+• une bibliographie copiée d'un article ou d'un PDF, même sans DOI : chaque référence est retrouvée et affichée avec un niveau de confiance (sûr, à vérifier, introuvable) ; « Tout ouvrir » n'ouvre que les références sûres.
+```
+
+**Description**, ajoutez cette rubrique après « PLUSIEURS ÉTABLISSEMENTS » :
+
+```
+EXPORT
+Cochez des articles de l'historique, puis copiez leurs identifiants ou exportez-les dans un fichier RIS, lu par les gestionnaires de références. Le lien exporté est toujours le lien propre, sans proxy.
+```
+
+**Description**, rubrique « VIE PRIVÉE » : remplacez la phrase
+« Seuls des identifiants d'articles (DOI, PMID) sont envoyés à NCBI (PubMed), doi.org et Crossref. » par :
+
+```
+Des identifiants d'articles (DOI, PMID) sont envoyés à NCBI (PubMed), doi.org et Crossref ; pour une référence sans DOI que vous collez, son texte est envoyé à NCBI et Crossref pour retrouver l'article.
+```
+
+**Privacy practices** :
+
+- `clipboardWrite` : remplacez la justification par
+  ```
+  Copie dans le presse-papiers ce que l'utilisateur demande : le lien sans proxy (commande du clic droit « Copier le lien sans proxy » ou bouton « Copier ») et les identifiants des articles cochés dans l'historique, pour les ajouter à un gestionnaire de références.
+  ```
+- `clipboardRead` : inchangé (une bibliographie sans identifiants n'est jamais pré-remplie).
+- **Utilisation des données** : toujours **Contenu du site Web** seulement. Explication si on vous la demande :
+  le DOI, le PMID ou le texte d'une référence collée ou sélectionnée par l'utilisateur est envoyé à NCBI, doi.org ou Crossref,
+  uniquement pour retrouver l'article.

@@ -20,7 +20,8 @@
       <li>Passe-Partout ne collecte <strong>aucune donnée personnelle</strong> : pas de compte, pas de publicité, pas de serveur Passe-Partout.</li>
       <li>L'<strong>extension Chrome</strong> n'a <strong>aucune mesure d'audience</strong>. La <strong>version web</strong> compte ses visites de façon anonyme et sans cookie, avec GoatCounter (voir plus bas).</li>
       <li>L'<strong>établissement choisi</strong>, vos réglages et votre historique restent <strong>sur votre ordinateur</strong>.</li>
-      <li>Seuls des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref, pour trouver l'adresse du texte intégral.</li>
+      <li>Des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref, pour trouver l'adresse du texte intégral.</li>
+      <li>Si vous collez une <strong>bibliographie</strong>, le texte des références sans DOI ni PMID est envoyé à NCBI et à Crossref pour retrouver les articles.</li>
       <li>Passe-Partout ne voit, ne stocke ni ne transmet <strong>jamais vos identifiants</strong> : vous vous connectez sur la page de votre établissement.</li>
     </ul>
 
@@ -38,12 +39,29 @@
     </ul>
 
     <h2>Données envoyées à des services extérieurs</h2>
-    <p>Pour trouver le texte intégral, Passe-Partout envoie uniquement l'identifiant de l'article :</p>
+    <p>Pour trouver le texte intégral d'un article identifié (lien, DOI, PMID), Passe-Partout envoie uniquement son identifiant :</p>
     <ul>
       <li>le <strong>PMID</strong> aux E-utilities du NCBI (<code>eutils.ncbi.nlm.nih.gov</code>, National Library of Medicine des États-Unis),
         avec le paramètre <code>tool=passe-partout</code> que demande le NCBI ;</li>
       <li>le <strong>DOI</strong> à <code>doi.org</code> (DOI Foundation) et à <code>api.crossref.org</code> (Crossref).</li>
     </ul>
+    <h3>Références sans DOI (bibliographie collée)</h3>
+    <p>Quand vous collez une liste de références, celles qui contiennent un DOI, un PMID ou un lien suivent le circuit ci-dessus.
+      Pour les autres, le texte que vous avez collé est envoyé pour retrouver l'article :</p>
+    <ul>
+      <li>à <strong>NCBI</strong> (service ECitMatch de PubMed) : la revue, l'année, le volume, la première page et le premier auteur de chaque référence ;</li>
+      <li>à <strong>Crossref</strong> (<code>api.crossref.org</code>, recherche bibliographique) : le <strong>texte complet de la référence</strong>
+        (auteurs, titre, revue…), si PubMed ne l'a pas trouvée ou si vous cliquez sur « Ce n'est pas ça ».</li>
+    </ul>
+    <p>Ces envois n'ont lieu que pour un texte que <strong>vous avez collé ou saisi vous-même</strong> (ou partagé, ou sélectionné avec le clic droit) :
+      une bibliographie présente dans le presse-papiers n'est jamais envoyée automatiquement à l'ouverture de la fenêtre.
+      Ne collez pas de texte confidentiel dans Passe-Partout (dossier médical, manuscrit non publié…) : tout passage qui ressemble à une référence serait envoyé.</p>
+
+    <h3>Export vers un gestionnaire de références (Zotero…)</h3>
+    <p>« Copier les identifiants pour Zotero » se fait entièrement sur votre ordinateur. « Exporter en RIS » envoie les DOI des articles cochés
+      à Crossref (ou leur PMID à NCBI) pour récupérer leurs notices (auteurs, titre, revue, pages) ; le fichier est créé sur votre ordinateur
+      et n'est envoyé nulle part.</p>
+
     <p>Ces requêtes ne contiennent ni cookie, ni adresse de la page consultée, ni information personnelle. Comme pour toute connexion à Internet,
       ces services voient l'adresse IP de votre ordinateur.
       Si le presse-papiers contient un lien, un DOI ou un PMID à l'ouverture de la fenêtre, la recherche peut commencer avant que vous n'appuyiez
@@ -70,12 +88,14 @@
       <code>?url=…</code>, le contenu partagé est analysé dans votre navigateur, comme s'il avait été collé. Une fois la page déjà
       visitée, ces paramètres ne sont pas transmis au serveur qui héberge Passe-Partout (GitHub Pages) : la page est servie depuis
       votre appareil. Lors d'une toute première visite par ce type de lien, l'adresse complète est demandée à GitHub Pages,
-      comme pour n'importe quelle page web. Ensuite, seuls le DOI ou le PMID sont envoyés à NCBI, doi.org ou Crossref.</p>
+      comme pour n'importe quelle page web. Ensuite, seuls le DOI ou le PMID sont envoyés à NCBI, doi.org ou Crossref
+      (ou, pour une référence sans DOI, son texte, comme décrit plus haut).</p>
 
     <h2>Presse-papiers</h2>
     <p>Le presse-papiers est lu sur votre ordinateur, à l'ouverture de la fenêtre, pour pré-remplir la zone de saisie s'il contient un lien, un DOI ou un PMID.
-      Son contenu n'est jamais envoyé ailleurs, à l'exception des identifiants d'articles décrits ci-dessus.
-      L'écriture dans le presse-papiers sert uniquement aux boutons « Copier » et à « Copier le lien sans proxy ».</p>
+      Son contenu n'est jamais envoyé ailleurs, à l'exception des identifiants d'articles décrits ci-dessus ; une bibliographie sans identifiants
+      n'est pas pré-remplie.
+      L'écriture dans le presse-papiers sert uniquement aux boutons « Copier », à « Copier les identifiants pour Zotero » et à « Copier le lien sans proxy ».</p>
 
     <h2>Proxys des établissements et bascule automatique (extension)</h2>
     <p>Les articles s'ouvrent via le proxy de vos établissements. La connexion et la consultation passent alors par leurs services, selon leurs propres règles.</p>

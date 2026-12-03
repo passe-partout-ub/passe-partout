@@ -150,6 +150,23 @@ test('à défaut, Crossref ; « Ce n’est pas ça » passe au candidat suivant'
   assert.match(second.url, /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/\?term=/);
 });
 
+test('NCBI répond « trop de requêtes » (HTTP 429) : une nouvelle tentative', async () => {
+  let ecit = 0;
+  const fetch = fakeFetch([
+    ['ecitmatch.cgi', () => (++ecit === 1 ? { status: 429 } : { text: `J Urol|1994|152|2341|Nelson JB|r0|${NELSON.pmid}\n` })],
+    [`id=${NELSON.pmid}`, summary(NELSON)],
+    ['handles/', (url) => handle(null, `https://exemple.org/${url.split('handles/')[1]}`)],
+  ]);
+  const waits = [];
+  const resolver = createResolver({ fetch, ...quick, sleep: async (ms) => waits.push(ms) });
+  const [item] = analyzeInput(`1. ${NELSON.text}\n2. ${HA.text}`, {}).items;
+  const r = await resolver.resolveItem(item);
+  assert.equal(ecit, 2);
+  assert.ok(waits.includes(1500));
+  assert.equal(r.pmid, NELSON.pmid);
+  assert.equal(r.confidence, 'sûr');
+});
+
 test('« Tout ouvrir » n’ouvre que les références sûres', () => {
   assert.equal(isOpenable({ status: 'ok', confidence: 'sûr' }), true);
   assert.equal(isOpenable({ status: 'ok', confidence: 'à vérifier' }), false);
