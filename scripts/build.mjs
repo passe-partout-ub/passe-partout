@@ -9,7 +9,8 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createZip } from './lib/zip.mjs';
+import { trackingTraces } from './lib/no-tracking.mjs';
+import { createZip, readZip } from './lib/zip.mjs';
 import { createCatalog, establishmentProxy, proxyPermissionOrigins } from '../src/core/index.js';
 import { renderHtml, updateReadme } from './liste-etablissements.mjs';
 
@@ -129,6 +130,12 @@ await replaceTokens(join(extDir, 'popup.html'), { '%VERSION%': version });
 
 const extFiles = await listFiles(extDir);
 const zip = createZip(await Promise.all(extFiles.map(async (f) => ({ name: toPosix(relative(extDir, f)), data: await readFile(f) }))));
+// L'extension ne doit contenir aucune mesure d'audience : on relit le zip et on refuse toute trace de GoatCounter.
+const traces = trackingTraces(readZip(zip));
+if (traces.length) {
+  console.error(`✗ Zip refusé : trace de mesure d'audience dans ${traces.map((t) => `${t.name} (« ${t.match} »)`).join(', ')}.`);
+  process.exit(1);
+}
 const zipPath = join(dist, `passe-partout-${version}.zip`);
 await writeFile(zipPath, zip);
 

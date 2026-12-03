@@ -2,7 +2,7 @@
  * Écriture d'une archive .zip sans dépendance (format standard, compression « deflate »).
  * Les chemins utilisent des « / », comme l'exige le Chrome Web Store.
  */
-import { crc32, deflateRawSync } from 'node:zlib';
+import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
 
 // Date fixe : deux builds identiques donnent un zip identique.
 const DOS_TIME = 0; // 00:00:00
@@ -71,4 +71,29 @@ export function createZip(entries) {
   end.writeUInt16LE(0, 20);
 
   return Buffer.concat([...locals, ...centrals, end]);
+}
+
+/** Lecture d'une archive .zip (celles écrites ci-dessus) : [{ name, data }], données décompressées. */
+export function readZip(buffer) {
+  let end = buffer.length - 22;
+  while (end >= 0 && buffer.readUInt32LE(end) !== 0x06054b50) end -= 1;
+  if (end < 0) throw new Error('Archive zip illisible : fin de répertoire introuvable.');
+  const count = buffer.readUInt16LE(end + 10);
+  let pos = buffer.readUInt32LE(end + 16);
+  const entries = [];
+  for (let i = 0; i < count; i += 1) {
+    if (buffer.readUInt32LE(pos) !== 0x02014b50) throw new Error('Archive zip illisible : répertoire central abîmé.');
+    const method = buffer.readUInt16LE(pos + 10);
+    const size = buffer.readUInt32LE(pos + 20);
+    const nameLength = buffer.readUInt16LE(pos + 28);
+    const extraLength = buffer.readUInt16LE(pos + 30);
+    const commentLength = buffer.readUInt16LE(pos + 32);
+    const localOffset = buffer.readUInt32LE(pos + 42);
+    const name = buffer.subarray(pos + 46, pos + 46 + nameLength).toString('utf8');
+    const start = localOffset + 30 + buffer.readUInt16LE(localOffset + 26) + buffer.readUInt16LE(localOffset + 28);
+    const body = buffer.subarray(start, start + size);
+    entries.push({ name, data: method === 8 ? inflateRawSync(body) : Buffer.from(body) });
+    pos += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
 }

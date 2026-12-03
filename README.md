@@ -277,7 +277,8 @@ node scripts\screenshots.mjs                                    # visuels du Sto
 Mesure d'audience de la version web : code du site GoatCounter dans `src/web/stats.js` (`GOATCOUNTER_CODE` = `passe-partout-ub`, vide = désactivée).
 Si vous le changez, mettez à jour la CSP de `src/web/index.html` (`connect-src`) : un test le vérifie.
 Pour brancher un futur « mode fantôme » : `stats.setGhost(true)` coupe tout appel.
-Elle n'existe pas dans l'extension (un test le vérifie).
+Elle n'existe pas dans l'extension : le build refuse de produire un zip qui contiendrait une trace de GoatCounter, et un test relit le zip.
+Lancez donc le build avant les tests unitaires.
 
 Check-list de tests manuels : [TESTS.md](TESTS.md). Publication sur le Store : [PUBLICATION.md](PUBLICATION.md).
 Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 2026 Alex B.
