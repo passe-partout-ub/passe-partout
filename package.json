@@ -23,6 +23,7 @@
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
     "icons": "node scripts/icons.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "info-pdf": "node scripts/info-pdf.mjs"
   }
 }

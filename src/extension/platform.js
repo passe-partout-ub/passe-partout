@@ -34,6 +34,7 @@ export function createExtensionPlatform() {
     version: chrome.runtime.getManifest().version,
     privacyUrl: PRIVACY_URL,
     helpUrl: PRIVACY_URL.replace('confidentialite.html', 'telephone.html'),
+    infoUrl: PRIVACY_URL.replace('confidentialite.html', 'Passe-Partout-info.pdf'),
     storageNote: 'Vos établissements et réglages sont enregistrés dans Chrome (et suivent votre compte Chrome si la synchronisation est activée) ; l’historique reste sur cet ordinateur.',
     historyBeforeOpen: true, // la popup se ferme dès qu'un onglet s'ouvre au premier plan
     closeAfterOpen: !welcomeMode,

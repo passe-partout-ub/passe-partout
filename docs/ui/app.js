@@ -86,7 +86,10 @@ const TEMPLATE = `
     <img src="icons/logo-64.png" width="28" height="28" alt="">
     <h1>Passe-Partout</h1>
   </div>
-  <button type="button" class="chip" id="primary-chip" hidden></button>
+  <div class="topbar-end">
+    <a id="info-link" class="info-link" title="Comment ça marche, en détail (PDF)" hidden>Info</a>
+    <button type="button" class="chip" id="primary-chip" hidden></button>
+  </div>
 </header>
 
 <section id="panel-choose" aria-labelledby="choose-title" hidden>
@@ -1330,6 +1333,14 @@ function createApp(platform) {
     if (platform.privacyUrl) {
       $('privacy-link').href = platform.privacyUrl;
       $('privacy-link').hidden = false;
+    }
+    if (platform.infoUrl) {
+      // « Comment ça marche, en détail » (PDF, ou page web sur téléphone), dans un nouvel onglet.
+      const info = $('info-link');
+      info.href = platform.infoUrl;
+      info.target = '_blank';
+      info.rel = 'noopener';
+      info.hidden = false;
     }
     bindEvents();
     applySettings();

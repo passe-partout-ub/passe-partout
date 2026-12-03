@@ -1,0 +1,374 @@
+/* Page « Info » de Passe-Partout : complète ui/app.css (variables, thème clair ou sombre). */
+
+body.doc.info {
+  max-width: 780px;
+  line-height: 1.55;
+}
+
+body.doc.info h2 {
+  font-size: 19px;
+  margin-top: 30px;
+  margin-bottom: 8px;
+  color: var(--accent);
+}
+
+body.doc.info h3 {
+  font-size: 15px;
+  margin: 18px 0 6px;
+}
+
+/* En-tête */
+.info-hero {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.info-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  flex: none;
+}
+
+.info-kicker {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+body.doc.info .info-hero h1 {
+  font-size: 26px;
+  margin: 0 0 6px;
+}
+
+.info-lead {
+  margin: 0;
+  font-size: 15.5px;
+  color: var(--muted);
+}
+
+.info-actions {
+  margin: 12px 0 0;
+}
+
+/* Sommaire */
+.info-toc {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.info-toc ol {
+  margin: 0;
+  padding-left: 20px;
+  columns: 2;
+  column-gap: 32px;
+}
+
+.info-toc li {
+  margin: 0;
+  padding: 2px 0;
+  break-inside: avoid;
+}
+
+/* Schéma */
+.info-figure {
+  margin: 16px 0;
+  padding: 14px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.info-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+
+.info-figure figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.d-box { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+.d-accent { fill: var(--accent-soft); stroke: var(--accent); }
+.d-title { fill: var(--fg); font-size: 17px; font-weight: 700; }
+.d-sub { fill: var(--muted); font-size: 13px; }
+.d-arrow { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+.d-back { stroke: var(--ok); }
+.d-head { fill: var(--accent); }
+.d-head-back { fill: var(--ok); }
+.d-label { fill: var(--accent); font-size: 13px; font-weight: 600; }
+.d-label-back { fill: var(--ok); }
+
+/* Adresses */
+.info-url,
+body.doc.info code {
+  font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+  font-size: 13px;
+}
+
+.info-url {
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.info-url b {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+body.doc.info code {
+  padding: 1px 5px;
+  background: var(--surface);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* Étapes */
+.info-steps {
+  list-style: none;
+  counter-reset: etape;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.info-steps li {
+  counter-increment: etape;
+  margin: 0;
+  padding: 12px 14px 12px 52px;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.info-steps li::before {
+  content: counter(etape);
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--accent-fg);
+  background: var(--accent);
+}
+
+body.doc.info .info-steps h3 {
+  margin: 2px 0 4px;
+}
+
+.info-steps p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Tableau d'exemples */
+.info-table-wrap {
+  overflow-x: auto;
+}
+
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.info-table th,
+.info-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.info-table th {
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.info-table code {
+  white-space: nowrap;
+}
+
+.info-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.info-badge {
+  display: inline-block;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: 4px;
+}
+
+/* Fonctions */
+.info-features {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.info-features div {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.info-features dt {
+  font-weight: 700;
+}
+
+.info-features dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Données */
+.info-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 10px 0 12px;
+}
+
+.info-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+body.doc.info .info-card h3 {
+  margin: 0 0 4px;
+}
+
+.info-card p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* Encadré */
+.info-callout {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.info-callout p {
+  margin: 0;
+}
+
+/* FAQ */
+.info-faq dt {
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.info-faq dd {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+/* Petits écrans */
+@media (max-width: 600px) {
+  body.doc.info code { white-space: normal; overflow-wrap: anywhere; }
+  .info-toc ol { columns: 1; }
+  .info-steps,
+  .info-grid2 { grid-template-columns: 1fr; }
+  .info-features div { grid-template-columns: 1fr; gap: 2px; }
+  .info-hero { flex-direction: column; }
+}
+
+/* Impression et PDF : A4, thème clair */
+@media print {
+  /* Pied de page du PDF (numéros de page) : boîtes de marge, gérées par Chrome depuis la version 131. */
+  @page {
+    size: A4;
+    margin: 16mm 15mm 18mm;
+
+    @bottom-left {
+      content: "Passe-Partout · Comment ça marche";
+      font: 7.5pt system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #5b6471;
+    }
+
+    @bottom-right {
+      content: "page " counter(page) " / " counter(pages);
+      font: 7.5pt system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #5b6471;
+    }
+  }
+
+  :root {
+    --bg: #ffffff; --fg: #1b1f24; --muted: #4f5866; --border: #d5dae1; --surface: #f3f5f8;
+    --accent: #1d4e89; --accent-fg: #ffffff; --accent-soft: #e3ecf8;
+    --ok: #1b7340; --warn-fg: #634400; --warn-bg: #fff5da; --warn-border: #ecd08a;
+  }
+
+  html, body { background: #fff; }
+
+  body.doc.info {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    font-size: 10.5pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print { display: none; }
+
+  a { color: var(--accent); text-decoration: none; }
+
+  body.doc.info h2 { break-after: avoid; }
+  body.doc.info h3 { break-after: avoid; }
+
+  .info-figure,
+  .info-steps li,
+  .info-table tr,
+  .info-grid2,
+  .info-callout,
+  .info-features div,
+  .info-faq dd { break-inside: avoid; }
+
+  .info-keep { break-inside: avoid; }
+}

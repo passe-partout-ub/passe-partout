@@ -124,6 +124,8 @@ export function createWebPlatform({ stats = null } = {}) {
     },
     version: document.querySelector('meta[name="version"]')?.content ?? '',
     privacyUrl: 'confidentialite.html',
+    /** Lien « Info » : le PDF « Comment ça marche, en détail » ; sur téléphone, la même chose en page web. */
+    infoUrl: window.matchMedia('(pointer: coarse)').matches ? 'info.html' : 'Passe-Partout-info.pdf',
     storageNote: available
       ? 'Votre établissement, vos réglages et votre historique sont enregistrés dans ce navigateur, sur cet ordinateur uniquement.'
       : 'Ce navigateur n’enregistre rien : utilisez le lien prêt à l’emploi ci-dessus.',

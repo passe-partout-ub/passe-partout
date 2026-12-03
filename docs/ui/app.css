@@ -152,6 +152,27 @@ a {
   border-radius: 4px;
 }
 
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info-link {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 1px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.info-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .proxy-picker select {
   max-width: 220px;
 }
@@ -1141,6 +1162,15 @@ body.popup.welcome .picker-list {
 
   body.web button.icon {
     min-width: 44px;
+  }
+
+  body.web .info-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    padding: 0 14px;
   }
 
   body.web button.linklike,

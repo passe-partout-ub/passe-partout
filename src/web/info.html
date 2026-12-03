@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>Passe-Partout : comment ça marche</title>
+    <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+    <link rel="stylesheet" href="ui/app.css">
+    <link rel="stylesheet" href="info.css">
+  </head>
+  <body class="doc info">
+
+    <header class="info-hero">
+      <img class="info-logo" src="icons/icon-192.png" alt="" width="64" height="64">
+      <div>
+        <p class="info-kicker">Passe-Partout · version %VERSION%</p>
+        <h1>Comment ça marche, en détail</h1>
+        <p class="info-lead">Passe-Partout ouvre vos articles scientifiques via le proxy documentaire de votre établissement.
+          Cette page explique ce qu'il fait, étape par étape, ce qu'il ne fait pas, et ce que deviennent vos données.</p>
+      </div>
+    </header>
+
+    <p class="info-actions no-print"><a href="./">← Retour à Passe-Partout</a> · <a href="Passe-Partout-info.pdf" download>Télécharger cette page en PDF</a></p>
+
+    <nav class="info-toc" aria-label="Sommaire">
+      <ol>
+        <li><a href="#probleme">Le problème</a></li>
+        <li><a href="#proxy">Le proxy documentaire</a></li>
+        <li><a href="#etapes">Ce que fait Passe-Partout</a></li>
+        <li><a href="#etablissement">Votre établissement</a></li>
+        <li><a href="#fonctions">Les autres fonctions</a></li>
+        <li><a href="#donnees">Vos données</a></li>
+        <li><a href="#limites">Limites et bon usage</a></li>
+        <li><a href="#faq">Questions fréquentes</a></li>
+      </ol>
+    </nav>
+
+    <section id="probleme">
+      <h2>1. Le problème</h2>
+      <p>Les universités paient des abonnements aux revues scientifiques. Sur le campus, l'éditeur reconnaît le réseau de l'établissement
+        et ouvre le texte intégral. Hors du campus, chez vous, en stage ou à l'étranger, il ne vous reconnaît plus : il vous propose d'acheter l'article.</p>
+      <p>Pour y accéder quand même, il faut passer par le <strong>proxy documentaire</strong> de votre établissement. D'habitude, cela
+        veut dire retrouver l'article dans le catalogue de la bibliothèque. Passe-Partout fait ce détour à votre place, en un clic.</p>
+    </section>
+
+    <section id="proxy">
+      <h2>2. Le proxy documentaire</h2>
+      <p>Un proxy documentaire est un service de votre établissement, le plus souvent EZproxy, parfois OpenAthens. Vous vous y connectez avec vos
+        identifiants universitaires ; il interroge ensuite l'éditeur au nom de l'établissement, qui reconnaît l'abonnement.</p>
+
+      <figure class="info-figure">
+        <svg viewBox="0 0 720 250" role="img" aria-labelledby="schema-proxy-titre">
+          <title id="schema-proxy-titre">Vous passez par le proxy de votre fac, qui interroge l'éditeur au nom de l'établissement et vous renvoie le texte intégral.</title>
+          <defs>
+            <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path class="d-head" d="M0 0 L10 5 L0 10 z"/>
+            </marker>
+            <marker id="fleche-retour" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path class="d-head d-head-back" d="M0 0 L10 5 L0 10 z"/>
+            </marker>
+          </defs>
+          <rect class="d-box" x="8" y="70" width="190" height="104" rx="14"/>
+          <text class="d-title" x="103" y="112" text-anchor="middle">Vous</text>
+          <text class="d-sub" x="103" y="134" text-anchor="middle">votre navigateur,</text>
+          <text class="d-sub" x="103" y="152" text-anchor="middle">n'importe où</text>
+
+          <rect class="d-box d-accent" x="265" y="70" width="190" height="104" rx="14"/>
+          <text class="d-title" x="360" y="102" text-anchor="middle">Proxy de votre fac</text>
+          <text class="d-sub" x="360" y="126" text-anchor="middle">EZproxy ou OpenAthens</text>
+          <text class="d-sub" x="360" y="146" text-anchor="middle">vous vous connectez avec</text>
+          <text class="d-sub" x="360" y="162" text-anchor="middle">vos identifiants</text>
+
+          <rect class="d-box" x="522" y="70" width="190" height="104" rx="14"/>
+          <text class="d-title" x="617" y="112" text-anchor="middle">Éditeur</text>
+          <text class="d-sub" x="617" y="134" text-anchor="middle">reconnaît l'abonnement</text>
+          <text class="d-sub" x="617" y="152" text-anchor="middle">de l'établissement</text>
+
+          <path class="d-arrow" d="M200 96 H262" marker-end="url(#fleche)"/>
+          <path class="d-arrow" d="M457 96 H519" marker-end="url(#fleche)"/>
+          <path class="d-arrow d-back" d="M519 150 H457" marker-end="url(#fleche-retour)"/>
+          <path class="d-arrow d-back" d="M262 150 H200" marker-end="url(#fleche-retour)"/>
+
+          <text class="d-label" x="231" y="40" text-anchor="middle">1. lien</text>
+          <text class="d-label" x="231" y="56" text-anchor="middle">proxifié</text>
+          <text class="d-label" x="488" y="40" text-anchor="middle">2. demande au nom</text>
+          <text class="d-label" x="488" y="56" text-anchor="middle">de la fac</text>
+          <text class="d-label d-label-back" x="488" y="204" text-anchor="middle">3. article</text>
+          <text class="d-label d-label-back" x="231" y="204" text-anchor="middle">4. texte intégral</text>
+        </svg>
+        <figcaption>Passe-Partout s'occupe de l'étape 1 : il fabrique le lien qui passe par le proxy de votre établissement.</figcaption>
+      </figure>
+
+      <div class="info-keep">
+        <p>Concrètement, il suffit d'écrire l'adresse du proxy devant celle de l'article. Par exemple, à l'université de Bordeaux :</p>
+        <p class="info-url"><b>https://docelec.u-bordeaux.fr/login?url=</b><wbr>https://www.sciencedirect.com/science/article/pii/…</p>
+      </div>
+      <p>Une fois connecté, le proxy réécrit les adresses des pages qu'il vous transmet, par exemple
+        <code>www-sciencedirect-com.docelec.u-bordeaux.fr</code>. C'est le signe que vous lisez l'article via votre établissement.</p>
+    </section>
+
+    <section id="etapes">
+      <h2>3. Ce que fait Passe-Partout, étape par étape</h2>
+      <ol class="info-steps">
+        <li>
+          <h3>Reconnaître</h3>
+          <p>Dans ce que vous collez, il repère les liens d'éditeurs, les DOI, les PMID, les liens PubMed, Google et Google Scholar, même
+            mélangés dans une liste de références. Il retire les paramètres de suivi (utm, fbclid…) et repère les liens déjà proxifiés.</p>
+        </li>
+        <li>
+          <h3>Résoudre</h3>
+          <p>Pour un PMID, il cherche le DOI dans PubMed, ou à défaut le lien de l'éditeur. Pour un DOI, il demande à doi.org l'adresse
+            de l'article chez l'éditeur, avec Crossref en secours. Il récupère au passage le titre, quand il est disponible.</p>
+        </li>
+        <li>
+          <h3>Ajouter le proxy</h3>
+          <p>Il place devant l'adresse de l'article le modèle de lien de votre établissement, choisi une fois pour toutes. Les sites en
+            accès libre (PubMed Central, Europe PMC, arXiv, bioRxiv, medRxiv) s'ouvrent sans proxy.</p>
+        </li>
+        <li>
+          <h3>Ouvrir</h3>
+          <p>Il ouvre l'article dans un nouvel onglet. La première fois, vous vous connectez sur la page de votre établissement, puis le
+            texte intégral s'affiche.</p>
+        </li>
+      </ol>
+
+      <h3>Exemples</h3>
+      <div class="info-table-wrap">
+        <table class="info-table">
+          <thead>
+            <tr><th>Vous collez</th><th>Passe-Partout</th><th>Ce qui s'ouvre</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Un lien d'éditeur<br><code>sciencedirect.com/…</code></td><td>Ajoute le proxy devant</td><td>La page de l'article, via le proxy</td></tr>
+            <tr><td>Un DOI<br><code>10.1111/bju.16637</code></td><td>Demande à doi.org l'adresse de l'article</td><td>La page de l'article, via le proxy</td></tr>
+            <tr><td>Un PMID ou un lien PubMed<br><code>PMID 39725555</code></td><td>Retrouve le DOI dans PubMed, puis procède comme pour un DOI</td><td>La page de l'article, via le proxy</td></tr>
+            <tr><td>Un lien Google ou Google Scholar</td><td>Extrait la vraie adresse de l'article</td><td>La page de l'article, via le proxy</td></tr>
+            <tr><td>Un lien PubMed Central, arXiv, bioRxiv…</td><td>Reconnaît un site en accès libre</td><td>L'article tel quel, sans proxy</td></tr>
+            <tr><td>Un lien déjà proxifié</td><td>Le reconnaît : jamais de double proxy</td><td>Le lien tel quel</td></tr>
+            <tr><td>Une liste de références</td><td>Reconnaît chaque élément</td><td>La liste, avec « Ouvrir » sur chaque ligne, et « Tout ouvrir » sur ordinateur</td></tr>
+            <tr><td>Une référence sans DOI<br><code>Nelson JB… J Urol. 1994;152(6 Pt 2):2341-3.</code></td><td>La cherche dans PubMed, puis dans Crossref, et vérifie l'année, les pages, le volume, l'auteur et la revue</td><td>L'article, via le proxy, avec un niveau de confiance (sûr, à vérifier, introuvable)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="info-note">Ces exemples sont réels, et le DOI et le PMID désignent le même article : vous pouvez les essayer.</p>
+    </section>
+
+    <section id="etablissement">
+      <h2>4. Votre établissement</h2>
+      <ul>
+        <li><strong>Plus de 110 établissements</strong> sont préréglés : des universités, dont 35 avec une faculté de médecine, des écoles,
+          des organismes de recherche, dont les portails BibCnrs du CNRS, et des bibliothèques. Voir la <a href="etablissements.html">liste complète</a>.</li>
+        <li>La liste vient de deux listes publiques, Ophirofox et EZProxy DB, vérifiées et complétées à la main. Un script teste chaque
+          adresse ; un badge <span class="info-badge">à vérifier</span> signale celles qui ne sont pas encore confirmées.</li>
+        <li>Le choix est <strong>enregistré une fois pour toutes</strong> et se change dans les Réglages. Un lien prêt à l'emploi, terminé par
+          <code>?etab=</code> et l'identifiant de l'établissement, règle la version web d'avance : pratique sur les ordinateurs partagés qui
+          effacent tout à la fermeture de session, ou pour partager l'outil.</li>
+        <li>Votre établissement manque ? Ajoutez son proxy à la main dans les Réglages (proxy personnalisé), et proposez-le pour la liste sur GitHub.</li>
+      </ul>
+
+      <h3>Plusieurs établissements</h3>
+      <p>Si vous avez accès à plusieurs établissements, par exemple votre université et le CNRS, rangez-les par ordre de priorité :
+        les articles s'ouvrent d'abord avec le premier.</p>
+      <ul>
+        <li><strong>Bascule automatique (extension)</strong> : quand le proxy affiche sa page « site non autorisé », la ressource n'est pas
+          couverte par cet établissement, et l'extension rouvre l'article avec le suivant. Chrome vous demande d'abord l'autorisation de lire
+          les pages d'erreur des proxys de vos établissements. La bascule ne fonctionne ni avec OpenAthens, ni avec un proxy personnalisé.</li>
+        <li>Quand c'est l'éditeur qui bloque, parce que l'établissement n'est pas abonné à cette revue, Passe-Partout ne peut pas le
+          deviner : le menu <strong>« Avec… »</strong> rouvre l'article avec un autre établissement, en un clic.</li>
+        <li>Chaque établissement demande sa propre connexion, une première fois par session. La ligne « Se connecter » ouvre la page de
+          connexion de chacun, pour vous identifier d'avance.</li>
+      </ul>
+    </section>
+
+    <section id="fonctions">
+      <h2>5. Les autres fonctions</h2>
+      <dl class="info-features">
+        <div><dt>Clic droit (extension)</dt><dd>Ouvrir via Passe-Partout un lien, la page en cours ou un texte sélectionné (DOI, PMID, liste) ;
+          rouvrir avec un autre établissement ; copier un lien sans le proxy.</dd></div>
+        <div><dt>Références sans DOI</dt><dd>Une bibliographie copiée d'un article ou d'un PDF, même sans DOI : chaque référence est
+          cherchée dans PubMed, puis dans Crossref, et affichée avec un niveau de confiance (sûr, à vérifier, introuvable).
+          « Tout ouvrir » n'ouvre que les références sûres.</dd></div>
+        <div><dt>Historique</dt><dd>Les 100 derniers articles ouverts, conservés uniquement sur cet ordinateur, à rouvrir ou à effacer.</dd></div>
+        <div><dt>Export vers Zotero</dt><dd>Dans l'historique, cochez des articles : copiez leurs identifiants pour la baguette magique de
+          Zotero, ou exportez-les dans un fichier RIS (Zotero, EndNote, Mendeley), avec le lien sans proxy.</dd></div>
+        <div><dt>Lien propre</dt><dd>Le lien d'origine, sans le proxy, et le lien doi.org, à envoyer à un collègue d'un autre établissement.</dd></div>
+        <div><dt>Sans proxy</dt><dd>Pour un article en accès libre, l'ouvrir directement chez l'éditeur.</dd></div>
+        <div><dt>Téléphone</dt><dd>La version web s'installe sur l'écran d'accueil. Sur Android, on partage un lien vers Passe-Partout ;
+          sur iPhone, on passe par un raccourci. Voir la page <a href="telephone.html">Téléphone</a>.</dd></div>
+      </dl>
+
+      <h3>Bientôt</h3>
+      <ul>
+        <li><strong>Mode fantôme</strong> : rien n'est enregistré, pas même l'historique, et l'extension ouvre les articles en navigation privée.</li>
+      </ul>
+    </section>
+
+    <section id="donnees">
+      <h2>6. Vos données</h2>
+      <div class="info-grid2">
+        <div class="info-card">
+          <h3>Restent sur votre ordinateur</h3>
+          <p>L'établissement choisi, les réglages et l'historique. Pas de compte, pas de publicité : ni vos articles ni vos réglages
+            ne sont envoyés à l'auteur de l'outil.</p>
+        </div>
+        <div class="info-card">
+          <h3>Quittent votre ordinateur</h3>
+          <p>Les identifiants d'articles (DOI, PMID), envoyés à des services publics, PubMed (NCBI), doi.org et Crossref,
+            pour retrouver l'adresse et le titre de l'article. Pour une référence sans DOI que vous collez, son texte est envoyé
+            à PubMed et à Crossref pour retrouver l'article.</p>
+        </div>
+      </div>
+      <h3>Mesure d'audience (version web seulement)</h3>
+      <p>La version web compte ses visites de façon anonyme, sans cookie ni identifiant, avec GoatCounter : une visite, l'établissement
+        principal (par exemple « u-bordeaux ») et le nombre d'articles ouverts. Jamais l'adresse d'un article, un DOI, un PMID ni ce que
+        vous collez. Pour vous y opposer : <strong>Réglages → Mesure d'audience</strong>, décochez « Compter mes visites ». Rien n'est
+        compté non plus si votre navigateur demande de ne pas être suivi. L'extension ne contient aucune mesure d'audience.</p>
+      <p><strong>Vos identifiants ne passent jamais par Passe-Partout</strong> : vous les saisissez sur la page de votre établissement.
+        Le presse-papiers est lu sur votre ordinateur, seulement pour pré-remplir la saisie. Le code est public sur GitHub, sous licence
+        libre (MIT) : chacun peut vérifier ce qu'il fait. Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</p>
+    </section>
+
+    <section id="limites">
+      <h2>7. Limites et bon usage</h2>
+      <ul>
+        <li>Passe-Partout ouvre ce que votre établissement paie, ni plus ni moins. Si la revue n'est pas dans ses abonnements, l'éditeur vous
+          proposera d'acheter l'article.</li>
+        <li>La connexion au proxy expire au bout d'un moment : il faut alors se reconnecter. C'est l'établissement qui en fixe la durée.</li>
+        <li>L'adresse d'un proxy peut changer, après une fusion ou un renommage. Si un lien ne marche plus, signalez-le.</li>
+        <li>L'extension est faite pour Chrome. Sur Firefox et Safari, utilisez la version web.</li>
+      </ul>
+      <aside class="info-callout">
+        <p><strong>Usage raisonnable.</strong> Les licences des éditeurs interdisent le téléchargement massif ou automatisé. Ouvrir des dizaines
+          d'articles d'un coup peut faire bloquer temporairement votre accès par l'établissement ou l'éditeur : c'est pourquoi « Tout ouvrir »
+          demande confirmation au-delà de dix articles.</p>
+      </aside>
+    </section>
+
+    <section id="faq">
+      <h2>8. Questions fréquentes</h2>
+      <dl class="info-faq">
+        <dt>Est-ce légal ?</dt>
+        <dd>Passe-Partout ne contourne aucune protection : il fabrique le lien que votre bibliothèque vous ferait suivre, et c'est vous qui vous
+          connectez, avec vos propres identifiants. Les conditions d'utilisation de votre établissement s'appliquent normalement.</dd>
+        <dt>Est-ce un outil officiel de mon université ?</dt>
+        <dd>Non. C'est un outil indépendant, sans lien avec les établissements cités. Pour une question sur vos accès, adressez-vous à votre bibliothèque.</dd>
+        <dt>Une page « site non autorisé » s'affiche. Que faire ?</dt>
+        <dd>La ressource n'est pas couverte par cet établissement. Essayez « Avec… » un autre établissement, ou passez par le catalogue de votre bibliothèque.</dd>
+        <dt>Pourquoi dois-je me reconnecter ?</dt>
+        <dd>La session du proxy expire au bout d'un moment, et chaque établissement a sa propre connexion.</dd>
+        <dt>Est-ce que ça marche à l'étranger ?</dt>
+        <dd>Oui : le proxy fonctionne de partout, sauf restriction de votre établissement.</dd>
+        <dt>Qui a développé Passe-Partout ?</dt>
+        <dd>Alex B. Pour signaler un problème ou proposer une amélioration, ouvrez une demande sur
+          <a href="https://github.com/passe-partout-ub/passe-partout/issues">GitHub</a>.</dd>
+      </dl>
+    </section>
+
+    <p class="no-print"><a href="./">← Retour à Passe-Partout</a></p>
+    <footer class="doc-footer muted small">Outil non officiel, sans lien avec les établissements cités. Dev by Alex B · <a href="https://github.com/passe-partout-ub/passe-partout">GitHub</a></footer>
+  </body>
+</html>

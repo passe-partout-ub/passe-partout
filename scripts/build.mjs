@@ -86,7 +86,7 @@ await writeFile(join(docs, 'etablissements.html'), renderHtml(establishmentsData
 if (await updateReadme(establishmentsData)) console.log('✓ README : liste des établissements mise à jour');
 
 if (!repoUrl) console.warn('⚠ package.json n’a pas de champ « repository » : le lien de contact de la page de confidentialité sera incomplet.');
-for (const page of ['index.html', 'confidentialite.html', 'telephone.html']) {
+for (const page of ['index.html', 'confidentialite.html', 'telephone.html', 'info.html']) {
   await replaceTokens(join(docs, page), { '%VERSION%': version, '%REPO_URL%': repoUrl || 'https://github.com' });
 }
 

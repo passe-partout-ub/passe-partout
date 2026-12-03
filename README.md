@@ -12,6 +12,9 @@ pour accéder au texte intégral auquel il est abonné, même hors du campus. Pl
 Collez un lien, un DOI, un PMID ou toute une liste de références, puis appuyez sur Entrée : l'article s'ouvre,
 et vous vous connectez avec vos identifiants si nécessaire.
 
+Comment ça marche, en détail : [page Info](https://passe-partout-ub.github.io/passe-partout/info.html),
+aussi [en PDF](https://passe-partout-ub.github.io/passe-partout/Passe-Partout-info.pdf).
+
 > **Outil non officiel, sans lien avec les établissements cités.** Les pastilles de couleur ne sont pas des logos.
 
 Il existe en deux versions, avec la même petite fenêtre :
