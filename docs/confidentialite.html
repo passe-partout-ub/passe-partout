@@ -17,7 +17,8 @@
 
     <h2>En résumé</h2>
     <ul>
-      <li>Passe-Partout ne collecte <strong>aucune</strong> donnée : pas de compte, pas de statistiques d'usage, pas de publicité, pas de serveur Passe-Partout.</li>
+      <li>Passe-Partout ne collecte <strong>aucune donnée personnelle</strong> : pas de compte, pas de publicité, pas de serveur Passe-Partout.</li>
+      <li>L'<strong>extension Chrome</strong> n'a <strong>aucune mesure d'audience</strong>. La <strong>version web</strong> compte ses visites de façon anonyme et sans cookie, avec GoatCounter (voir plus bas).</li>
       <li>L'<strong>établissement choisi</strong>, vos réglages et votre historique restent <strong>sur votre ordinateur</strong>.</li>
       <li>Seuls des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref, pour trouver l'adresse du texte intégral.</li>
       <li>Passe-Partout ne voit, ne stocke ni ne transmet <strong>jamais vos identifiants</strong> : vous vous connectez sur la page de votre établissement.</li>
@@ -48,6 +49,21 @@
       Si le presse-papiers contient un lien, un DOI ou un PMID à l'ouverture de la fenêtre, la recherche peut commencer avant que vous n'appuyiez
       sur Entrée : seuls ces identifiants sont alors envoyés.</p>
     <p>La liste des établissements est intégrée à l'outil : rien n'est téléchargé pour la consulter.</p>
+
+    <h2>Mesure d'audience (version web uniquement)</h2>
+    <p>La version web compte ses visites de façon <strong>anonyme et sans cookie</strong> avec <a href="https://www.goatcounter.com">GoatCounter</a>,
+      un service de statistiques respectueux de la vie privée. Seuls trois éléments sont transmis, toujours sous une forme fixe :</p>
+    <ul>
+      <li>une visite de la page, toujours sous le même chemin « / » ;</li>
+      <li>l'événement « article-ouvert », à chaque ouverture d'un article ;</li>
+      <li>l'événement « etab/&lt;identifiant&gt; » quand vous choisissez un établissement de la liste (par exemple « etab/u-bordeaux »).</li>
+    </ul>
+    <p>Ne sont <strong>jamais</strong> transmis : l'adresse de la page avec ses paramètres (<code>?url=</code>, <code>?etab=</code>…), le lien d'un article,
+      un DOI, un PMID, ni le texte que vous collez. Aucun cookie ni identifiant n'est déposé ; comme pour toute connexion à Internet,
+      GoatCounter voit l'adresse IP et le type de navigateur, qu'il utilise pour compter les visites (voir sa politique de confidentialité sur son site).
+      Rien n'est compté si votre navigateur demande de ne pas être suivi (<em>Do Not Track</em> ou <em>Global Privacy Control</em>).
+      Si un bloqueur de publicité empêche ce comptage, Passe-Partout fonctionne exactement pareil.</p>
+    <p>L'<strong>extension Chrome</strong> ne contient aucune mesure d'audience.</p>
 
     <h2>Liens partagés et liens directs (téléphone)</h2>
     <p>Quand vous partagez un lien vers Passe-Partout (menu Partager d'Android, raccourci iPhone) ou ouvrez une adresse

@@ -3,7 +3,7 @@
  * de la rouvrir hors connexion. Le réseau est toujours prioritaire (pas de version périmée).
  * Les appels aux API (NCBI, doi.org, Crossref) ne passent pas par ici.
  */
-const VERSION = '1.3.0-6c63c05f80';
+const VERSION = '1.3.0-527d6dc252';
 const ASSETS = [
   "./",
   "./confidentialite.html",
@@ -34,6 +34,7 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./pastilles.js",
   "./platform.js",
+  "./stats.js",
   "./telephone.html",
   "./ui/app.css",
   "./ui/app.js",

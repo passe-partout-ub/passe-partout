@@ -1,7 +1,11 @@
 import { start } from './ui/app.js';
 import { createWebPlatform } from './platform.js';
+import { createStats } from './stats.js';
 
-start(createWebPlatform());
+// Mesure d'audience anonyme (version web uniquement) : voir stats.js. Jamais attendue, jamais bloquante.
+const stats = createStats();
+start(createWebPlatform({ track: stats.event }));
+stats.page();
 
 // Service worker minimal : rend la page installable comme application (PWA).
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

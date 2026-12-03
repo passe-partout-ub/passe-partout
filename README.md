@@ -193,6 +193,12 @@ Non. Vous vous connectez sur la page de votre établissement. Votre établisseme
 seuls les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref. Détails :
 [politique de confidentialité](https://passe-partout-ub.github.io/passe-partout/confidentialite.html).
 
+**Y a-t-il des statistiques ?**
+- L'**extension** n'en a aucune.
+- La **version web** compte ses visites de façon anonyme et sans cookie, avec GoatCounter. Elle envoie trois choses : une visite (toujours le même chemin « / »), « article-ouvert » à chaque ouverture, et « etab/<identifiant> » au choix d'un établissement.
+- Elle n'envoie jamais d'adresse d'article, de DOI, de PMID, de paramètre d'URL ni de texte collé.
+- Rien n'est compté si votre navigateur demande de ne pas être suivi, et un bloqueur de publicité ne gêne en rien l'outil.
+
 **Ça marche avec Edge, Firefox ou Safari ?**
 - **Edge** : la version web fonctionne, et Edge peut installer l'extension depuis le Chrome Web Store (« autoriser les extensions provenant d'autres stores »).
 - **Firefox** : la version web fonctionne, mais sans remplir la zone toute seule (collez avec Ctrl+V).
@@ -222,6 +228,9 @@ node scripts\serve.mjs                      # version web sur http://localhost:8
 node scripts\verifier-proxys.mjs            # les proxys répondent-ils ? (rapport docs/etat-des-proxys.md)
 node scripts\screenshots.mjs                # visuels du Store (après un build)
 ```
+
+Mesure d'audience de la version web : code du site GoatCounter dans `src/web/stats.js` (`GOATCOUNTER_CODE`, vide = désactivée).
+Elle n'existe pas dans l'extension (un test le vérifie).
 
 Check-list de tests manuels : [TESTS.md](TESTS.md). Publication sur le Store : [PUBLICATION.md](PUBLICATION.md).
 Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 2026 Alex B.

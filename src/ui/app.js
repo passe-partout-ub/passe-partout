@@ -517,6 +517,7 @@ function createApp(platform) {
   }
 
   function afterManualOpen(job) {
+    platform.track?.('article-ouvert');
     if (job.item) opened.add(job.item.key);
     const entry = job.entry ?? (job.item ? makeEntry(job.item, job.res) : null);
     if (entry) saveHistory(addToHistory(history, [entry]));
@@ -558,6 +559,7 @@ function createApp(platform) {
     }
     if (!platform.historyBeforeOpen && done.length) await saveHistory(addToHistory(history, done.map((j) => makeEntry(j.item, j.res))));
     done.forEach((job) => opened.add(job.item.key));
+    done.forEach(() => platform.track?.('article-ouvert'));
     if (done.length) dirty = false;
     render();
     if (blocked.length) showBlocked(blocked);
@@ -633,6 +635,7 @@ function createApp(platform) {
     await saveHistory(addToHistory(history, [makeEntry(item, res)]));
     opened.add(item.key);
     render();
+    platform.track?.('article-ouvert');
     platform.navigate(urlFor(item, res));
   }
 
@@ -741,6 +744,7 @@ function createApp(platform) {
       showBlocked([{ url, title: entryTitle(entry), entry: updated }]);
       return;
     }
+    platform.track?.('article-ouvert');
     if (!platform.historyBeforeOpen) await saveHistory(addToHistory(history, [updated]));
     if (firstUses.length) {
       selectTab('open');
@@ -868,6 +872,7 @@ function createApp(platform) {
 
   function chooseEstablishment(e) {
     if (!e) return;
+    platform.track?.(`etab/${e.id}`);
     const custom = settings.chosen ? settings.proxies.filter((p) => p.kind === 'custom') : [];
     finishChoice(withProxies(settings, [{ kind: 'establishment', id: e.id }, ...custom]));
   }
@@ -990,6 +995,7 @@ function createApp(platform) {
 
   async function addChosen(e) {
     if (!e) return;
+    platform.track?.(`etab/${e.id}`);
     await saveSettings(addEstablishment(settings, e.id), `${e.shortName || e.name} ajouté ✓ — il demandera sa propre connexion la première fois.`);
     await platform.afterChoose?.(chain, settings);
   }

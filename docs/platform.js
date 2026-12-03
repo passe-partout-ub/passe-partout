@@ -66,10 +66,18 @@ function storageWorks() {
   }
 }
 
-export function createWebPlatform() {
+export function createWebPlatform({ track = null } = {}) {
   const available = storageWorks();
   return {
     kind: 'web',
+    /** Mesure d'audience anonyme (« article-ouvert », « etab/<id> ») ; absente de l'extension. */
+    track(name) {
+      try {
+        track?.(name);
+      } catch {
+        // Jamais bloquant.
+      }
+    },
     version: document.querySelector('meta[name="version"]')?.content ?? '',
     privacyUrl: 'confidentialite.html',
     storageNote: available
