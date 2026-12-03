@@ -17,4 +17,5 @@ export * from './bibliography.js';
 export * from './parse.js';
 export * from './resolve.js';
 export * from './history.js';
+export * from './storage.js';
 export * from './ris.js';

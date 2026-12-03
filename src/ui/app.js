@@ -57,6 +57,8 @@ import { h } from './dom.js';
 import { createPicker } from './picker.js';
 
 const CONFIRM_ABOVE = 10;
+// Mode fantôme de l'extension : la navigation privée est interdite sur l'ordinateur.
+const PRIVATE_BLOCKED = 'private-blocked';
 const TABS = ['open', 'history', 'settings'];
 
 const KIND_LABELS = { doi: 'DOI', pmid: 'PMID', url: 'Lien', proxied: 'Proxifié', free: 'Gratuit', ref: 'Réf.' };
@@ -87,6 +89,7 @@ const TEMPLATE = `
     <h1>Passe-Partout</h1>
   </div>
   <div class="topbar-end">
+    <button type="button" class="ghost-badge" id="ghost-badge" title="Mode fantôme : rien n’est enregistré. Cliquez pour le régler." hidden>Mode fantôme</button>
     <a id="info-link" class="info-link" title="Comment ça marche, en détail (PDF)" hidden>Info</a>
     <button type="button" class="chip" id="primary-chip" hidden></button>
   </div>
@@ -156,6 +159,8 @@ const TEMPLATE = `
       <summary>Mon établissement n'est pas dans la liste</summary>
       <div id="custom-body"></div>
     </details>
+    <h2 class="about-title">Mode fantôme</h2>
+    <div id="ghost-settings"></div>
     <div id="settings-extra"></div>
     <h2 class="about-title">À propos</h2>
     <div id="about" class="small"></div>
@@ -211,6 +216,8 @@ function createApp(platform) {
   let known = []; // tous les proxys connus : pour reconnaître et nettoyer les liens
   let history = [];
   const selected = new Set(); // historique : clés des articles cochés (export Zotero)
+  let ghost = false; // mode fantôme : rien n'est enregistré (voir core/storage.js)
+  let ghostConfirm = false;
   let items = [];
   let dirty = false; // vrai si l'utilisateur a modifié la zone de saisie
   let lastText = null;
@@ -387,7 +394,8 @@ function createApp(platform) {
   async function searchPubmed(item) {
     const url = pubmedSearchUrl(item.citation);
     const ok = await platform.open(url, { active: true });
-    if (!ok) showBlocked([{ url, title: 'Recherche PubMed' }]);
+    if (ok === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: 'Recherche PubMed' }]);
+    else if (!ok) showBlocked([{ url, title: 'Recherche PubMed' }]);
   }
 
   /** « Ce n'est pas ça » : on passe au candidat suivant. */
@@ -630,6 +638,38 @@ function createApp(platform) {
     showNotice(box, 'warn');
   }
 
+  /** Mode fantôme (extension) : la navigation privée est interdite sur cet ordinateur. On propose d'ouvrir normalement. */
+  function showPrivateBlocked(jobs) {
+    const many = jobs.length > 1;
+    const button = h(
+      'button',
+      {
+        type: 'button',
+        class: 'primary',
+        'data-focus-id': 'open-normally',
+        onclick: async () => {
+          for (const job of jobs) await platform.open(job.url, { active: !many, normal: true });
+          jobs.forEach((job) => job.item && opened.add(job.item.key));
+          clearNotice();
+          render();
+          if (platform.closeAfterOpen) platform.close();
+        },
+      },
+      many ? `Ouvrir les ${jobs.length} articles normalement` : 'Ouvrir normalement',
+    );
+    showNotice(
+      h(
+        'div',
+        {},
+        h('p', {}, h('strong', {}, 'La navigation privée est bloquée sur cet ordinateur.')),
+        h('p', {}, 'Le mode fantôme ne peut pas ouvrir de fenêtre privée (règle fixée par l’administrateur de l’ordinateur). Ouvert normalement, l’article apparaîtra dans l’historique de Chrome ; Passe-Partout, lui, n’enregistre toujours rien.'),
+        h('p', {}, button),
+      ),
+      'warn',
+    );
+    refocus('open-normally');
+  }
+
   function afterManualOpen(job) {
     platform.track?.('article-ouvert');
     if (job.item) opened.add(job.item.key);
@@ -671,16 +711,22 @@ function createApp(platform) {
     if (platform.historyBeforeOpen) await saveHistory(addToHistory(history, jobs.map((j) => makeEntry(j.item, j.res))));
     const done = [];
     const blocked = [];
-    for (const job of jobs) {
-      const ok = await platform.open(job.url, { active: single });
-      (ok ? done : blocked).push(job);
-    }
+    const privateBlocked = [];
+    // Plusieurs articles : la plateforme peut les ouvrir d'un coup (une seule fenêtre privée en mode fantôme).
+    const results = [];
+    if (platform.openMany && jobs.length > 1) results.push(...(await platform.openMany(jobs.map((j) => j.url), { active: single })));
+    else for (const job of jobs) results.push(await platform.open(job.url, { active: single }));
+    jobs.forEach((job, i) => {
+      if (results[i] === PRIVATE_BLOCKED) privateBlocked.push(job);
+      else (results[i] ? done : blocked).push(job);
+    });
     if (!platform.historyBeforeOpen && done.length) await saveHistory(addToHistory(history, done.map((j) => makeEntry(j.item, j.res))));
     done.forEach((job) => opened.add(job.item.key));
     done.forEach(() => platform.track?.('article-ouvert'));
     if (done.length) dirty = false;
     render();
-    if (blocked.length) showBlocked(blocked);
+    if (privateBlocked.length) showPrivateBlocked(privateBlocked);
+    else if (blocked.length) showBlocked(blocked);
     else if (firstUses.length) showFirstUse(firstUses);
     else if (single && platform.closeAfterOpen) platform.close();
   }
@@ -727,7 +773,8 @@ function createApp(platform) {
     if (!url) return;
     await noteProxyUse([proxy]);
     const ok = await platform.open(url, { active: true });
-    if (!ok) showBlocked([{ url, title: `Page de connexion — ${proxy.name}` }]);
+    if (ok === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: `Page de connexion — ${proxy.name}` }]);
+    else if (!ok) showBlocked([{ url, title: `Page de connexion — ${proxy.name}` }]);
     else if (platform.closeAfterOpen) platform.close();
   }
 
@@ -790,8 +837,9 @@ function createApp(platform) {
                 title: "L'éditeur demande de payer ? Essayez avec l'établissement suivant de votre liste.",
                 onclick: async () => {
                   await noteProxyUse([next]);
-                  await platform.updateTab(tab.id, reopenWith(tab.url, next, known));
-                  platform.close();
+                  const url = reopenWith(tab.url, next, known);
+                  if ((await platform.updateTab(tab.id, url)) === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: tab.title }]);
+                  else platform.close();
                 },
               },
               `Essayer avec le proxy suivant (${shortLabel(next)})`,
@@ -807,8 +855,12 @@ function createApp(platform) {
         const [res] = await Promise.all(resolveAll([item]));
         await noteProxyUse(res.proxy ? [primary()] : []);
         await saveHistory(addToHistory(history, [makeEntry(item, res)]));
-        await platform.updateTab(tab.id, urlFor(item, res));
-        platform.close();
+        const url = urlFor(item, res);
+        if ((await platform.updateTab(tab.id, url)) === PRIVATE_BLOCKED) {
+          current.textContent = 'Page actuelle via le proxy';
+          current.disabled = false;
+          showPrivateBlocked([{ url, title: res.title || tab.title }]);
+        } else platform.close();
       });
       buttons.push(current);
     }
@@ -833,6 +885,14 @@ function createApp(platform) {
 
   function renderHistory() {
     const focusId = document.activeElement?.dataset?.focusId;
+    if (ghost) {
+      ui.btnClearHistory.disabled = true;
+      ui.exportBar.hidden = true;
+      ui.historyList.replaceChildren(
+        h('li', { class: 'empty ghost-empty' }, h('strong', {}, 'Mode fantôme : rien n’est enregistré.'), ' Désactivez-le dans les Réglages pour retrouver un historique : il repartira de zéro.'),
+      );
+      return;
+    }
     ui.btnClearHistory.disabled = history.length === 0;
     const keys = new Set(history.map(historyKey));
     for (const key of [...selected]) if (!keys.has(key)) selected.delete(key);
@@ -972,6 +1032,11 @@ function createApp(platform) {
     const firstUses = entry.proxy ? await noteProxyUse([proxy]) : [];
     if (platform.historyBeforeOpen) await saveHistory(addToHistory(history, [updated]));
     const ok = await platform.open(url, { active: true });
+    if (ok === PRIVATE_BLOCKED) {
+      selectTab('open');
+      showPrivateBlocked([{ url, title: entryTitle(entry) }]);
+      return;
+    }
     if (!ok) {
       selectTab('open');
       showBlocked([{ url, title: entryTitle(entry), entry: updated }]);
@@ -1217,6 +1282,120 @@ function createApp(platform) {
     if (document.activeElement?.disabled || !root.contains(document.activeElement)) refocus(focusId.replace(/^up:|^down:/, delta < 0 ? 'down:' : 'up:'));
   }
 
+  // ---------- Mode fantôme ----------
+
+  function renderGhostBadge() {
+    $('ghost-badge').hidden = !ghost;
+    document.body.classList.toggle('ghost-mode', ghost);
+  }
+
+  /** Activation (après confirmation) ou désactivation. L'adaptateur de stockage fait le reste. */
+  async function setGhost(on) {
+    ghostConfirm = false;
+    ghost = await platform.storage.setGhost(on);
+    history = []; // effacé à l'activation ; repart de zéro à la désactivation
+    selected.clear();
+    ui.exportStatus.hidden = true;
+    renderGhostBadge();
+    renderGhostSettings();
+    if (!$('panel-history').hidden) renderHistory();
+    settingsStatus(
+      ghost ? 'Mode fantôme activé : l’historique a été effacé, et plus rien n’est enregistré.' : 'Mode fantôme désactivé : l’historique repart de zéro.',
+      'ok',
+    );
+    refocus('ghost-mode');
+  }
+
+  function readyLink() {
+    const ids = settings.proxies.filter((p) => p.kind === 'establishment').map((p) => p.id);
+    return ids.length ? `${PAGES_URL}?etab=${ids.join(',')}` : null;
+  }
+
+  function renderGhostSettings() {
+    const checkbox = h('input', {
+      type: 'checkbox',
+      id: 'ghost-mode',
+      role: 'switch',
+      'data-focus-id': 'ghost-mode',
+      checked: ghost,
+      onchange: (event) => {
+        if (!event.target.checked) {
+          setGhost(false);
+          return;
+        }
+        event.target.checked = false; // pas avant la confirmation
+        ghostConfirm = true;
+        renderGhostSettings();
+        refocus('ghost-confirm');
+      },
+    });
+    const nodes = [
+      h('label', { class: 'radio', for: 'ghost-mode' }, checkbox, ' Ne rien enregistrer : ni historique, ni articles ouverts'),
+      h('p', { class: 'muted small' }, 'Seuls l’état du mode fantôme, vos établissements et vos réglages restent enregistrés. Aucune mesure d’audience. À la désactivation, l’historique repart de zéro.'),
+    ];
+    if (ghostConfirm) {
+      nodes.push(
+        h(
+          'div',
+          { class: 'notice notice-warn ghost-confirm', role: 'alertdialog', 'aria-label': 'Confirmer le mode fantôme' },
+          h('p', {}, h('strong', {}, 'L’historique sera effacé définitivement.'), ' Activer le mode fantôme ?'),
+          h(
+            'p',
+            { class: 'row' },
+            h('button', { type: 'button', class: 'danger', 'data-focus-id': 'ghost-confirm', onclick: () => setGhost(true) }, 'Activer et effacer l’historique'),
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'ghost',
+                onclick: () => {
+                  ghostConfirm = false;
+                  renderGhostSettings();
+                  refocus('ghost-mode');
+                },
+              },
+              'Annuler',
+            ),
+          ),
+        ),
+      );
+    }
+    if (platform.privateWindows) {
+      // Extension : fenêtre de navigation privée ; la bascule automatique n'y marche que si l'extension y est autorisée.
+      const status = h('p', { class: 'small' });
+      nodes.push(
+        h('p', { class: 'muted small' }, 'Les articles s’ouvrent dans une fenêtre de navigation privée : rien dans l’historique de Chrome. Connectez-vous à votre établissement dans cette fenêtre (« Se connecter » l’y ouvre aussi).'),
+        status,
+      );
+      platform.incognitoAllowed?.().then((allowed) => {
+        status.replaceChildren(
+          ...(allowed
+            ? ['✓ Passe-Partout est autorisé en navigation privée : la bascule automatique y fonctionne.']
+            : [
+                'La bascule automatique ne fonctionne en navigation privée que si vous y autorisez Passe-Partout : ',
+                h('button', { type: 'button', class: 'small', onclick: () => platform.openExtensionSettings?.() }, 'Ouvrir la page de l’extension'),
+                ', puis activez « Autoriser en mode navigation privée ».',
+              ]),
+        );
+      });
+    } else {
+      // Version web : la page ne peut pas imposer la navigation privée.
+      const link = readyLink();
+      nodes.push(
+        h(
+          'p',
+          { class: 'muted small' },
+          'La version web ne peut pas ouvrir les articles en navigation privée : ils restent dans l’historique de votre navigateur. ',
+          'Pour l’éviter, ouvrez Passe-Partout dans une fenêtre de navigation privée (Ctrl+Maj+N ; sur téléphone, « Nouvel onglet de navigation privée »)',
+          link ? ' avec votre lien prêt à l’emploi :' : '.',
+        ),
+        link ? h('p', { class: 'small' }, h('code', { class: 'ready-link' }, link), ' ', copyButton('Copier', () => link, 'copy-ghost-link')) : null,
+        h('p', { class: 'muted small' }, 'En navigation privée, même votre établissement n’est pas conservé à la fermeture.'),
+      );
+    }
+    $('ghost-settings').replaceChildren(...nodes.filter(Boolean));
+  }
+
   function renderSettings() {
     const proxies = chosenProxies(settings, catalog);
     ui.prioList.replaceChildren(...proxies.map((p, i) => prioRow(p, i, proxies.length)));
@@ -1232,6 +1411,7 @@ function createApp(platform) {
       );
     }
     addPicker.setExclude(new Set(settings.proxies.filter((p) => p.kind === 'establishment').map((p) => p.id)));
+    renderGhostSettings();
     platform.renderSettingsExtra?.($('settings-extra'), { settings, chain, save: saveSettings, h });
     renderAbout();
   }
@@ -1243,8 +1423,7 @@ function createApp(platform) {
   }
 
   function renderAbout() {
-    const ids = settings.proxies.filter((p) => p.kind === 'establishment').map((p) => p.id);
-    const ready = ids.length ? `${PAGES_URL}?etab=${ids.join(',')}` : null;
+    const ready = readyLink();
     $('about').replaceChildren(
       h('p', {}, h('strong', {}, `Passe-Partout${platform.version ? ` v${platform.version}` : ''}`), ' · ', SIGNATURE, ' · ', h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, 'Code source (GitHub)')),
       h(
@@ -1314,6 +1493,10 @@ function createApp(platform) {
     root.querySelector('[role="tablist"]').addEventListener('keydown', onTabKey);
     ui.chip.addEventListener('click', () => selectTab('settings'));
     ui.btnClearHistory.addEventListener('click', onClearHistory);
+    $('ghost-badge').addEventListener('click', () => {
+      selectTab('settings');
+      $('ghost-mode')?.focus();
+    });
     ui.selectAll.addEventListener('change', onSelectAll);
     ui.btnCopyIds.addEventListener('click', copyIdentifiers);
     ui.btnExportRis.addEventListener('click', exportRis);
@@ -1326,6 +1509,7 @@ function createApp(platform) {
     if (fromLink) settings = fromLink;
     if (fromLink || (stored && stored.version !== settings.version)) await platform.storage.saveSettings(settings);
     recompute();
+    ghost = (await platform.storage.isGhost?.()) ?? false;
     history = sanitizeHistory(await platform.storage.getHistory());
 
     $('version').textContent = platform.version ? `v${platform.version}` : '';
@@ -1343,6 +1527,7 @@ function createApp(platform) {
       info.hidden = false;
     }
     bindEvents();
+    renderGhostBadge();
     applySettings();
     if (settings.chosen) showMain();
     else showChooser();
@@ -1372,6 +1557,15 @@ function createApp(platform) {
         if (settings.chosen && !$('panel-choose').hidden) showMain();
       } else if (what === 'history') {
         history = sanitizeHistory(value);
+        if (!$('panel-history').hidden) renderHistory();
+      } else if (what === 'ghost' && value !== ghost) {
+        // Changé dans une autre fenêtre : même effet qu'ici.
+        ghost = value;
+        ghostConfirm = false;
+        history = [];
+        selected.clear();
+        renderGhostBadge();
+        if (!$('panel-settings').hidden) renderGhostSettings();
         if (!$('panel-history').hidden) renderHistory();
       }
     });

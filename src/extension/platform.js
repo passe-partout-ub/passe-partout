@@ -1,14 +1,12 @@
 /**
  * Adaptateur « extension Chrome » : chrome.tabs, chrome.storage, presse-papiers de la popup.
  * Réglages (dont l'établissement choisi) : chrome.storage.sync ; historique : chrome.storage.local.
+ * Tout passe par l'adaptateur unique (storage.js → core/storage.js), qui respecte le mode fantôme.
  * storage.sync ne synchronise pas forcément entre appareils (Safari, Chrome sans synchronisation) :
  * l'outil fonctionne de la même façon dans tous les cas.
  */
 import { PRIVACY_URL, proxyPermissionOrigins } from './core/index.js';
-
-// storage.sync n'existe pas partout (ou ne synchronise pas) : repli sur storage.local.
-const settingsArea = chrome.storage.sync ?? chrome.storage.local;
-const settingsAreaName = chrome.storage.sync ? 'sync' : 'local';
+import { createChromeStore, incognitoAllowed, openPrivate, settingsAreaName } from './storage.js';
 
 /** Demande à Chrome l'accès aux pages d'erreur des proxys (bascule automatique). Vrai si accordé. */
 async function requestOrigins(origins) {
@@ -28,6 +26,20 @@ export function createExtensionPlatform() {
   if (windowMode) document.body.classList.add('window-mode');
   if (welcomeMode) document.body.classList.add('welcome');
   let targetWindowId;
+  const store = createChromeStore();
+
+  async function openNormal(url, active) {
+    const props = { url, active };
+    if (targetWindowId != null) props.windowId = targetWindowId;
+    try {
+      await chrome.tabs.create(props);
+    } catch (error) {
+      if (props.windowId == null) throw error;
+      delete props.windowId; // fenêtre d'origine fermée entre-temps
+      await chrome.tabs.create(props);
+    }
+    return true;
+  }
 
   return {
     kind: 'extension',
@@ -43,21 +55,27 @@ export function createExtensionPlatform() {
       : null,
     watchFocus: false,
     storage: {
-      async getSettings() {
-        return (await settingsArea.get('settings')).settings ?? null;
-      },
-      saveSettings: (settings) => settingsArea.set({ settings }),
+      getSettings: () => store.get('settings'),
+      saveSettings: (settings) => store.set('settings', settings),
       async getHistory() {
-        return (await chrome.storage.local.get('history')).history ?? [];
+        return (await store.get('history')) ?? [];
       },
-      saveHistory: (history) => chrome.storage.local.set({ history }),
+      saveHistory: (history) => store.set('history', history),
+      isGhost: () => store.isGhost(),
+      setGhost: (on) => store.setGhost(on),
       onChanged(callback) {
         chrome.storage.onChanged.addListener((changes, area) => {
           if (area === settingsAreaName && changes.settings) callback('settings', changes.settings.newValue);
           if (area === 'local' && changes.history) callback('history', changes.history.newValue);
+          if (area === 'local' && changes.ghost) callback('ghost', changes.ghost.newValue === true);
         });
       },
     },
+    /** Mode fantôme : les articles s'ouvrent dans une fenêtre de navigation privée. */
+    privateWindows: true,
+    incognitoAllowed,
+    /** Page de l'extension dans chrome://extensions (pour l'autoriser en navigation privée). */
+    openExtensionSettings: () => chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }),
     clipboard: {
       async read() {
         try {
@@ -75,25 +93,34 @@ export function createExtensionPlatform() {
         }
       },
     },
-    async open(url, { active = true } = {}) {
-      const props = { url, active };
-      if (targetWindowId != null) props.windowId = targetWindowId;
-      try {
-        await chrome.tabs.create(props);
-      } catch (error) {
-        if (props.windowId == null) throw error;
-        delete props.windowId; // fenêtre d'origine fermée entre-temps
-        await chrome.tabs.create(props);
+    /** Vrai si ouvert ; « private-blocked » si le mode fantôme ne peut pas ouvrir de fenêtre privée. */
+    async open(url, { active = true, normal = false } = {}) {
+      if (!normal && (await store.isGhost())) return openPrivate([url]);
+      return openNormal(url, active);
+    },
+    /** Plusieurs articles : en mode fantôme, une seule fenêtre privée pour tous. */
+    async openMany(urls, { active = false } = {}) {
+      if (await store.isGhost()) {
+        const result = await openPrivate(urls);
+        return urls.map(() => result);
       }
-      return true;
+      const results = [];
+      for (const url of urls) results.push(await openNormal(url, active));
+      return results;
     },
     async currentTab() {
       if (windowMode || welcomeMode) return null;
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      return tab ? { id: tab.id, url: tab.url ?? '', title: tab.title ?? '' } : null;
+      return tab ? { id: tab.id, url: tab.url ?? '', title: tab.title ?? '', incognito: !!tab.incognito } : null;
     },
+    /** Même onglet ; en mode fantôme, une fenêtre privée (sauf si l'onglet est déjà en navigation privée). */
     async updateTab(tabId, url) {
+      if (await store.isGhost()) {
+        const tab = await chrome.tabs.get(tabId).catch(() => null);
+        if (!tab?.incognito) return openPrivate([url]);
+      }
       await chrome.tabs.update(tabId, { url });
+      return true;
     },
     /** Texte transmis par le clic droit « Ouvrir la sélection » quand elle contient plusieurs éléments. */
     async pendingInput() {

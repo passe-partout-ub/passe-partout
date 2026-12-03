@@ -1,10 +1,13 @@
 /**
  * Adaptateur « version web » : window.open, localStorage, presse-papiers du navigateur.
+ * Tout ce qui s'enregistre passe par l'adaptateur unique de core/storage.js, qui respecte le mode fantôme.
  */
-import { sharedInputFromParams, withoutShareParams } from './core/index.js';
+import { createStore, GHOST_KEY, sharedInputFromParams, withoutShareParams } from './core/index.js';
 
-const SETTINGS_KEY = 'passe-partout.settings';
-const HISTORY_KEY = 'passe-partout.history';
+const PREFIX = 'passe-partout.';
+const SETTINGS_KEY = `${PREFIX}settings`;
+const HISTORY_KEY = `${PREFIX}history`;
+const GHOST_STORAGE_KEY = `${PREFIX}${GHOST_KEY}`;
 
 function readJson(key) {
   try {
@@ -77,6 +80,20 @@ function safely(fn) {
 
 export function createWebPlatform({ stats = null } = {}) {
   const available = storageWorks();
+  const store = createStore({
+    get: async (key) => readJson(PREFIX + key),
+    set: async (key, value) => writeJson(PREFIX + key, value),
+    async remove(key) {
+      try {
+        localStorage.removeItem(PREFIX + key);
+      } catch {
+        // Stockage indisponible : rien à effacer.
+      }
+    },
+  });
+  // Mode fantôme : aucune mesure d'audience, dès le chargement de la page.
+  const ghostStored = () => readJson(GHOST_STORAGE_KEY) === true;
+  safely(() => stats?.setGhost(ghostStored()));
   return {
     kind: 'web',
     /** Mesure d'audience anonyme (« article-ouvert ») ; absente de l'extension. */
@@ -154,26 +171,32 @@ export function createWebPlatform({ stats = null } = {}) {
     },
     storage: {
       available,
-      async getSettings() {
-        return readJson(SETTINGS_KEY);
-      },
-      async saveSettings(settings) {
-        writeJson(SETTINGS_KEY, settings);
-      },
+      getSettings: () => store.get('settings'),
+      saveSettings: (settings) => store.set('settings', settings),
       async getHistory() {
-        return readJson(HISTORY_KEY) ?? [];
+        return (await store.get('history')) ?? [];
       },
-      async saveHistory(history) {
-        writeJson(HISTORY_KEY, history);
+      saveHistory: (history) => store.set('history', history),
+      isGhost: () => store.isGhost(),
+      async setGhost(on) {
+        const ghost = await store.setGhost(on);
+        safely(() => stats?.setGhost(ghost));
+        return ghost;
       },
       onChanged(callback) {
         // Autre onglet ou fenêtre de la version web.
         window.addEventListener('storage', (event) => {
           if (event.key === SETTINGS_KEY) callback('settings', readJson(SETTINGS_KEY));
           if (event.key === HISTORY_KEY) callback('history', readJson(HISTORY_KEY));
+          if (event.key === GHOST_STORAGE_KEY || event.key === null) {
+            safely(() => stats?.setGhost(ghostStored()));
+            callback('ghost', ghostStored());
+          }
         });
       },
     },
+    /** Mode fantôme : la page ne peut pas imposer la navigation privée, elle la conseille. */
+    privateWindows: false,
     clipboard: {
       async read() {
         if (!document.hasFocus() || !(await clipboardReadable())) return null;

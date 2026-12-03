@@ -31,6 +31,7 @@ import {
   targetUrl,
   toUrl,
 } from './core/index.js';
+import { createChromeStore, openPrivate } from './storage.js';
 
 const MENU = {
   openLink: 'pp-open-link',
@@ -46,26 +47,25 @@ const FALLBACK_TTL_MS = 10 * 60 * 1000;
 
 const catalog = createCatalog(DATA);
 const resolver = createResolver();
-// storage.sync n'existe pas partout (ou ne synchronise pas) : repli sur storage.local.
-const settingsArea = chrome.storage.sync ?? chrome.storage.local;
+// Tout ce qui s'enregistre passe par l'adaptateur unique, qui respecte le mode fantôme (storage.js).
+const store = createChromeStore();
 
 async function loadState() {
-  const { settings: raw } = await settingsArea.get('settings');
-  const settings = normalizeSettings(raw, catalog);
+  const settings = normalizeSettings(await store.get('settings'), catalog);
   return { settings, chain: proxyChain(chosenProxies(settings, catalog)), known: knownProxies(settings, catalog) };
 }
 
 const label = (p) => p.shortName || p.name;
 
+/** Historique : en mode fantôme, l'adaptateur n'écrit rien. */
 async function recordHistory(entries) {
-  const { history } = await chrome.storage.local.get('history');
-  await chrome.storage.local.set({ history: addToHistory(sanitizeHistory(history), entries) });
+  await store.set('history', addToHistory(sanitizeHistory(await store.get('history')), entries));
 }
 
 /** Note la première utilisation d'un établissement ; vrai s'il faut prévenir (nouvelle connexion). */
 async function noteProxyUse(settings, proxy) {
   const { settings: next, firstUse } = markProxyUsed(settings, proxy.id);
-  if (firstUse) await settingsArea.set({ settings: next });
+  if (firstUse) await store.set('settings', next);
   return firstUse;
 }
 
@@ -254,13 +254,23 @@ async function openItem(item, tab, state, where, proxy = state.chain[0]) {
   }
   const firstUse = res.proxy || item.kind === 'proxied' ? await noteProxyUse(state.settings, proxy) : false;
   await recordHistory([makeEntry(item, res)]);
-  if (where === 'same' && tab?.id != null) await chrome.tabs.update(tab.id, { url });
+  if ((await store.isGhost()) && !tab?.incognito) {
+    // Mode fantôme : fenêtre de navigation privée, rien dans l'historique de Chrome.
+    if ((await openPrivate([url])) === 'private-blocked') return privateBlocked(url, tab);
+  } else if (where === 'same' && tab?.id != null) await chrome.tabs.update(tab.id, { url });
   else {
     const position = tab?.id != null ? { index: tab.index + 1, openerTabId: tab.id, windowId: tab.windowId } : {};
     await chrome.tabs.create({ url, active: true, ...position });
   }
   if (firstUse) await flash(tab, '1', `Première utilisation de ${label(proxy)} : identifiez-vous avec vos identifiants de cet établissement.`, 8000);
   else clearBadge(tab);
+}
+
+/** Navigation privée interdite sur cet ordinateur : la fenêtre Passe-Partout propose d'ouvrir normalement. */
+async function privateBlocked(url, tab) {
+  await flash(tab, '!', 'Passe-Partout : la navigation privée est bloquée sur cet ordinateur. La fenêtre Passe-Partout vous propose d’ouvrir l’article normalement.', 8000);
+  await chrome.storage.session.set({ pendingInput: { text: url, windowId: tab?.windowId ?? null } });
+  await chrome.windows.create({ url: chrome.runtime.getURL('popup.html?mode=window'), type: 'popup', width: 500, height: 680, focused: true });
 }
 
 async function openFromUrl(text, tab, state, where, proxy) {

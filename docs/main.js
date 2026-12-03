@@ -4,9 +4,11 @@ import { createStats } from './stats.js';
 
 // Mesure d'audience anonyme (version web uniquement) : voir stats.js. Jamais attendue, jamais bloquante.
 // Désactivable dans les Réglages ; rien n'est envoyé si le navigateur demande de ne pas être suivi.
+// Rien n'est envoyé en mode fantôme : l'adaptateur le signale à la mesure avant la première visite comptée.
 const stats = createStats();
+const platform = createWebPlatform({ stats });
 stats.page();
-start(createWebPlatform({ stats }));
+start(platform);
 
 // Service worker minimal : rend la page installable comme application (PWA).
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
