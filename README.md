@@ -107,7 +107,9 @@ Pour ne rien laisser derrière vous (PC partagé, recherche confidentielle) : **
 
 ### Références sans DOI (bibliographie collée)
 
-Collez la bibliographie d'un article ou d'un PDF, numérotée (« 1. », « [1] », « 1) »), même avec des lignes coupées :
+Collez la bibliographie d'un article ou d'un PDF, même avec des lignes coupées. Elle peut être numérotée
+(« 1. », « [1] », « 1) », ou « 1 Auteur » comme dans BJU International et le Lancet) ou non (une référence par ligne
+ou par paragraphe), dans les styles Vancouver, APA ou Harvard :
 
 - les références qui contiennent un DOI, un PMID ou un lien s'ouvrent comme d'habitude ;
 - pour les autres, Passe-Partout cherche l'article dans **PubMed**, puis, à défaut, dans **Crossref**, et compare
@@ -123,6 +125,9 @@ Chaque référence affiche le titre et la revue trouvés, avec un niveau de conf
 
 Boutons : **Ouvrir**, **Ce n'est pas ça** (article suivant proposé) et **Chercher sur PubMed**.
 « Tout ouvrir » n'ouvre que les références sûres.
+
+Rien n'est perdu en silence : ce qui n'est ni un identifiant ni une référence lisible apparaît sous la liste
+(« 2 lignes non reconnues »), avec le bouton **Chercher sur PubMed**.
 
 Le texte des références sans DOI est envoyé à PubMed (NCBI) et à Crossref, uniquement quand vous le collez vous-même :
 n'y mettez pas de texte confidentiel.

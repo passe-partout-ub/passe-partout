@@ -55,6 +55,7 @@ import {
   reportIssueUrl,
   risFilename,
   sanitizeHistory,
+  shorten,
   SIGNATURE,
   suggestHostSuffix,
   toRis,
@@ -69,6 +70,8 @@ import { h, setChildren } from './dom.js';
 import { createPicker } from './picker.js';
 
 const CONFIRM_ABOVE = 10;
+// Bibliographie : nombre de lignes non reconnues affichées (le reste est compté).
+const UNRECOGNIZED_MAX = 8;
 // Mode fantôme de l'extension : la navigation privée est interdite sur l'ordinateur.
 const PRIVATE_BLOCKED = 'private-blocked';
 const TABS = ['open', 'history', 'settings'];
@@ -239,6 +242,7 @@ function createApp(platform) {
   let ghost = false; // mode fantôme : rien n'est enregistré (voir core/storage.js)
   let ghostConfirm = false;
   let items = [];
+  let unrecognized = []; // bibliographie : lignes qui ne sont ni un identifiant ni une référence
   let dirty = false; // vrai si l'utilisateur a modifié la zone de saisie
   let lastText = null;
   let updateTimer = null;
@@ -295,7 +299,9 @@ function createApp(platform) {
     lastText = text;
     confirmOpenAll = false;
     clearNotice();
-    items = text.trim() ? analyze(text).items : [];
+    const analysis = text.trim() ? analyze(text) : { items: [], unrecognized: [] };
+    items = analysis.items;
+    unrecognized = analysis.unrecognized ?? [];
     // La recherche démarre tout de suite : quand on appuie sur Entrée, l'adresse est souvent déjà prête.
     resolveAll(items.filter((it) => !results.has(it.key) || results.get(it.key).status === 'error'));
     render();
@@ -369,10 +375,41 @@ function createApp(platform) {
   function renderResult() {
     if (!items.length) {
       if (!ui.input.value.trim()) return [];
-      return [h('p', { class: 'empty' }, 'Rien de reconnu. Collez un lien, un DOI (10.xxxx/…), un PMID (« PMID: 12345678 ») ou une bibliographie numérotée.')];
+      return [h('p', { class: 'empty' }, 'Rien de reconnu. Collez un lien, un DOI (10.xxxx/…), un PMID (« PMID: 12345678 ») ou une bibliographie.')];
     }
     const duplicates = findDuplicates(items.map((it) => ({ key: it.key, res: resOf(it) })));
-    return items.length === 1 ? renderSingle(items[0]) : renderList(duplicates);
+    return [...(items.length === 1 ? renderSingle(items[0]) : renderList(duplicates)), unrecognizedBox()];
+  }
+
+  /** Bibliographie : ce qui n'a pas été reconnu est montré, jamais perdu en silence. */
+  function unrecognizedBox() {
+    const n = unrecognized.length;
+    if (!n) return null;
+    const shown = unrecognized.slice(0, UNRECOGNIZED_MAX);
+    return h(
+      'section',
+      { class: 'unrecognized', 'aria-label': 'Lignes non reconnues' },
+      h('h2', {}, n > 1 ? `${n} lignes non reconnues` : '1 ligne non reconnue'),
+      h('p', { class: 'muted small' }, 'Ni lien, ni DOI, ni PMID, ni référence lisible. Le bouton lance une recherche sur PubMed.'),
+      h(
+        'ul',
+        { class: 'items' },
+        shown.map((line, i) =>
+          h(
+            'li',
+            { class: 'item item-unknown' },
+            h('span', { class: 'badge kind-unknown', 'aria-hidden': 'true' }, '?'),
+            h('div', { class: 'item-main' }, h('div', { class: 'item-sub', title: line }, shorten(line, 150))),
+            h(
+              'div',
+              { class: 'item-actions' },
+              h('button', { type: 'button', class: 'small ghost', 'data-focus-id': `unknown:${i}`, title: 'Rechercher ce texte sur PubMed', onclick: () => openSearch(pubmedSearchUrl({ text: line })) }, 'Chercher sur PubMed'),
+            ),
+          ),
+        ),
+      ),
+      n > shown.length ? h('p', { class: 'muted small' }, `… et ${n - shown.length} autre${n - shown.length > 1 ? 's' : ''}.`) : null,
+    );
   }
 
   function statusOf(item, duplicates) {
@@ -421,8 +458,12 @@ function createApp(platform) {
     return 'Aucun article trouvé pour cette référence : cherchez-le sur PubMed.';
   }
 
-  async function searchPubmed(item) {
-    const url = pubmedSearchUrl(item.citation);
+  function searchPubmed(item) {
+    return openSearch(pubmedSearchUrl(item.citation));
+  }
+
+  /** Ouvre une recherche PubMed (clic de l'utilisateur) : sans proxy, dans un nouvel onglet. */
+  async function openSearch(url) {
     const ok = await platform.open(url, { active: true });
     if (ok === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: 'Recherche PubMed' }]);
     else if (!ok) showBlocked([{ url, title: 'Recherche PubMed' }]);
@@ -890,7 +931,8 @@ function createApp(platform) {
   async function handleShared(text) {
     pendingShared = null;
     setInput(text, false);
-    if (items.length !== 1) {
+    // Plusieurs éléments, ou une ligne non reconnue à côté : la liste s'affiche, rien ne s'ouvre tout seul.
+    if (items.length !== 1 || unrecognized.length) {
       platform.forgetShared?.();
       if (!items.length) showNotice('Rien de reconnu dans le contenu partagé : il faut un lien, un DOI ou un PMID.', 'warn');
       return;

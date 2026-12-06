@@ -123,3 +123,26 @@ export const CROSSREF_NELSON = [
     ]
   }
 ];
+
+// ---------- Les mêmes références réelles, dans d'autres styles (auteurs et pages complets relevés dans PubMed, esummary) ----------
+
+// Style des revues BJU International, Wiley et Lancet : numéro sans point, revue sans point, « année; volume: pages ».
+export const BJU_STYLE = [
+  '1 Nelson JB, Blum MD, Cook WA. Retroperitoneal pulmonary sequestration: a rare congenital anomaly in a 71-year-old man. J Urol 1994; 152: 2341–3',
+  '2 Ha A, Zhang CA, Li S et al. A contemporary estimate of vasectomy failure in the United States: analysis of US claims data. J Urol 2025; 213: 638–47',
+  '3 Chevalier MF, Bohner P, Pieraerts C et al. Immunoregulation of dendritic cell subsets by inhibitory receptors in urothelial cancer. Eur Urol 2017; 71: 854–7',
+];
+
+// Style APA : année entre parenthèses après les auteurs, puis « Revue, volume(numéro), pages ».
+export const APA_STYLE = [
+  'Nelson, J. B., Blum, M. D., & Cook, W. A. (1994). Retroperitoneal pulmonary sequestration: A rare congenital anomaly in a 71-year-old man. The Journal of Urology, 152(6 Pt 2), 2341–2343.',
+  'Ha, A., Zhang, C. A., Li, S., Langroudi, A. P., Basran, S., Scott, M., Glover, F., Del Giudice, F., & Eisenberg, M. L. (2025). A contemporary estimate of vasectomy failure in the United States: Analysis of US claims data. The Journal of Urology, 213(5), 638–647.',
+  'Chevalier, M. F., Bohner, P., Pieraerts, C., Lhermitte, B., Gourmaud, J., Nobile, A., Rotman, S., Cesson, V., Martin, V., Legris, A. S., Dartiguenave, F., Gharbi, D., De Leval, L., Speiser, D. E., Nardelli-Haefliger, D., Jichlinski, P., & Derré, L. (2017). Immunoregulation of dendritic cell subsets by inhibitory receptors in urothelial cancer. European Urology, 71(6), 854–857.',
+];
+
+// Champs attendus pour ces trois références, quel que soit le style.
+export const STYLE_FIELDS = [
+  { pmid: '7966738', family: 'Nelson', year: '1994', volume: '152', firstPage: '2341' },
+  { pmid: '39740108', family: 'Ha', year: '2025', volume: '213', firstPage: '638' },
+  { pmid: '28277277', family: 'Chevalier', year: '2017', volume: '71', firstPage: '854' },
+];

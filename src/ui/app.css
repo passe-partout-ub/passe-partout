@@ -576,6 +576,30 @@ body.web #result .items:not(.single) {
   justify-content: flex-end;
 }
 
+.badge.kind-unknown {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+/* Bibliographie : lignes non reconnues, montrées sous la liste. */
+.unrecognized {
+  margin-top: 12px;
+}
+
+.unrecognized h2 {
+  margin: 0 0 2px;
+  font-size: 13px;
+}
+
+.unrecognized p {
+  margin: 0 0 6px;
+}
+
+.unrecognized .item {
+  border-style: dashed;
+}
+
 .badge.kind-ref {
   background: var(--surface);
   color: var(--fg);

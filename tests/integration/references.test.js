@@ -29,3 +29,17 @@ test('Crossref (query.bibliographic) : Nelson et al. 1994 → « sûr », bon DO
   assert.equal(candidates[0].doi.toLowerCase(), NELSON.doi.toLowerCase());
   assert.equal(candidates[0].confidence, 'sûr');
 });
+
+test('autres styles (BJU Int, APA) : PubMed retrouve les mêmes articles', async () => {
+  const { APA_STYLE, BJU_STYLE, STYLE_FIELDS } = await import('../fixtures-references.js');
+  for (const [name, text] of [['BJU Int', BJU_STYLE.join('\n')], ['APA', APA_STYLE.join('\n')]]) {
+    const { items, unrecognized } = analyzeInput(text, {});
+    assert.equal(items.length, 3, name);
+    assert.deepEqual(unrecognized, [], name);
+    const results = await Promise.all(createResolver().resolveItems(items));
+    results.forEach((r, i) => {
+      assert.equal(r.pmid, STYLE_FIELDS[i].pmid, `${name} : ${items[i].label}`);
+      assert.equal(r.confidence, 'sûr', `${name} : ${items[i].label}`);
+    });
+  }
+});

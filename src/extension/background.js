@@ -306,9 +306,10 @@ async function openFromUrl(text, tab, state, where, proxy) {
 }
 
 async function openSelection(text, tab, state) {
-  const { items } = analyzeInput(text, { proxies: state.known, own: state.chain });
+  const { items, unrecognized } = analyzeInput(text, { proxies: state.known, own: state.chain });
   if (!items.length) return flash(tab, '?', 'Passe-Partout : rien de reconnu dans la sélection.');
-  if (items.length === 1 && items[0].kind !== 'ref') return openItem(items[0], tab, state, 'new');
+  // Un seul élément, et rien d'autre dans la sélection qui n'ait été reconnu : on l'ouvre directement.
+  if (items.length === 1 && items[0].kind !== 'ref' && !unrecognized.length) return openItem(items[0], tab, state, 'new');
   // Plusieurs éléments, ou une référence sans DOI à vérifier : on affiche la liste dans une petite fenêtre.
   await showInWindow(text, tab);
 }

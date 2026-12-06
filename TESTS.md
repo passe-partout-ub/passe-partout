@@ -366,6 +366,43 @@ et recommence une fois après un refus. Collez ces 17 DOI (les articles de la se
 | 109 | Éditeur entièrement en accès libre | Collez `10.1371/journal.pone.0353181`, puis Entrée | Statut « Accès libre : sans proxy » ; l'article s'ouvre chez l'éditeur, sans passer par docelec | ☐ |
 | 110 | Version publiée libre (quand l'adresse de contact de l'outil sera renseignée) | Collez `10.1186/s12894-026-02075-8` | Statut « Accès libre : sans proxy », boutons « Ouvrir » (sans proxy) et « Via le proxy » | ☐ |
 
+## 28. Bibliographies : autres styles, et rien de perdu (version 1.4.0)
+
+Mêmes articles que la section 12, écrits autrement. Collez chaque bloc en entier (sans le signe « > »).
+
+Style de BJU International, Wiley et du Lancet (numéro sans point) :
+
+> 1 Nelson JB, Blum MD, Cook WA. Retroperitoneal pulmonary sequestration: a rare congenital anomaly in a 71-year-old man. J Urol 1994; 152: 2341–3
+>
+> 2 Ha A, Zhang CA, Li S et al. A contemporary estimate of vasectomy failure in the United States: analysis of US claims data. J Urol 2025; 213: 638–47
+>
+> 3 Chevalier MF, Bohner P, Pieraerts C et al. Immunoregulation of dendritic cell subsets by inhibitory receptors in urothelial cancer. Eur Urol 2017; 71: 854–7
+
+Liste non numérotée, avec une ligne qui n'est pas une référence :
+
+> Nelson JB, Blum MD, Cook WA. Retroperitoneal pulmonary sequestration: a rare congenital anomaly in a 71-year-old man. J Urol. 1994;152(6 Pt 2):2341-3.
+>
+> Communication personnelle, non publiée
+>
+> Ha A, Zhang CA, Li S, Langroudi AP, et al. A Contemporary Estimate of Vasectomy Failure in the United States: Analysis of US Claims Data. J Urol. 2025 May;213(5):638-647.
+>
+> Chevalier MF, Bohner P, Pieraerts C, Lhermitte B, et al. Immunoregulation of Dendritic Cell Subsets by Inhibitory Receptors in Urothelial Cancer. Eur Urol. 2017;71(6):854-857.
+
+Style APA :
+
+> Nelson, J. B., Blum, M. D., & Cook, W. A. (1994). Retroperitoneal pulmonary sequestration: A rare congenital anomaly in a 71-year-old man. The Journal of Urology, 152(6 Pt 2), 2341–2343.
+>
+> Ha, A., Zhang, C. A., Li, S., Langroudi, A. P., Basran, S., Scott, M., Glover, F., Del Giudice, F., & Eisenberg, M. L. (2025). A contemporary estimate of vasectomy failure in the United States: Analysis of US claims data. The Journal of Urology, 213(5), 638–647.
+>
+> Chevalier, M. F., Bohner, P., Pieraerts, C., Lhermitte, B., Gourmaud, J., Nobile, A., Rotman, S., Cesson, V., Martin, V., Legris, A. S., Dartiguenave, F., Gharbi, D., De Leval, L., Speiser, D. E., Nardelli-Haefliger, D., Jichlinski, P., & Derré, L. (2017). Immunoregulation of dendritic cell subsets by inhibitory receptors in urothelial cancer. European Urology, 71(6), 854–857.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 111 | Numérotation « 1 Auteur » | Collez le premier bloc | Trois lignes « Réf. 1 », « Réf. 2 », « Réf. 3 », chacune « Sûr » (et non une seule référence) | ☐ |
+| 112 | Liste non numérotée | Collez le deuxième bloc | Trois références « Sûr », et dessous « 1 ligne non reconnue » : « Communication personnelle, non publiée », avec le bouton « Chercher sur PubMed » | ☐ |
+| 113 | Chercher une ligne non reconnue | Cliquez sur « Chercher sur PubMed » de cette ligne | PubMed s'ouvre sur une recherche de ce texte | ☐ |
+| 114 | Style APA | Collez le troisième bloc | Trois références « Sûr » (et non « Rien de reconnu ») | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell
