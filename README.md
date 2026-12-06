@@ -131,7 +131,7 @@ Vous pouvez dépendre de plusieurs établissements, par exemple votre universit�
 - **Ordre de priorité.** Un article s'ouvre toujours d'abord avec le **premier** de la liste. Changez l'ordre en faisant glisser les lignes, ou avec les flèches ↑ ↓.
 - **Sélecteur.** Dans la fenêtre, la pastille en haut à droite indique l'établissement utilisé en premier. Cliquez dessus pour en choisir un autre de votre liste : il passe en tête.
 - **« Avec… ».** Ce bouton, à côté de « Ouvrir », dans la liste des résultats et dans l'historique, ouvre l'article avec un autre établissement.
-- **Bascule automatique (extension seulement).** Quand le proxy affiche « site non autorisé », l'extension rouvre l'article avec l'établissement suivant et l'indique en haut de la page (par exemple « Non couvert par UB → essai via INSB »). Elle fait un seul tour de la liste, puis affiche « Aucun de vos établissements ne couvre ce site ». Chrome vous demande d'abord l'autorisation de lire les pages d'erreur de vos proxys, et seulement celles-là.
+- **Bascule automatique (extension seulement).** Quand le proxy affiche « site non autorisé », l'extension rouvre l'article avec l'établissement suivant et l'indique en haut de la page (par exemple « Non couvert par UB → essai via INSB »). Elle fait un seul tour de la liste, puis affiche « Aucun de vos établissements ne couvre ce site », avec un bouton « Ouvrir sans proxy » au cas où l'article serait en accès libre. Chrome vous demande d'abord l'autorisation de lire les pages d'erreur de vos proxys, et seulement celles-là.
 - **Quand l'éditeur demande de payer.** Passe-Partout ne peut pas le détecter. Cliquez sur l'icône, puis sur **Essayer avec le proxy suivant**, ou faites un clic droit puis **Rouvrir avec…**.
 - **Une connexion par établissement.** La première fois, identifiez-vous sur la page de chaque établissement.
 
@@ -225,7 +225,8 @@ Votre établissement n'est pas dans la liste ? Dans l'écran de choix ou dans **
 **Une page du proxy dit « site non autorisé » (ou *URL not configured*, *Host needed*…).**
 Votre établissement n'est pas abonné à cette ressource. Avec plusieurs établissements, l'extension essaie automatiquement le suivant.
 Sinon, cherchez l'article dans le catalogue de votre bibliothèque (à Bordeaux : **Babord+**, le champ de recherche de
-https://bibliotheques.u-bordeaux.fr), ou, s'il est en accès libre, ouvrez-le avec le bouton **Sans proxy**.
+https://bibliotheques.u-bordeaux.fr), ou, s'il est en accès libre, ouvrez-le avec le bouton **Sans proxy**
+(avec l'extension, le bandeau affiché sur la page du proxy propose aussi « Ouvrir sans proxy »).
 
 **Chaque onglet me demande de me connecter.**
 Connectez-vous d'abord avec « Se connecter », en bas de la fenêtre, puis relancez « Tout ouvrir ».

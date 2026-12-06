@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextProxy, planFallback, proxyChain, proxyForUrl, reopenWith } from '../../src/core/index.js';
+import { directUrl, exhaustedNotice, nextProxy, planFallback, proxyChain, proxyForUrl, reopenWith } from '../../src/core/index.js';
 import { KNOWN, proxyOf } from '../catalog.js';
 import { SCIENCEDIRECT_URL } from '../fixtures.js';
 
@@ -60,4 +60,43 @@ test('Rouvrir avec… : lien d’origine nettoyé, puis le proxy choisi', () => 
   const proxied = 'https://www-sciencedirect-com.docelec.u-bordeaux.fr/science/article/pii/S0302283816307126?utm_source=x';
   assert.equal(reopenWith(proxied, INSB, KNOWN), `https://insb.bib.cnrs.fr/login?url=${SCIENCEDIRECT_URL}`);
   assert.equal(reopenWith(SCIENCEDIRECT_URL, UB, KNOWN), `https://docelec.u-bordeaux.fr/login?url=${SCIENCEDIRECT_URL}`);
+});
+
+// ---------- A5 : bandeau « aucun établissement ne couvre ce site » ----------
+
+test('fin de liste : texte neutre et lien d’origine pour « Ouvrir sans proxy »', () => {
+  // Un seul établissement : c'est le bandeau que voit toute personne qui ouvre une revue absente du proxy.
+  const one = planFallback({ pageUrl: NEEDHOST_UB, chain: [UB], known: KNOWN });
+  assert.equal(one.exhausted, true);
+  const notice = exhaustedNotice(one, { count: 1, known: KNOWN });
+  assert.equal(notice.action, 'exhausted');
+  assert.equal(notice.text, 'Votre établissement ne couvre pas ce site.');
+  assert.equal(notice.direct, 'https://www.sciencedirect.com/');
+  assert.equal(notice.directLabel, 'Ouvrir sans proxy');
+  assert.match(notice.note, /ouvrez-le sans proxy/);
+  // Plusieurs établissements, tous essayés.
+  const all = planFallback({ pageUrl: 'https://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/', chain: [UB, INSB], known: KNOWN, tried: ['u-bordeaux'] });
+  assert.equal(all.exhausted, true);
+  const several = exhaustedNotice(all, { count: 2, known: KNOWN });
+  assert.equal(several.text, 'Aucun de vos établissements ne couvre ce site.');
+  assert.equal(several.direct, 'https://www.sciencedirect.com/');
+  // Neutre : le même texte pour tout le monde, sans nom d'établissement ni de catalogue.
+  for (const n of [notice, several]) assert.doesNotMatch(`${n.text} ${n.note}`, /babord|bordeaux|\bUB\b/i);
+});
+
+test('« Ouvrir sans proxy » : http ou https uniquement, jamais un lien qui passe encore par un proxy', () => {
+  assert.equal(directUrl('https://www.nature.com/articles/s41585-024-00901-1', KNOWN), 'https://www.nature.com/articles/s41585-024-00901-1');
+  assert.equal(directUrl('http://www.revue-exemple.org/article/12', KNOWN), 'http://www.revue-exemple.org/article/12');
+  for (const bad of ['javascript:alert(1)', 'data:text/html,<p>x</p>', 'ftp://exemple.org/a.pdf', 'file:///C:/a.html', 'www.nature.com/articles/x', '', null, undefined, 42]) {
+    assert.equal(directUrl(bad, KNOWN), null, String(bad));
+  }
+  // Lien qui passe encore par un proxy (le sien, celui d'un autre établissement, ou une forme « login?url= » inconnue).
+  assert.equal(directUrl('https://www-sciencedirect-com.docelec.u-bordeaux.fr/science/article/pii/S0302283816307126', KNOWN), null);
+  assert.equal(directUrl('https://site-quelconque.example/login?url=pas-une-adresse', KNOWN), null);
+  // Page du proxy dont l'article d'origine reste un lien proxifié par un hôte inconnu : pas de bouton, texte adapté.
+  const plan = planFallback({ pageUrl: 'https://docelec.u-bordeaux.fr/login?url=https://site-quelconque.example/login?url=pas-une-adresse', chain: [UB], known: KNOWN });
+  assert.equal(plan.exhausted, true);
+  const notice = exhaustedNotice(plan, { count: 1, known: KNOWN });
+  assert.deepEqual([notice.direct, notice.directLabel], [null, null]);
+  assert.doesNotMatch(notice.note, /sans proxy/);
 });

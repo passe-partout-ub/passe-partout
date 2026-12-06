@@ -16,6 +16,7 @@ import {
   createCatalog,
   createResolver,
   detectNotAuthorized,
+  exhaustedNotice,
   isProxyAccessRequest,
   knownProxies,
   makeEntry,
@@ -159,11 +160,8 @@ async function handlePageCheck(page, tab) {
   const plan = planFallback({ pageUrl: page.url, chain, known, tried });
   if (plan.exhausted) {
     await chrome.storage.session.remove(key);
-    return {
-      action: 'exhausted',
-      text: 'Aucun de vos établissements ne couvre ce site.',
-      note: 'Cherchez l’article dans le catalogue de votre bibliothèque (Babord+ à Bordeaux), ou ouvrez-le sans proxy s’il est en accès libre.',
-    };
+    // Texte neutre, et le lien d'origine pour le bouton « Ouvrir sans proxy » (http ou https uniquement).
+    return exhaustedNotice(plan, { count: chain.length, known });
   }
   await chrome.storage.session.set({ [key]: { article: plan.article, tried: [...new Set([...tried, plan.from.id])], at: Date.now() } });
   const firstUse = await noteProxyUse(settings, plan.to);

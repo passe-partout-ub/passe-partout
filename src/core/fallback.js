@@ -3,7 +3,7 @@
  * Un article s'ouvre d'abord avec le premier proxy ; si le site n'est pas couvert, on essaie les suivants,
  * en un seul passage, sans jamais réessayer un proxy (ni un modèle identique partagé par plusieurs établissements).
  */
-import { cleanProxiedUrl, ownerOf, proxify } from './proxy.js';
+import { cleanProxiedUrl, isProxiedUrl, ownerOf, proxify } from './proxy.js';
 import { toUrl } from './urls.js';
 
 function templateKey(template) {
@@ -47,6 +47,35 @@ export function planFallback({ pageUrl, chain, known, tried = [] }) {
   const to = nextProxy(chain, [...tried, from.id]);
   if (!to) return { article: article.href, from, exhausted: true };
   return { article: article.href, from, to, url: proxify(article.href, to, known) };
+}
+
+/**
+ * Lien d'origine que le bandeau peut proposer avec « Ouvrir sans proxy » : une adresse http ou https,
+ * et jamais un lien qui passe encore par un proxy (il mènerait à la page de connexion d'un autre site).
+ */
+export function directUrl(article, known = []) {
+  if (typeof article !== 'string' || !/^https?:\/\//i.test(article.trim())) return null;
+  const u = toUrl(article);
+  if (!u || !/^https?:$/.test(u.protocol) || isProxiedUrl(u, known)) return null;
+  return u.href;
+}
+
+/**
+ * Message affiché dans la page du proxy quand tous les établissements ont été essayés (plan « exhausted »).
+ * Le texte est neutre : il ne nomme aucun établissement ni aucun catalogue. « direct » est le lien d'origine
+ * pour le bouton « Ouvrir sans proxy », ou null s'il n'y en a pas de sûr.
+ */
+export function exhaustedNotice(plan, { count = 1, known = [] } = {}) {
+  const direct = directUrl(plan?.article, known);
+  return {
+    action: 'exhausted',
+    text: count > 1 ? 'Aucun de vos établissements ne couvre ce site.' : 'Votre établissement ne couvre pas ce site.',
+    note: direct
+      ? 'Si l’article est en accès libre, ouvrez-le sans proxy. Sinon, cherchez-le dans le catalogue de votre bibliothèque.'
+      : 'Cherchez l’article dans le catalogue de votre bibliothèque.',
+    direct,
+    directLabel: direct ? 'Ouvrir sans proxy' : null,
+  };
 }
 
 /** Rouvrir une page (proxifiée ou non) avec un proxy choisi : adresse d'origine nettoyée, puis ce proxy. */
