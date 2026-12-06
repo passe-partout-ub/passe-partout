@@ -264,7 +264,8 @@ Ce PC efface les données du navigateur. Mettez en favori votre **lien prêt à 
 **Passe-Partout voit-il mes identifiants ou ce que je lis ?**
 Non. Vous vous connectez sur la page de votre établissement. Votre établissement, vos réglages et votre historique restent sur votre ordinateur.
 Les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref ; le texte d'une référence sans DOI que vous collez est envoyé
-à PubMed et à Crossref pour retrouver l'article. Détails :
+à PubMed et à Crossref pour retrouver l'article. L'adresse de contact que Crossref demande aux outils est celle de Passe-Partout,
+jamais la vôtre. Détails :
 [politique de confidentialité](https://passe-partout-ub.github.io/passe-partout/confidentialite.html).
 
 **Y a-t-il des statistiques ?**

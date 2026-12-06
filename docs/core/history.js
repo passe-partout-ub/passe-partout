@@ -45,6 +45,19 @@ export function addToHistory(history, entries) {
   return out.slice(0, HISTORY_MAX);
 }
 
+/** Titre arrivé après l'ouverture : complète les articles de l'historique qui portent ce DOI et n'ont pas encore de titre. */
+export function withTitle(history, doi, title) {
+  if (!doi || !title) return history;
+  const key = String(doi).toLowerCase();
+  let changed = false;
+  const next = history.map((entry) => {
+    if (entry.title || String(entry.doi ?? '').toLowerCase() !== key) return entry;
+    changed = true;
+    return { ...entry, title };
+  });
+  return changed ? next : history;
+}
+
 /** Relit un historique stocké en écartant les entrées abîmées. */
 export function sanitizeHistory(raw) {
   if (!Array.isArray(raw)) return [];

@@ -311,6 +311,36 @@ Avec au moins deux établissements dans « Mes établissements ».
 | 97 | Téléphone | Sur téléphone, ouvrez la version web, puis l'onglet « Réglages » | Sur chaque ligne : la pastille à gauche du nom, les flèches ↑ ↓ à droite ; rien ne passe sous le nom | ☐ |
 | 98 | Petite fenêtre | Sur ordinateur, réduisez la fenêtre de la version web à moins de 600 px de large (ou ouvrez l'application installée), puis « Réglages » | Poignée ⋮⋮, pastille et nom sur la même ligne ; flèches ↑ ↓ à droite | ☐ |
 
+## 24. Titres et notices demandés à Crossref (version 1.3.1)
+
+Passe-Partout n'envoie plus qu'un appel à la fois à Crossref (trois quand l'adresse de contact de l'outil est renseignée),
+et recommence une fois après un refus. Collez ces 17 DOI (les articles de la section 22) :
+
+```
+10.1111/bju.16696
+10.1111/bju.16697
+10.1111/bju.16691
+10.1111/bju.16695
+10.1111/bju.16714
+10.1111/bju.16694
+10.1111/bju.16713
+10.1111/bju.16710
+10.1111/bju.16677
+10.1111/bju.16707
+10.1111/bju.16701
+10.1111/bju.16706
+10.1111/bju.16708
+10.1111/bju.16692
+10.1111/bju.16704
+10.1111/bju.16654
+10.1111/bju.16636
+```
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 99 | Titres d'une longue liste | Collez les 17 DOI | En quelques secondes, chaque ligne affiche le titre de son article ; les titres peuvent arriver l'un après l'autre, mais aucune ligne ne reste sans titre | ☐ |
+| 100 | Export RIS | Ouvrez ces articles (par lots), puis onglet « Historique » → « Tout sélectionner » → « Exporter en RIS » | Le message final n'annonce aucune « notice incomplète » ; dans Zotero, chaque notice a ses auteurs, sa revue et ses pages | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell

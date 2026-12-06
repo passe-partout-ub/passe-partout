@@ -5,10 +5,12 @@
  * - référence sans DOI : ECitMatch (PubMed), puis recherche bibliographique Crossref (3 candidats notés) ;
  * - notices pour l'export RIS : Crossref (DOI), sinon esummary (PMID).
  * Sont envoyés des identifiants d'articles, et le texte des références sans DOI collées par l'utilisateur
- * (aucun cookie, aucun référent).
+ * (aucun cookie, aucun référent). Les appels à Crossref portent l'adresse de contact de l'outil quand elle
+ * est renseignée (CONTACT_EMAIL) : jamais une donnée de l'utilisateur.
  */
 import { candidateFromCrossref, CONFIDENCE_ORDER, pubmedSearchUrl, scoreCandidate } from './bibliography.js';
 import { doiUrl, encodeDoi, normalizeDoi } from './doi.js';
+import { CONTACT_EMAIL } from './project.js';
 import { proxify } from './proxy.js';
 import { recordFromCrossref, recordFromPubmed } from './ris.js';
 import { isFreeUrl, pubmedUrl, toUrl } from './urls.js';
@@ -59,6 +61,61 @@ export function createConcurrencyLimit(max) {
       queue.push({ task, resolve, reject });
       next();
     });
+}
+
+/**
+ * Limites annoncées par Crossref (en-têtes X-Rate-Limit-Limit et X-Concurrency-Limit) :
+ * accès anonyme, ou avec une adresse de contact (paramètre « mailto »).
+ */
+export const CROSSREF_LIMITS = {
+  anonymous: { concurrency: 1, intervalMs: 200, searchIntervalMs: 1000 }, // 5 appels/s, un seul à la fois, 1 recherche/s
+  polite: { concurrency: 3, intervalMs: 100, searchIntervalMs: 334 }, // 10 appels/s, 3 à la fois, 3 recherches/s
+};
+
+/**
+ * Limiteur propre à Crossref : nombre d'appels simultanés, espacement entre deux départs,
+ * espacement plus large entre deux recherches, et pause commune après un refus (HTTP 429).
+ * schedule(task, { search }) ; schedule.pause(ms) retarde tous les départs suivants.
+ */
+export function createCrossrefLimiter({ concurrency = 1, intervalMs = 200, searchIntervalMs = 1000, now = () => Date.now(), sleep = defaultSleep } = {}) {
+  const slots = createConcurrencyLimit(concurrency);
+  let gate = Promise.resolve();
+  let lastStart = -Infinity;
+  let lastSearch = -Infinity;
+  let pausedUntil = -Infinity;
+  // Chacun attend son tour pour partir : les départs sont espacés, même quand plusieurs appels sont en cours.
+  const turn = (search) => {
+    const mine = gate.then(async () => {
+      const at = Math.max(lastStart + intervalMs, search ? lastSearch + searchIntervalMs : -Infinity, pausedUntil);
+      const wait = at - now();
+      if (wait > 0) await sleep(wait);
+      lastStart = now();
+      if (search) lastSearch = lastStart;
+    });
+    gate = mine.then(
+      () => undefined,
+      () => undefined,
+    );
+    return mine;
+  };
+  const schedule = (task, { search = false } = {}) =>
+    slots(async () => {
+      await turn(search);
+      return task();
+    });
+  schedule.pause = (ms) => {
+    pausedUntil = Math.max(pausedUntil, now() + ms);
+  };
+  return schedule;
+}
+
+/** En-tête Retry-After (nombre de secondes, ou date HTTP) en millisecondes ; null s'il est absent ou illisible. */
+export function retryAfterMs(value, nowMs = Date.now()) {
+  if (value == null) return null;
+  const text = String(value).trim();
+  if (/^\d+(?:\.\d+)?$/.test(text)) return Math.round(Number(text) * 1000);
+  const date = Date.parse(text);
+  return Number.isNaN(date) ? null : Math.max(0, date - nowMs);
 }
 
 function timeoutSignal(ms) {
@@ -127,11 +184,20 @@ export function createResolver(options = {}) {
     ncbiIntervalMs = 350,
     timeoutMs = 10000,
     titleTimeoutMs = 2500,
-    concurrency = 6,
-    crossrefIntervalMs = 600, // recherches bibliographiques : une à la fois, sans rafale
+    concurrency = 6, // appels simultanés à doi.org
+    contactEmail = CONTACT_EMAIL, // adresse de contact de l'outil, transmise à Crossref (« mailto »)
     ncbiRetryMs = 1500,
+    crossrefRetryMs = 2000, // attente avant la nouvelle tentative quand Crossref refuse sans dire combien attendre
+    crossrefRetryMaxMs = 10000, // au-delà, on n'attend pas : l'appel échoue comme avant
+    onUpdate = null, // (élément, résolution) : un titre est arrivé après coup
     now,
     sleep,
+  } = options;
+  const crossrefDefaults = contactEmail ? CROSSREF_LIMITS.polite : CROSSREF_LIMITS.anonymous;
+  const {
+    crossrefConcurrency = crossrefDefaults.concurrency,
+    crossrefIntervalMs = crossrefDefaults.intervalMs,
+    crossrefSearchIntervalMs = crossrefDefaults.searchIntervalMs,
   } = options;
 
   const ncbiQueue = createRateLimiter(ncbiIntervalMs, { now, sleep });
@@ -143,19 +209,61 @@ export function createResolver(options = {}) {
       await (sleep ?? defaultSleep)(ncbiRetryMs);
       return ncbiQueue(task);
     });
-  const limit = createConcurrencyLimit(concurrency);
+  const doiLimit = createConcurrencyLimit(concurrency);
   const summaries = new Map(); // pmid → Promise<résumé | null>
   const dois = new Map(); // doi → Promise<{url, via} | {notFound}>
+  const works = new Map(); // doi → Promise<notice Crossref | null>
   const titles = new Map(); // doi → Promise<titre | null>
   const resolutions = new Map(); // clé d'élément → Promise<résolution>
   const citMatches = new Map(); // clé d'une référence → Promise<PMID | null> (ECitMatch)
-  const crossrefQueue = createRateLimiter(crossrefIntervalMs, { now, sleep });
+  const crossrefLimiter = createCrossrefLimiter({ concurrency: crossrefConcurrency, intervalMs: crossrefIntervalMs, searchIntervalMs: crossrefSearchIntervalMs, now, sleep });
 
   async function getJson(url, ms = timeoutMs) {
     const res = await fetchFn(url, { signal: timeoutSignal(ms), credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (res.status === 404) return { notFound: true };
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      const error = new Error(`HTTP ${res.status}`);
+      error.status = res.status;
+      error.retryAfter = res.headers?.get?.('retry-after') ?? null;
+      throw error;
+    }
     return { data: await res.json() };
+  }
+
+  // ---------- Crossref ----------
+
+  /** Adresse d'un appel à Crossref, avec l'adresse de contact de l'outil quand elle est renseignée. */
+  function crossrefUrl(path, query = '') {
+    const params = [query, contactEmail ? `mailto=${encodeURIComponent(contactEmail)}` : ''].filter(Boolean).join('&');
+    return `https://api.crossref.org/${path}${params ? `?${params}` : ''}`;
+  }
+
+  /**
+   * Appel à Crossref, dans les limites qu'il annonce. Après un refus (HTTP 429), une seule nouvelle tentative,
+   * après le délai demandé par l'en-tête Retry-After s'il est lisible ; tous les appels en attente patientent aussi.
+   */
+  async function crossref(url, { search = false } = {}) {
+    const run = () => crossrefLimiter(() => getJson(url), { search });
+    try {
+      return await run();
+    } catch (err) {
+      if (err?.status !== 429) throw err;
+      const wait = retryAfterMs(err.retryAfter, (now ?? Date.now)()) ?? crossrefRetryMs;
+      if (wait > crossrefRetryMaxMs) throw err;
+      crossrefLimiter.pause(wait);
+      return run();
+    }
+  }
+
+  /** Notice Crossref d'un DOI : une seule requête par DOI (adresse, titre, export RIS) ; null si Crossref ne le connaît pas. */
+  function crossrefWork(doi) {
+    const key = doi.toLowerCase();
+    if (!works.has(key)) {
+      const p = crossref(crossrefUrl(`works/${encodeDoi(doi)}`)).then((r) => r.data?.message ?? null);
+      p.catch(() => works.delete(key));
+      works.set(key, p);
+    }
+    return works.get(key);
   }
 
   async function getText(url, ms = timeoutMs) {
@@ -197,7 +305,7 @@ export function createResolver(options = {}) {
 
   async function resolveDoiUrl(doi) {
     try {
-      const r = await limit(() => getJson(`https://doi.org/api/handles/${encodeDoi(doi)}?type=URL`));
+      const r = await doiLimit(() => getJson(`https://doi.org/api/handles/${encodeDoi(doi)}?type=URL`));
       if (r.notFound || r.data?.responseCode === 100) return { notFound: true };
       const value = r.data?.values?.find((v) => v.type === 'URL')?.data?.value;
       if (typeof value === 'string' && toUrl(value)) return { url: value, via: 'doi.org' };
@@ -205,14 +313,8 @@ export function createResolver(options = {}) {
       // doi.org injoignable : on tente Crossref.
     }
     try {
-      const r = await limit(() => getJson(`https://api.crossref.org/works/${encodeDoi(doi)}`));
-      const message = r.data?.message;
-      const value = message?.resource?.primary?.URL;
-      if (typeof value === 'string' && toUrl(value)) {
-        const title = cleanTitle(message?.title?.[0]);
-        if (title && !titles.has(doi.toLowerCase())) titles.set(doi.toLowerCase(), Promise.resolve(title));
-        return { url: value, via: 'crossref' };
-      }
+      const value = (await crossrefWork(doi))?.resource?.primary?.URL;
+      if (typeof value === 'string' && toUrl(value)) return { url: value, via: 'crossref' };
     } catch {
       // Crossref injoignable : dernier recours ci-dessous.
     }
@@ -232,9 +334,13 @@ export function createResolver(options = {}) {
   function titleFor(doi) {
     const key = doi.toLowerCase();
     if (!titles.has(key)) {
-      const p = limit(() => getJson(`https://api.crossref.org/works/${encodeDoi(doi)}`, titleTimeoutMs * 2))
-        .then((r) => cleanTitle(r.data?.message?.title?.[0]))
-        .catch(() => null);
+      const p = crossrefWork(doi).then(
+        (message) => cleanTitle(message?.title?.[0]),
+        () => {
+          titles.delete(key); // Crossref n'a pas répondu : un prochain essai pourra réussir
+          return null;
+        },
+      );
       titles.set(key, p);
     }
     return titles.get(key);
@@ -255,16 +361,19 @@ export function createResolver(options = {}) {
     if (r.notFound) {
       return { status: 'notfound', url: doiUrl(doi), proxy: false, doi, title: knownTitle, message: 'Ce DOI est inconnu de doi.org.' };
     }
-    const title = await withTimeout(titlePromise, titleTimeoutMs, null);
-    return {
+    const title = await withTimeout(titlePromise, titleTimeoutMs, undefined);
+    const result = {
       status: r.via === 'fallback' ? 'fallback' : 'ok',
       url: r.url,
       proxy: needsProxy(r.url),
       doi: used,
-      title,
+      title: title ?? null,
       via: r.via,
       message: r.via === 'fallback' ? "Adresse de l'éditeur introuvable : passage par doi.org." : null,
     };
+    // Le titre n'est pas encore arrivé (Crossref n'accepte que peu d'appels à la fois) : il complétera le résultat.
+    if (title === undefined) result.titlePending = true;
+    return result;
   }
 
   /** DOI d'une citation qui donne aussi un PMID (ou un PMCID) : ils sont conservés, et le PMID sert de secours. */
@@ -364,10 +473,22 @@ export function createResolver(options = {}) {
       }));
       p.then((res) => {
         if (res.status === 'error') resolutions.delete(item.key);
+        else if (res.titlePending) completeTitle(item, p, res);
       });
       resolutions.set(item.key, p);
     }
     return resolutions.get(item.key);
+  }
+
+  /** Le titre arrive après le délai d'attente : le résultat gardé en mémoire est complété, et l'interface prévenue. */
+  function completeTitle(item, promise, res) {
+    titleFor(res.doi).then((title) => {
+      if (resolutions.get(item.key) !== promise) return; // remplacé entre-temps (nouvelle recherche)
+      const { titlePending, ...rest } = res;
+      const updated = title ? { ...rest, title } : rest;
+      resolutions.set(item.key, Promise.resolve(updated));
+      if (title) onUpdate?.(item, updated);
+    });
   }
 
   /** Résout plusieurs éléments ; les PMID sont regroupés en une seule requête esummary. */
@@ -425,8 +546,8 @@ export function createResolver(options = {}) {
   /** Trois candidats Crossref (query.bibliographic), vérifiés champ par champ puis classés. */
   async function crossrefCandidates(citation) {
     const select = 'DOI,title,container-title,short-container-title,issued,published,volume,page,author,type';
-    const url = 'https://api.crossref.org/works?query.bibliographic=' + encodeURIComponent(citation.text) + '&rows=3&select=' + select;
-    const r = await crossrefQueue(() => getJson(url));
+    const url = crossrefUrl('works', 'query.bibliographic=' + encodeURIComponent(citation.text) + '&rows=3&select=' + select);
+    const r = await crossref(url, { search: true });
     const items = r.data?.message?.items ?? [];
     return items
       .map(candidateFromCrossref)
@@ -495,8 +616,8 @@ export function createResolver(options = {}) {
   async function metadataFor(entry) {
     if (entry?.doi) {
       try {
-        const r = await limit(() => getJson(`https://api.crossref.org/works/${encodeDoi(entry.doi)}`));
-        if (r.data?.message) return recordFromCrossref(r.data.message);
+        const message = await crossrefWork(entry.doi);
+        if (message) return recordFromCrossref(message);
       } catch {
         // Crossref injoignable : on tente PubMed.
       }

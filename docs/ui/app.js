@@ -58,6 +58,7 @@ import {
   TYPE_LABELS,
   validateProxy,
   withProxies,
+  withTitle,
   zoteroIdentifiers,
 } from '../core/index.js';
 import { badge } from './badge.js';
@@ -221,7 +222,8 @@ function createApp(platform) {
   };
 
   const catalog = createCatalog(DATA);
-  const resolver = createResolver();
+  // Crossref n'accepte que peu d'appels à la fois : un titre peut arriver après l'affichage de la ligne (onLateTitle).
+  const resolver = createResolver({ onUpdate: onLateTitle });
   const results = new Map(); // clé d'élément → résolution reçue
   const opened = new Set(); // clés ouvertes pendant cette session
   let settings = normalizeSettings(null, catalog);
@@ -271,6 +273,14 @@ function createApp(platform) {
         return res;
       }),
     );
+  }
+
+  /** Titre reçu après coup : la ligne est complétée, et l'historique aussi si l'article a déjà été ouvert. */
+  function onLateTitle(item, res) {
+    results.set(item.key, res);
+    queueRender();
+    const next = withTitle(history, res.doi, res.title);
+    if (next !== history) saveHistory(next);
   }
 
   function update() {

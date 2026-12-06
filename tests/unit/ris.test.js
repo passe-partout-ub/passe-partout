@@ -143,7 +143,7 @@ function fakeFetch({ crossrefDown = false } = {}) {
     const ok = (body) => ({ ok: true, status: 200, json: async () => body });
     if (url.startsWith('https://api.crossref.org/works/')) {
       if (crossrefDown) throw new Error('réseau');
-      const doi = decodeURIComponent(url.slice('https://api.crossref.org/works/'.length));
+      const doi = decodeURIComponent(url.slice('https://api.crossref.org/works/'.length).split('?')[0]);
       const work = Object.values(CROSSREF_WORKS).find((w) => w.DOI.toLowerCase() === doi.toLowerCase());
       return work ? ok({ message: work }) : { ok: false, status: 404, json: async () => ({}) };
     }

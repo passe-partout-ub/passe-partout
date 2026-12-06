@@ -105,7 +105,7 @@ function fakeFetch(routes) {
   return fn;
 }
 
-const quick = { ncbiIntervalMs: 0, crossrefIntervalMs: 0, titleTimeoutMs: 20 };
+const quick = { ncbiIntervalMs: 0, crossrefIntervalMs: 0, crossrefSearchIntervalMs: 0, titleTimeoutMs: 20 };
 const summary = (ref) => ({ body: { result: { uids: [ref.pmid], [ref.pmid]: { uid: ref.pmid, title: 'Titre.', source: ref.fields.journal, pubdate: ref.fields.year, articleids: [{ idtype: 'doi', value: ref.doi }] } } } });
 const handle = (ref, url) => ({ body: { responseCode: 1, values: [{ type: 'URL', data: { value: url } }] } });
 

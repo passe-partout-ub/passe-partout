@@ -30,6 +30,7 @@ import {
   proxyUrlPatterns,
   sanitizeHistory,
   toUrl,
+  withTitle,
 } from './core/index.js';
 import { createChromeStore, openPrivate } from './storage.js';
 
@@ -46,9 +47,16 @@ const CONTENT_SCRIPT_ID = 'pp-needhost';
 const FALLBACK_TTL_MS = 10 * 60 * 1000;
 
 const catalog = createCatalog(DATA);
-const resolver = createResolver();
 // Tout ce qui s'enregistre passe par l'adaptateur unique, qui respecte le mode fantôme (storage.js).
 const store = createChromeStore();
+// Un titre arrivé après l'ouverture (Crossref n'accepte que peu d'appels à la fois) complète l'historique.
+const resolver = createResolver({
+  onUpdate: async (item, res) => {
+    const history = sanitizeHistory(await store.get('history'));
+    const next = withTitle(history, res.doi, res.title);
+    if (next !== history) await store.set('history', next);
+  },
+});
 
 async function loadState() {
   const settings = normalizeSettings(await store.get('settings'), catalog);
