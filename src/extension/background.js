@@ -314,8 +314,8 @@ async function openSelection(text, tab, state) {
   if (!items.length) return flash(tab, '?', 'Passe-Partout : rien de reconnu dans la sélection.');
   // Un seul élément, et rien d'autre dans la sélection qui n'ait été reconnu : on l'ouvre directement.
   if (items.length === 1 && items[0].kind !== 'ref' && !unrecognized.length) return openItem(items[0], tab, state, 'new');
-  // Plusieurs éléments, ou une référence sans DOI à vérifier : on affiche la liste dans une petite fenêtre.
-  // La sélection a été choisie et envoyée par l'utilisateur : la recherche de ses références peut partir.
+  // Plusieurs éléments, une référence sans DOI ou un titre à vérifier : on affiche la liste dans une petite fenêtre.
+  // La sélection a été choisie et envoyée par l'utilisateur : la recherche de ses références, ou du titre, peut partir.
   await showInWindow(text, tab, null, true);
 }
 

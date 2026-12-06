@@ -418,6 +418,82 @@ test('références sans DOI : Entrée vaut validation (liste, puis référence s
   });
 });
 
+// ---------- Recherche par titre : rien ne part avant « Chercher ce titre » ou Entrée ----------
+
+const EURUROL = '10.1016/j.eururo.2024.12.002';
+const TITLE = RECORDS.find((r) => r.doi === EURUROL).title;
+/** Appels qui envoient un titre : la recherche de PubMed (esearch) et la recherche bibliographique de Crossref. */
+const searches = (app, part) => app.external.filter((r) => r.url.includes(part));
+const titleCalls = (app) => searches(app, 'esearch.fcgi').length + searches(app, 'query.bibliographic').length;
+const SURE = `/Sûr/.test(document.querySelector('#result li.item-ref .item-status')?.textContent ?? '')`;
+
+test('titre seul : proposé sans rien envoyer ; « Chercher ce titre » le trouve, Entrée l’ouvre via le proxy', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.paste(TITLE);
+    await app.settled(1);
+    const [row] = await app.rows();
+    assert.deepEqual([row.badge, row.title, row.status, row.buttons], ['Titre', TITLE, 'Recherche non lancée', ['Chercher ce titre', 'Chercher sur PubMed']]);
+    assert.match(await app.text('#result .tip'), /Si c’est le titre d’un article, « Chercher ce titre » \(ou Entrée\) l’envoie à PubMed et à Crossref/);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    assert.equal(titleCalls(app), 0, 'aucun titre ne doit partir au collage');
+    await app.clickText('Chercher ce titre', '#result');
+    await app.wait(SURE);
+    const [found] = await app.rows();
+    assert.deepEqual([found.badge, found.title, found.buttons], ['Titre', TITLE, ['Ouvrir', 'Ce n’est pas ça', 'Chercher sur PubMed']]);
+    assert.match(found.status, /^Sûr.*Trouvé via PubMed/);
+    assert.match(await app.text('#result li.item-ref'), /Eur Urol · 2025/);
+    // PubMed a suffi : une seule recherche, dans les titres, et rien chez Crossref.
+    assert.deepEqual(searches(app, 'esearch.fcgi').map((r) => new URL(r.url).searchParams.get('field')), ['title']);
+    assert.equal(searches(app, 'query.bibliographic').length, 0);
+    await app.enter();
+    assert.deepEqual(await app.tabs(1), [UB + urlOf(EURUROL)]);
+    const [entry] = await app.stored('history');
+    assert.deepEqual([entry.doi, entry.title, entry.proxy], [EURUROL, TITLE, true]);
+  }));
+
+test('titre, revue et année : Entrée cherche et ouvre aussitôt ; titre incomplet : « À vérifier », Entrée n’ouvre rien', { skip }, async () => {
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.paste(`${TITLE} Eur Urol 2025`);
+    await app.settled(1);
+    assert.equal(titleCalls(app), 0);
+    await app.enter();
+    assert.deepEqual(await app.tabs(1), [UB + urlOf(EURUROL)]);
+    // La recherche dans les titres ne rend rien (la revue et l'année n'y sont pas) : elle est refaite dans tous les champs.
+    assert.deepEqual(searches(app, 'esearch.fcgi').map((r) => new URL(r.url).searchParams.get('field')), ['title', null]);
+  });
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    const partial = 'Financial Burden of Metastatic Bladder Cancer';
+    await app.paste(partial);
+    await app.settled(1);
+    await app.enter();
+    assert.match(await app.wait(`document.querySelector('#notice:not([hidden])')?.innerText`), /Titre à vérifier : comparez le titre trouvé au vôtre/);
+    const [row] = await app.rows();
+    assert.equal(row.title, TITLE);
+    assert.match(row.status, /^À vérifier/);
+    assert.match(await app.text('#result li.item-ref'), new RegExp(`Votre texte : ${partial}`));
+    assert.deepEqual(await app.tabs(0), []);
+    // Le titre a été comparé : « Ouvrir » l'ouvre.
+    await app.clickText('Ouvrir', '#result');
+    assert.deepEqual(await app.tabs(1), [UB + urlOf(EURUROL)]);
+  });
+});
+
+test('titre entre guillemets reçu par un lien « ?text= » : proposé, pas cherché ; seul le passage part', { skip }, () =>
+  scenario({ path: `?etab=u-bordeaux&text=${encodeURIComponent(`Tu as lu « ${TITLE} » ?`)}`, audience: false }, async (app) => {
+    await app.settled(1);
+    assert.match(await app.wait(`document.querySelector('#notice:not([hidden])')?.innerText`), /Si c’est le titre d’un article, cliquez sur « Chercher ce titre »/);
+    assert.match(await app.text('#result .tip'), /envoie le passage entre guillemets à PubMed et à Crossref/);
+    assert.equal((await app.rows())[0].title, TITLE);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    assert.equal(titleCalls(app), 0);
+    assert.equal(await app.evaluate('location.hostname'), 'localhost');
+    await app.clickText('Chercher ce titre', '#result');
+    await app.wait(SURE);
+    const sent = searches(app, 'esearch.fcgi').map((r) => new URL(r.url).searchParams.get('term'));
+    assert.deepEqual(sent, ['The Financial Burden of Localized Metastatic Bladder Cancer']);
+    assert.equal(await app.evaluate('location.hostname'), 'localhost');
+  }));
+
 test('référence sans DOI reçue par un lien « ?text= » : pas de recherche sans un clic', { skip }, () =>
   scenario({ path: `?etab=u-bordeaux&text=${encodeURIComponent(NELSON.text)}`, audience: false }, async (app) => {
     await app.settled(1);

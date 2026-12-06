@@ -54,7 +54,7 @@ test('11. extension chargée non empaquetée : la fenêtre s’affiche et ouvre 
   }
 });
 
-test('extension : « Ouvrir la sélection » vaut validation, la référence sans DOI est cherchée aussitôt', { skip }, async () => {
+test('extension : « Ouvrir la sélection » vaut validation, la référence sans DOI ou le titre est cherché aussitôt', { skip }, async () => {
   const [NELSON] = REFS;
   const calls = (popup) => popup.external.filter((r) => r.url.includes('ecitmatch.cgi')).length;
   // Texte transmis par le clic droit : la recherche part sans autre validation.
@@ -65,6 +65,18 @@ test('extension : « Ouvrir la sélection » vaut validation, la référence san
     assert.deepEqual(selected.errors, []);
   } finally {
     await selected.close();
+  }
+  // Un titre sélectionné dans une page : même règle, la recherche par titre part aussitôt.
+  const title = RECORDS.find((r) => r.doi === '10.1016/j.eururo.2024.12.002').title;
+  const selectedTitle = await suite.extensionPopup({ settings: settingsFor('u-bordeaux'), path: 'popup.html?mode=window', pending: { text: title, windowId: null, validated: true } });
+  try {
+    await selectedTitle.wait(`/Sûr/.test(document.querySelector('#result li.item-ref .item-status')?.textContent ?? '')`);
+    const [row] = await selectedTitle.rows();
+    assert.deepEqual([row.badge, row.title], ['Titre', title]);
+    assert.equal(selectedTitle.external.filter((r) => r.url.includes('esearch.fcgi')).length, 1);
+    assert.deepEqual(selectedTitle.errors, []);
+  } finally {
+    await selectedTitle.close();
   }
   // Le même texte, simplement collé dans la fenêtre : il attend.
   const pasted = await suite.extensionPopup({ settings: settingsFor('u-bordeaux') });

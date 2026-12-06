@@ -9,7 +9,7 @@ Passe-Partout ouvre vos articles scientifiques **via le proxy documentaire de vo
 pour accéder au texte intégral auquel il est abonné, même hors du campus. Plus de 100 établissements français sont prêts
 à l'emploi : universités (dont les 35 qui ont une faculté de médecine), écoles, organismes de recherche et bibliothèques.
 
-Collez un lien, un DOI, un PMID ou toute une liste de références, puis appuyez sur Entrée : l'article s'ouvre,
+Collez un lien, un DOI, un PMID, le titre d'un article ou toute une liste de références, puis appuyez sur Entrée : l'article s'ouvre,
 et vous vous connectez avec vos identifiants si nécessaire.
 
 Comment ça marche, en détail : [page Info](https://passe-partout-ub.github.io/passe-partout/info.html),
@@ -66,7 +66,8 @@ Passe-Partout reconnaît :
 - les liens PubMed et les PMID (`PMID: 39725555`, ou un nombre seul) ;
 - une citation copiée de PubMed (bouton « Cite ») : son DOI, son PMID et son PMCID ne font qu'un seul article ;
 - les liens Google Scholar et Google, dont il extrait la vraie adresse ;
-- les références d'une bibliographie, **même sans DOI** (voir ci-dessous).
+- les références d'une bibliographie, **même sans DOI** (voir ci-dessous) ;
+- le **titre d'un article**, seul ou avec la revue, l'année ou l'auteur (voir ci-dessous).
 
 Avec l'extension, le **clic droit** propose aussi :
 - « Ouvrir via Passe-Partout » sur un lien ;
@@ -117,6 +118,22 @@ Pour ne rien laisser derrière vous (PC partagé, recherche confidentielle) : **
 - **Version web** : elle ne peut pas imposer la navigation privée. Ouvrez-la vous-même dans une fenêtre privée (Ctrl+Maj+N),
   avec votre lien prêt à l'emploi.
 - À la désactivation, l'historique repart de zéro.
+
+### Chercher un article par son titre
+
+Vous n'avez que le titre (une diapositive, un message, un cours) ? Collez-le. Quand le texte ne contient ni lien, ni DOI, ni PMID
+et qu'il ressemble à un titre (un seul paragraphe d'au moins quatre mots), Passe-Partout propose **Chercher ce titre**.
+
+- Le titre peut être seul, ou suivi de la revue et de l'année, ou précédé des auteurs
+  (« The Financial Burden of Localized and Metastatic Bladder Cancer Eur Urol 2025 »).
+- Dans une phrase, mettez-le entre guillemets (« … » ou "…") : seul ce passage est cherché.
+- La recherche se fait dans **PubMed**, puis, à défaut, dans **Crossref**. Le résultat affiche le titre et la revue trouvés, avec les
+  niveaux de confiance et les boutons des références sans DOI (ci-dessous) : **Sûr** si le titre est le même ; **À vérifier**
+  s'il ressemble seulement, ou si plusieurs articles portent ce titre (précisez alors la revue et l'année) ; **Introuvable** sinon.
+- **Entrée** lance la recherche, et n'ouvre directement l'article que s'il est « sûr ».
+
+Rien n'est envoyé tant que vous n'avez pas cliqué sur « Chercher ce titre » ou appuyé sur Entrée, et un titre n'est jamais repris
+du presse-papiers. Le texte (ou le seul passage entre guillemets) est alors envoyé à PubMed (NCBI) et à Crossref.
 
 ### Références sans DOI (bibliographie collée)
 
@@ -300,8 +317,8 @@ Ce PC efface les données du navigateur. Mettez en favori votre **lien prêt à 
 
 **Passe-Partout voit-il mes identifiants ou ce que je lis ?**
 Non. Vous vous connectez sur la page de votre établissement. Votre établissement, vos réglages et votre historique restent sur votre ordinateur.
-Les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref ; le texte d'une référence sans DOI que vous collez est envoyé
-à PubMed et à Crossref pour retrouver l'article. Quand l'adresse de contact de l'outil est renseignée, le DOI est aussi envoyé à
+Les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref ; le texte d'une référence sans DOI, ou d'un titre, que vous faites
+chercher est envoyé à PubMed et à Crossref pour retrouver l'article. Quand l'adresse de contact de l'outil est renseignée, le DOI est aussi envoyé à
 Unpaywall, pour savoir si l'article existe en accès libre. Cette adresse, que demandent Crossref et Unpaywall, est celle de Passe-Partout,
 jamais la vôtre. Détails :
 [politique de confidentialité](https://passe-partout-ub.github.io/passe-partout/confidentialite.html).
@@ -324,7 +341,7 @@ HTML, CSS et JavaScript (modules ES) sans dépendance ni framework. Node.js 22 o
 
 ```
 src/core/       logique pure, sans DOM : reconnaissance, proxys, nettoyage, bascule, résolution PMID/DOI,
-                bibliographies sans DOI, historique, export RIS, réglages
+                bibliographies sans DOI, recherche par titre, historique, export RIS, réglages
 src/core/data/  proxys-france.json : la liste des établissements (voir CONTRIBUTING.md)
 src/ui/         interface commune (popup, onglet d'accueil de l'extension, version web)
 src/extension/  manifeste MV3, service worker (clic droit, bascule), script de détection, adaptateur

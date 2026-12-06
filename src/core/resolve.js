@@ -3,10 +3,11 @@
  * - PMID → DOI : NCBI E-utilities (esummary, par lots), puis elink prlinks s'il n'y a pas de DOI ;
  * - DOI → URL de l'éditeur : API de doi.org, puis Crossref, puis https://doi.org/<DOI> ;
  * - référence sans DOI : ECitMatch (PubMed), puis recherche bibliographique Crossref (3 candidats notés) ;
+ * - titre seul : recherche PubMed (esearch, dans les titres), puis Crossref, chaque candidat noté sur son titre ;
  * - notices pour l'export RIS : Crossref (DOI), sinon esummary (PMID) ;
  * - accès libre : PMCID du résumé PubMed (hors embargo), et Unpaywall si l'adresse de contact est renseignée.
- * Sont envoyés des identifiants d'articles, et le texte des références sans DOI collées par l'utilisateur
- * (aucun cookie, aucun référent). Les appels à Crossref portent l'adresse de contact de l'outil quand elle
+ * Sont envoyés des identifiants d'articles, et le texte des références sans DOI et des titres que l'utilisateur
+ * a demandé de chercher (aucun cookie, aucun référent). Les appels à Crossref portent l'adresse de contact de l'outil quand elle
  * est renseignée (CONTACT_EMAIL) : jamais une donnée de l'utilisateur.
  */
 import { freePmc, parseUnpaywall } from './access.js';
@@ -15,11 +16,16 @@ import { doiUrl, encodeDoi, normalizeDoi } from './doi.js';
 import { CONTACT_EMAIL } from './project.js';
 import { proxify } from './proxy.js';
 import { recordFromCrossref, recordFromPubmed } from './ris.js';
+import { candidateFromPubmed, pubmedTitleTerm, rankTitleCandidates, scoreTitleCandidate } from './title.js';
 import { isFreeUrl, pubmedUrl, toUrl } from './urls.js';
 
 export const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
 export const NCBI_TOOL = 'passe-partout';
 const ESUMMARY_BATCH = 200;
+// Recherche par titre : résultats demandés à PubMed (les plus pertinents), et candidats gardés une fois notés.
+// Les premiers résultats sont parfois des commentaires (« Re: … ») de l'article cherché : il en faut plus de trois.
+const TITLE_PUBMED_RESULTS = 10;
+const TITLE_PUBMED_KEPT = 3;
 
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -554,7 +560,7 @@ export function createResolver(options = {}) {
     const wanted = (i) => i.kind === 'pmid' || (i.kind === 'doi' && i.pmid);
     const pending = [...new Set(items.filter((i) => wanted(i) && !resolutions.has(i.key) && !summaries.has(i.pmid)).map((i) => i.pmid))];
     if (pending.length) fetchSummaries(pending);
-    const refs = items.filter((i) => i.kind === 'ref' && !resolutions.has(i.key) && !citMatches.has(i.key));
+    const refs = items.filter((i) => i.kind === 'ref' && !i.citation?.byTitle && !resolutions.has(i.key) && !citMatches.has(i.key));
     if (refs.length) fetchCitMatches(refs);
     return items.map(resolveItem);
   }
@@ -600,17 +606,25 @@ export function createResolver(options = {}) {
     return citMatches.get(item.key);
   }
 
-  /** Trois candidats Crossref (query.bibliographic), vérifiés champ par champ puis classés. */
+  const byConfidence = (a, b) => CONFIDENCE_ORDER[a.confidence] - CONFIDENCE_ORDER[b.confidence] || b.score - a.score;
+
+  /**
+   * Trois candidats Crossref (query.bibliographic), notés puis classés. Référence : son texte entier est envoyé, et
+   * chaque candidat est vérifié champ par champ. Titre : seul le passage cherché est envoyé, et c'est le titre qui est noté.
+   */
   async function crossrefCandidates(citation) {
     const select = 'DOI,title,container-title,short-container-title,issued,published,volume,page,author,type';
-    const url = crossrefUrl('works', 'query.bibliographic=' + encodeURIComponent(citation.text) + '&rows=3&select=' + select);
+    const text = citation.byTitle ? citation.query : citation.text;
+    const url = crossrefUrl('works', 'query.bibliographic=' + encodeURIComponent(text) + '&rows=3&select=' + select);
     const r = await crossref(url, { search: true });
     const items = r.data?.message?.items ?? [];
+    const score = citation.byTitle ? (c) => ({ ...scoreTitleCandidate(citation, c), via: 'crossref' }) : (c) => scoreCandidate(citation, c);
     return items
       .map(candidateFromCrossref)
       .filter((c) => c.doi)
-      .map((c) => ({ ...c, ...scoreCandidate(citation, c) }))
-      .sort((a, b) => CONFIDENCE_ORDER[a.confidence] - CONFIDENCE_ORDER[b.confidence] || b.score - a.score);
+      .map((c) => ({ ...c, title: cleanTitle(c.title) })) // les titres de Crossref portent parfois des balises (« <scp>…</scp> »)
+      .map((c) => ({ ...c, ...score(c) }))
+      .sort(byConfidence);
   }
 
   async function resolveCandidate(item, candidates, index, via, rejected = index > 0) {
@@ -632,6 +646,7 @@ export function createResolver(options = {}) {
   }
 
   async function resolveRef(item) {
+    if (item.citation?.byTitle) return resolveTitle(item);
     let pmid = null;
     try {
       pmid = await citMatchFor(item);
@@ -654,9 +669,115 @@ export function createResolver(options = {}) {
     return resolveCandidate(item, candidates, 0, 'crossref');
   }
 
+  // ---------- Recherche par titre : PubMed (esearch), puis Crossref ----------
+
+  /** PMID des articles les plus pertinents pour ces mots (10 au plus) : dans les titres (field), ou dans tous les champs. */
+  async function pubmedSearch(term, field) {
+    const url = `${EUTILS}/esearch.fcgi?db=pubmed&retmode=json&retmax=${TITLE_PUBMED_RESULTS}&sort=relevance${field ? `&field=${field}` : ''}&tool=${tool}&term=${encodeURIComponent(term)}`;
+    const response = await ncbi(() => getJson(url));
+    const ids = response?.data?.esearchresult?.idlist;
+    return Array.isArray(ids) ? ids.filter((id) => /^\d{1,9}$/.test(id)) : [];
+  }
+
+  /**
+   * Candidats PubMed pour un titre. La recherche se fait dans les titres ; si elle ne donne rien (le texte contient
+   * aussi la revue, l'année ou un auteur), elle est refaite dans tous les champs. Les résumés sont demandés en une
+   * seule requête, chaque article est noté sur son titre, et les trois meilleurs sont gardés.
+   */
+  async function pubmedTitleCandidates(search) {
+    const term = pubmedTitleTerm(search.query);
+    if (!term) return [];
+    let ids = await pubmedSearch(term, 'title');
+    if (!ids.length) ids = await pubmedSearch(term, null);
+    const missing = ids.filter((id) => !summaries.has(id));
+    if (missing.length) fetchSummaries(missing);
+    const found = await Promise.all(ids.map((id) => summaryFor(id)));
+    return found
+      .filter(Boolean)
+      .map(candidateFromPubmed)
+      .map((c) => ({ ...c, ...scoreTitleCandidate(search, c), via: 'pubmed' }))
+      .filter((c) => c.confidence !== 'introuvable')
+      .sort(byConfidence)
+      .slice(0, TITLE_PUBMED_KEPT);
+  }
+
+  /** Résultat d'une recherche par titre pour le candidat n° index (crossrefAsked : Crossref a déjà été interrogé). */
+  async function titleResult(item, candidates, index, { crossrefAsked, rejected = false }) {
+    const candidate = candidates[index];
+    if (!candidate) {
+      return {
+        status: 'notfound',
+        kind: 'ref',
+        confidence: 'introuvable',
+        candidates,
+        index,
+        crossrefAsked,
+        url: pubmedSearchUrl(item.citation),
+        proxy: false,
+        message: rejected ? 'Plus d’autre candidat : cherchez sur PubMed.' : 'Aucun article ne porte ce titre, ni un titre proche.',
+      };
+    }
+    // Un article de PubMed garde son PMID (et sa version libre dans PubMed Central) ; un article de Crossref passe par son DOI.
+    const r = candidate.pmid ? await resolvePmid(candidate.pmid) : await resolveDoi(candidate.doi, null, candidate.title);
+    const note = candidate.ambiguous ? 'Plusieurs articles portent ce titre : vérifiez la revue et l’année.' : null;
+    return {
+      ...r,
+      kind: 'ref',
+      confidence: candidate.confidence,
+      candidates,
+      index,
+      crossrefAsked,
+      title: r.title ?? candidate.title,
+      journal: r.journal ?? candidate.journal,
+      year: r.year ?? candidate.year,
+      via: candidate.via,
+      message: [note, r.message].filter(Boolean).join(' ') || null,
+    };
+  }
+
+  /**
+   * Recherche par titre : PubMed d'abord. Si un seul de ses articles porte ce titre, c'est lui, et rien n'est envoyé à
+   * Crossref. Sinon Crossref est interrogé aussi, et les candidats des deux sont classés ensemble.
+   */
+  async function resolveTitle(item) {
+    const search = item.citation;
+    let fromPubmed = [];
+    let pubmedDown = false;
+    try {
+      fromPubmed = await pubmedTitleCandidates(search);
+    } catch {
+      pubmedDown = true; // PubMed injoignable : on passe à Crossref
+    }
+    const first = rankTitleCandidates(fromPubmed);
+    if (first[0]?.confidence === 'sûr') return titleResult(item, first, 0, { crossrefAsked: false });
+    let fromCrossref = [];
+    let crossrefDown = false;
+    try {
+      fromCrossref = await crossrefCandidates(search);
+    } catch {
+      crossrefDown = true;
+    }
+    const candidates = rankTitleCandidates([...fromPubmed, ...fromCrossref]);
+    if (!candidates.length && crossrefDown) {
+      const message = pubmedDown ? 'PubMed et Crossref n’ont pas répondu : réessayez dans un instant.' : 'Crossref n’a pas répondu : réessayez, ou cherchez sur PubMed.';
+      return { ...fallbackFor(item), status: 'error', message };
+    }
+    return titleResult(item, candidates, 0, { crossrefAsked: !crossrefDown });
+  }
+
+  /** « Ce n'est pas ça » pour un titre : candidat suivant ; une fois ceux de PubMed écartés, Crossref est interrogé. */
+  async function nextTitleCandidate(item, current) {
+    const list = current?.candidates ?? [];
+    const index = (current?.index ?? 0) + 1;
+    if (list[index] || current?.crossrefAsked) return titleResult(item, list, index, { crossrefAsked: !!current?.crossrefAsked, rejected: true });
+    const more = rankTitleCandidates(await crossrefCandidates(item.citation), { except: list });
+    return titleResult(item, more, 0, { crossrefAsked: true, rejected: true });
+  }
+
   /** « Ce n'est pas ça » : candidat suivant (après un résultat PubMed, on demande des candidats à Crossref). */
   function nextCandidate(item, current) {
     const promise = (async () => {
+      if (item.citation?.byTitle) return nextTitleCandidate(item, current);
       if (current?.via === 'pubmed') {
         const others = (await crossrefCandidates(item.citation)).filter((c) => c.doi?.toLowerCase() !== current.doi?.toLowerCase());
         return resolveCandidate(item, others, 0, 'crossref', true);
@@ -664,7 +785,12 @@ export function createResolver(options = {}) {
       return resolveCandidate(item, current?.candidates ?? [], (current?.index ?? 0) + 1, 'crossref');
     })().catch(() => ({ ...fallbackFor(item), status: 'error', message: 'Crossref n’a pas répondu.' }));
     resolutions.set(item.key, promise);
-    promise.then((res) => completeLater(item, promise, res));
+    promise.then((res) => {
+      // Une erreur n'est pas gardée en mémoire : une nouvelle recherche pourra réussir.
+      if (res.status === 'error') {
+        if (resolutions.get(item.key) === promise) resolutions.delete(item.key);
+      } else completeLater(item, promise, res);
+    });
     return promise;
   }
 

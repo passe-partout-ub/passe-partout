@@ -142,6 +142,7 @@
             <tr><td>Un lien proxifié par un autre établissement</td><td>Retrouve l'article d'origine ; ne l'ouvre jamais tel quel</td><td>L'article, via votre proxy à vous</td></tr>
             <tr><td>Une liste de références</td><td>Reconnaît chaque élément</td><td>La liste, avec « Ouvrir » sur chaque ligne, et « Tout ouvrir » sur ordinateur</td></tr>
             <tr><td>Une référence sans DOI<br><code>Nelson JB… J Urol. 1994;152(6 Pt 2):2341-3.</code></td><td>La cherche dans PubMed, puis dans Crossref, et vérifie l'année, les pages, le volume, l'auteur et la revue</td><td>L'article, via le proxy, avec un niveau de confiance (sûr, à vérifier, introuvable)</td></tr>
+            <tr><td>Le titre d'un article, seul, ou avec la revue, l'année ou l'auteur</td><td>Propose « Chercher ce titre », puis le cherche dans PubMed et dans Crossref</td><td>L'article qui porte ce titre, via le proxy, avec le même niveau de confiance</td></tr>
           </tbody>
         </table>
       </div>
@@ -186,6 +187,9 @@
         <div><dt>Références sans DOI</dt><dd>Une bibliographie copiée d'un article ou d'un PDF, numérotée ou non, même sans DOI. Après votre
           validation (Entrée ou « Chercher »), chaque référence est cherchée dans PubMed, puis dans Crossref, et affichée avec un niveau
           de confiance. « Tout ouvrir » n'ouvre que les références sûres ; les lignes non reconnues sont listées à part.</dd></div>
+        <div><dt>Recherche par titre</dt><dd>Un titre copié d'une diapositive ou d'un message, sans lien ni DOI : après votre validation
+          (Entrée ou « Chercher ce titre »), il est cherché dans PubMed, puis dans Crossref. Dans une phrase, mettez-le entre guillemets :
+          seul ce passage est cherché. Entrée n'ouvre l'article que s'il porte bien ce titre.</dd></div>
         <div><dt>Historique</dt><dd>Les 100 derniers articles ouverts, conservés uniquement sur cet ordinateur, à rouvrir ou à effacer.</dd></div>
         <div><dt>Export vers Zotero</dt><dd>Dans l'historique, cochez des articles : copiez leurs identifiants pour la baguette magique de
           Zotero, ou exportez-les dans un fichier RIS (Zotero, EndNote, Mendeley), avec le lien sans proxy.</dd></div>
@@ -214,7 +218,7 @@
         <div class="info-card">
           <h3>Quittent votre ordinateur</h3>
           <p>Les identifiants d'articles (DOI, PMID), envoyés à des services publics, <!-- contact:oui -->PubMed (NCBI), doi.org, Crossref et Unpaywall,<!-- contact:non -->PubMed (NCBI), doi.org et Crossref,<!-- contact:fin -->
-            pour retrouver l'article et savoir s'il est en accès libre. Pour une référence sans DOI, son texte est envoyé
+            pour retrouver l'article et savoir s'il est en accès libre. Pour une référence sans DOI ou un titre, le texte est envoyé
             à PubMed et à Crossref, seulement après votre validation.</p>
         </div>
       </div>

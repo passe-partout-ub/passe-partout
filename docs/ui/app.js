@@ -81,11 +81,17 @@ const PRIVATE_BLOCKED = 'private-blocked';
 const TABS = ['open', 'history', 'settings'];
 
 const KIND_LABELS = { doi: 'DOI', pmid: 'PMID', url: 'Lien', proxied: 'Proxifié', foreign: 'Proxifié', free: 'Gratuit', ref: 'Réf.' };
-// Références sans DOI : niveau de confiance du rapprochement avec un article.
+// Références sans DOI et recherches par titre : niveau de confiance du rapprochement avec un article
+// (hint : pour une référence ; titleHint : pour un titre).
 const CONFIDENCE = {
-  sûr: { label: 'Sûr', cls: 'conf-sure', hint: 'Année, pages, volume, premier auteur et revue concordent.' },
-  'à vérifier': { label: 'À vérifier', cls: 'conf-check', hint: 'Une partie seulement concorde : comparez le titre trouvé à votre référence.' },
-  introuvable: { label: 'Introuvable', cls: 'conf-none', hint: 'Aucun article ne correspond à cette référence.' },
+  sûr: { label: 'Sûr', cls: 'conf-sure', hint: 'Année, pages, volume, premier auteur et revue concordent.', titleHint: 'Le titre trouvé est le même que le vôtre.' },
+  'à vérifier': {
+    label: 'À vérifier',
+    cls: 'conf-check',
+    hint: 'Une partie seulement concorde : comparez le titre trouvé à votre référence.',
+    titleHint: 'Le titre trouvé ressemble au vôtre sans être le même, ou plusieurs articles le portent : comparez avant d’ouvrir.',
+  },
+  introuvable: { label: 'Introuvable', cls: 'conf-none', hint: 'Aucun article ne correspond à cette référence.', titleHint: 'Aucun article ne porte ce titre.' },
 };
 const STATUS_LABELS = {
   pending: 'Recherche…',
@@ -141,9 +147,9 @@ const TEMPLATE = `
   </div>
 
   <section id="panel-open" role="tabpanel" aria-labelledby="tab-open">
-    <label for="input" class="sr-only">Lien, DOI, PMID ou liste de références</label>
+    <label for="input" class="sr-only">Lien, DOI, PMID, titre ou liste de références</label>
     <textarea id="input" rows="3" spellcheck="false" autocomplete="off" enterkeyhint="go"
-      placeholder="Collez un lien, un DOI, un PMID… ou une liste de références"></textarea>
+      placeholder="Collez un lien, un DOI, un PMID, un titre… ou une liste de références"></textarea>
     <p class="hint">Entrée : ouvrir · Maj+Entrée : retour à la ligne</p>
     <div class="page-actions" id="page-actions" hidden></div>
     <div id="result"></div>
@@ -240,8 +246,9 @@ function createApp(platform) {
   const resolver = createResolver({ onUpdate: onLateTitle });
   const results = new Map(); // clé d'élément → résolution reçue
   const opened = new Set(); // clés ouvertes pendant cette session
-  // Références sans DOI dont la recherche a été demandée. Leur texte n'est envoyé à PubMed et à Crossref qu'après
-  // une validation : Entrée, « Chercher les N références », « Chercher », ou la commande du clic droit.
+  // Références sans DOI et titres dont la recherche a été demandée. Leur texte n'est envoyé à PubMed et à Crossref
+  // qu'après une validation : Entrée, « Chercher les N références », « Chercher », « Chercher ce titre », ou la
+  // commande du clic droit.
   const searched = new Set();
   let settings = normalizeSettings(null, catalog);
   let chain = []; // proxys choisis, dans l'ordre de priorité, sans doublon
@@ -290,7 +297,7 @@ function createApp(platform) {
 
   // ---------- Saisie et analyse ----------
 
-  /** Référence sans DOI qui attend encore la validation de l'utilisateur pour être cherchée. */
+  /** Référence sans DOI, ou titre, qui attend encore la validation de l'utilisateur pour être cherché. */
   const awaitsSearch = (item) => item.kind === 'ref' && !searched.has(item.key) && !results.has(item.key);
 
   /** Lance la recherche des références en attente (toutes celles de la liste, par défaut). */
@@ -357,8 +364,8 @@ function createApp(platform) {
     const text = await platform.clipboard.read();
     if (!text || !text.trim() || text === ui.input.value) return;
     if (dirty && ui.input.value.trim()) return;
-    // Seulement des liens et identifiants : une référence sans DOI (texte libre) n'est jamais envoyée
-    // à PubMed ou Crossref sans que l'utilisateur l'ait collée lui-même.
+    // Seulement des liens et identifiants : une référence sans DOI ou un titre (texte libre) n'est jamais repris
+    // du presse-papiers, ni envoyé à PubMed ou Crossref sans que l'utilisateur l'ait collé lui-même.
     const found = analyze(text).items;
     if (!found.length || found.some((it) => it.kind === 'ref')) return;
     setInput(text, !$('main-ui').hidden);
@@ -405,7 +412,7 @@ function createApp(platform) {
   function renderResult() {
     if (!items.length) {
       if (!ui.input.value.trim()) return [];
-      return [h('p', { class: 'empty' }, 'Rien de reconnu. Collez un lien, un DOI (10.xxxx/…), un PMID (« PMID: 12345678 ») ou une bibliographie.')];
+      return [h('p', { class: 'empty' }, 'Rien de reconnu. Collez un lien, un DOI (10.xxxx/…), un PMID (« PMID: 12345678 »), une bibliographie ou le titre d’un article.')];
     }
     const duplicates = findDuplicates(items.map((it) => ({ key: it.key, res: resOf(it) })));
     return [...(items.length === 1 ? renderSingle(items[0]) : renderList(duplicates)), unrecognizedBox()];
@@ -482,11 +489,20 @@ function createApp(platform) {
     return item.kind === 'proxied' ? !!item.cleanUrl : !!res?.proxy;
   }
 
-  /** Message quand une référence ne peut pas s'ouvrir directement (Entrée, partage). */
-  function refWarning(res) {
+  /** Message quand une référence, ou un titre, ne peut pas s'ouvrir directement (Entrée, partage). */
+  function refWarning(item, res) {
+    const byTitle = !!item.citation?.byTitle;
     if (res?.status === 'error') return res.message;
-    if (res?.confidence === 'à vérifier') return 'Référence à vérifier : comparez le titre trouvé à votre référence, puis cliquez sur « Ouvrir », ou sur « Ce n’est pas ça ».';
-    return 'Aucun article trouvé pour cette référence : cherchez-le sur PubMed.';
+    // Plusieurs articles portent le titre cherché : c'est la revue et l'année qu'il faut regarder.
+    if (res?.candidates?.[res.index]?.ambiguous) {
+      return 'Plusieurs articles portent ce titre : vérifiez la revue et l’année, puis cliquez sur « Ouvrir », ou sur « Ce n’est pas ça » pour voir le suivant.';
+    }
+    if (res?.confidence === 'à vérifier') {
+      return byTitle
+        ? 'Titre à vérifier : comparez le titre trouvé au vôtre, puis cliquez sur « Ouvrir », ou sur « Ce n’est pas ça ».'
+        : 'Référence à vérifier : comparez le titre trouvé à votre référence, puis cliquez sur « Ouvrir », ou sur « Ce n’est pas ça ».';
+    }
+    return byTitle ? 'Aucun article trouvé pour ce titre : cherchez-le sur PubMed.' : 'Aucun article trouvé pour cette référence : cherchez-le sur PubMed.';
   }
 
   function searchPubmed(item) {
@@ -543,6 +559,7 @@ function createApp(platform) {
 
   function refRow(item, status, { single = false } = {}) {
     const res = resOf(item);
+    const byTitle = !!item.citation.byTitle; // recherche par titre : les mêmes boutons, d'autres mots
     const found = !!res && res.status !== 'notfound' && res.status !== 'error';
     const conf = res && res.status !== 'error' ? CONFIDENCE[res.confidence] : null;
     const title = found && res.title ? res.title : item.label;
@@ -570,29 +587,37 @@ function createApp(platform) {
       actions.push(
         h(
           'button',
-          { type: 'button', class: single ? 'primary' : 'small', 'data-focus-id': `search:${item.key}`, title: 'Chercher cet article : le texte de la référence est envoyé à PubMed et à Crossref', onclick: () => searchRefs([item]) },
-          single ? 'Chercher cette référence' : 'Chercher',
+          {
+            type: 'button',
+            class: single ? 'primary' : 'small',
+            'data-focus-id': `search:${item.key}`,
+            title: byTitle ? 'Chercher cet article : ce titre est envoyé à PubMed et à Crossref' : 'Chercher cet article : le texte de la référence est envoyé à PubMed et à Crossref',
+            onclick: () => searchRefs([item]),
+          },
+          byTitle ? 'Chercher ce titre' : single ? 'Chercher cette référence' : 'Chercher',
         ),
       );
     }
     actions.push(
       h(
         'button',
-        { type: 'button', class: found || waiting ? 'small ghost' : single ? 'primary' : 'small', 'data-focus-id': `pubmed:${item.key}`, title: 'Rechercher cette référence sur PubMed', onclick: () => searchPubmed(item) },
+        { type: 'button', class: found || waiting ? 'small ghost' : single ? 'primary' : 'small', 'data-focus-id': `pubmed:${item.key}`, title: byTitle ? 'Rechercher ce titre sur PubMed' : 'Rechercher cette référence sur PubMed', onclick: () => searchPubmed(item) },
         'Chercher sur PubMed',
       ),
     );
     return h(
       'li',
       { class: `item item-ref status-${res || waiting ? status : 'pending'}` },
-      h('span', { class: 'badge kind-ref', title: 'Référence sans DOI' }, item.n ? `Réf. ${item.n}` : 'Réf.'),
+      h('span', { class: 'badge kind-ref', title: byTitle ? 'Recherche par titre' : 'Référence sans DOI' }, byTitle ? 'Titre' : item.n ? `Réf. ${item.n}` : 'Réf.'),
       h(
         'div',
         { class: 'item-main' },
         h('div', { class: 'item-title', title }, title),
         where ? h('div', { class: 'item-sub' }, where) : null,
-        found && res.title && foldText(res.title) !== foldText(item.citation.title || item.citation.text) ? h('div', { class: 'item-sub', title: item.citation.text }, `Votre référence : ${item.label}`) : null,
-        h('div', { class: 'item-status' }, conf ? h('span', { class: `conf ${conf.cls}`, title: conf.hint }, conf.label) : null, statusText),
+        found && res.title && foldText(res.title) !== foldText(item.citation.title || item.citation.text)
+          ? h('div', { class: 'item-sub', title: item.citation.text }, `${byTitle ? 'Votre texte' : 'Votre référence'} : ${item.label}`)
+          : null,
+        h('div', { class: 'item-status' }, conf ? h('span', { class: `conf ${conf.cls}`, title: byTitle ? conf.titleHint : conf.hint }, conf.label) : null, statusText),
       ),
       h('div', { class: 'item-actions' }, actions),
     );
@@ -670,6 +695,18 @@ function createApp(platform) {
     const nodes = [h('ul', { class: 'items single' }, itemRow(item, statusOf(item), { single: true }))];
     // Lien proxifié (le vôtre, ou celui d'un autre établissement) : le lien propre à partager.
     if (item.kind === 'proxied' || item.foreign) nodes.push(cleanLinkBox(item));
+    // Texte qui ressemble à un titre : on dit ce qui sera envoyé, et à qui, avant toute recherche.
+    if (item.citation?.byTitle && awaitsSearch(item)) {
+      nodes.push(
+        h(
+          'p',
+          { class: 'tip' },
+          item.citation.quoted
+            ? 'Ni lien, ni DOI, ni PMID dans ce texte. « Chercher ce titre » (ou Entrée) envoie le passage entre guillemets à PubMed et à Crossref, pour retrouver l’article.'
+            : 'Ni lien, ni DOI, ni PMID dans ce texte. Si c’est le titre d’un article, « Chercher ce titre » (ou Entrée) l’envoie à PubMed et à Crossref, pour retrouver l’article.',
+        ),
+      );
+    }
     return nodes;
   }
 
@@ -866,9 +903,13 @@ function createApp(platform) {
    */
   async function openItems(list, { single = false, direct = false, fromEnter = false, proxy = null, forceProxy = false, extra = false } = {}) {
     clearNotice();
-    const resolutions = await Promise.all(resolveAll(list));
+    const waiting = list.some(awaitsSearch);
+    const pending = resolveAll(list);
+    // Entrée sur une référence ou un titre en attente : la ligne passe à « Recherche… » pendant que PubMed répond.
+    if (waiting) render();
+    const resolutions = await Promise.all(pending);
     if (fromEnter && list[0]?.kind === 'ref' && resolutions[0]?.confidence !== 'sûr') {
-      showNotice(refWarning(resolutions[0]), 'warn');
+      showNotice(refWarning(list[0], resolutions[0]), 'warn');
       return;
     }
     if (fromEnter && resolutions[0]?.status === 'foreign') {
@@ -993,9 +1034,14 @@ function createApp(platform) {
     }
     const [item] = items;
     if (awaitsSearch(item)) {
-      // Référence sans DOI reçue par un lien ou un partage : son texte ne part qu'après validation.
+      // Référence sans DOI, ou titre, reçus par un lien ou un partage : le texte ne part qu'après validation.
       platform.forgetShared?.();
-      showNotice('Référence sans DOI : pour retrouver l’article, cliquez sur « Chercher cette référence ». Son texte sera alors envoyé à PubMed et à Crossref.', 'info');
+      showNotice(
+        item.citation.byTitle
+          ? 'Ni lien, ni DOI, ni PMID dans le texte reçu. Si c’est le titre d’un article, cliquez sur « Chercher ce titre » : il sera alors envoyé à PubMed et à Crossref.'
+          : 'Référence sans DOI : pour retrouver l’article, cliquez sur « Chercher cette référence ». Son texte sera alors envoyé à PubMed et à Crossref.',
+        'info',
+      );
       return;
     }
     showNotice('Ouverture de l’article…', 'info');
@@ -1003,7 +1049,7 @@ function createApp(platform) {
     if (item.kind === 'ref' && res.confidence !== 'sûr') {
       platform.forgetShared?.();
       render();
-      showNotice(refWarning(res), 'warn');
+      showNotice(refWarning(item, res), 'warn');
       return;
     }
     if (res.status === 'foreign') {

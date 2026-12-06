@@ -4,10 +4,12 @@
  *
  * Une référence qui contient déjà un DOI, un PMID ou une URL suit le circuit habituel (parseInput).
  * Les autres deviennent des éléments « ref » : recherche PubMed (ECitMatch) puis Crossref (resolve.js).
+ * Un texte où rien n'est reconnu, mais qui ressemble à un titre, devient lui aussi un élément « ref » (title.js).
  */
 import { foldText } from './establishments.js';
 import { parseInput } from './parse.js';
-import { shorten } from './text.js';
+import { joinReferenceLines, shorten } from './text.js';
+import { titleItem } from './title.js';
 
 const NUMBERED = /^\s*(?:\[(\d{1,3})\]|(\d{1,3})[.)])\s+/;
 // « 1 Nelson JB, … » : numéro sans point ni crochet (BJU Int, Wiley, Lancet), suivi d'une majuscule.
@@ -138,17 +140,7 @@ function splitUnnumbered(lines, isCitation) {
   return best ?? null;
 }
 
-/** Recolle les lignes d'une référence : « uro-\nlogy » → « urology », « 2341-\n3 » → « 2341-3 ». */
-export function joinReferenceLines(text) {
-  return String(text ?? '')
-    .replace(/-\s*\n\s*(?=[a-zà-ÿ])/g, '')
-    .replace(/-\s*\n\s*(?=\d)/g, '-')
-    .replace(/\s*\n\s*/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-const AUTHOR = /^(.+?)\s+([A-Z]{1,4})$/u;
+const AUTHOR =/^(.+?)\s+([A-Z]{1,4})$/u;
 const YEAR_VOLUME_PAGE =
   /\b((?:19|20)\d{2})(?:\s+(?:[A-Z][a-z]{2}(?:[-/][A-Z][a-z]{2})?)(?:\s+\d{1,2})?)?\s*[;,]\s*(\d{1,4})\s*(?:\(([^)]{1,20})\))?\s*:\s*([A-Za-z]{0,2}\d+[A-Za-z]?)/;
 
@@ -275,7 +267,7 @@ function firstPageOf(pages) {
   return String(pages ?? '').split(/[-–—]/)[0].trim();
 }
 
-/** Candidat Crossref → forme simple { doi, title, journal, journals, year, volume, firstPage, family }. */
+/** Candidat Crossref → forme simple { doi, title, journal, journals, year, volume, firstPage, pages, family, authors }. */
 export function candidateFromCrossref(w) {
   const journals = [...(w['short-container-title'] ?? []), ...(w['container-title'] ?? [])].filter(Boolean);
   return {
@@ -286,7 +278,10 @@ export function candidateFromCrossref(w) {
     year: String(w.issued?.['date-parts']?.[0]?.[0] ?? w.published?.['date-parts']?.[0]?.[0] ?? ''),
     volume: w.volume ?? null,
     firstPage: firstPageOf(w.page),
+    pages: w.page ?? null,
     family: w.author?.[0]?.family ?? null,
+    // Tous les auteurs (recherche par titre : « auteur + titre »).
+    authors: (Array.isArray(w.author) ? w.author : []).filter((a) => a?.family).map((a) => ({ family: a.family, given: a.given ?? null })),
   };
 }
 
@@ -344,6 +339,8 @@ export function splitReferences(text) {
  * Les références sans DOI, PMID ni URL deviennent des éléments « ref ».
  * Rien n'est perdu en silence : dans une bibliographie, les passages qui ne sont ni un identifiant ni une citation
  * sont rendus dans « unrecognized » (texte d'une ligne chacun), pour être affichés.
+ * Quand rien n'est reconnu et que le texte ressemble à un titre (un seul paragraphe d'au moins quatre mots, sans
+ * adresse), il devient un élément « ref » à chercher par son titre (citation.byTitle), après validation lui aussi.
  */
 export function analyzeInput(text, options = {}) {
   const split = splitReferences(text);
@@ -377,7 +374,9 @@ export function analyzeInput(text, options = {}) {
   const base = parseInput(text, options);
   if (base.items.length) return { ...base, unrecognized: [] };
   const citation = extractCitation(text);
-  return looksLikeCitation(citation) && citation.firstAuthor ? { items: [refItem(text, citation, null)], unrecognized: [] } : { ...base, unrecognized: [] };
+  if (looksLikeCitation(citation) && citation.firstAuthor) return { items: [refItem(text, citation, null)], unrecognized: [] };
+  const title = titleItem(text);
+  return { ...base, items: title ? [title] : [], unrecognized: [] };
 }
 
 /** Recherche PubMed d'une référence (bouton « Chercher sur PubMed »). */

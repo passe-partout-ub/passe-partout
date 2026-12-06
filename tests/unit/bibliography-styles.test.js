@@ -156,11 +156,17 @@ test('ce qui n’est pas une bibliographie reste lu comme avant, sans ligne « n
   const mail = analyzeInput('Bonjour Alex,\nRegarde cet article : https://doi.org/10.1111/bju.16637\nÀ lundi 2026 !', options);
   assert.deepEqual(mail.items.map((i) => i.kind), ['doi']);
   assert.deepEqual(mail.unrecognized, []);
-  // Du texte courant avec des années n'est pas une liste de références.
+  // Du texte courant avec des années n'est pas une liste de références : aucune ligne « non reconnue ».
+  // Un seul paragraphe d'au moins quatre mots : la fenêtre propose seulement de le chercher comme un titre (rien n'est envoyé).
   for (const prose of ['En 2019, nous avons opéré 12 patients.\nEn 2020, nous en avons opéré 15.', 'Bonjour, rien à ouvrir ici.', 'Réunion du service le 3 mars 2026\nOrdre du jour : bilan 2025']) {
     assert.equal(splitReferences(prose), null, prose);
-    assert.deepEqual(analyzeInput(prose, options), { items: [], unrecognized: [] }, prose);
+    const { items, unrecognized } = analyzeInput(prose, options);
+    assert.deepEqual(unrecognized, [], prose);
+    assert.deepEqual(items.map((i) => [i.kind, i.citation.byTitle, i.citation.firstAuthor]), [['ref', true, null]], prose);
   }
+  // Deux paragraphes, ou moins de quatre mots : rien de reconnu.
+  assert.deepEqual(analyzeInput('Bonjour à tous,\n\nVoici le compte rendu de la réunion du service.', options), { items: [], unrecognized: [] });
+  assert.deepEqual(analyzeInput('Rien à ouvrir.', options), { items: [], unrecognized: [] });
   // Une liste numérotée sans aucune référence : rien de reconnu, et pas de liste de lignes.
   assert.deepEqual(analyzeInput('1. Acheter du pain\n2. Appeler le service', options), { items: [], unrecognized: [] });
   // Une liste de DOI ou de PMID, un par ligne, n'est pas une bibliographie.

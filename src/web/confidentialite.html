@@ -22,8 +22,9 @@
       <li>L'<strong>établissement choisi</strong>, vos réglages et votre historique restent <strong>sur votre ordinateur</strong>.</li>
       <li>En <strong>mode fantôme</strong>, rien n'est enregistré, pas même l'historique, et l'extension ouvre les articles en navigation privée (voir plus bas).</li>
       <li>Des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref<!-- contact:oui -->, ainsi qu'à Unpaywall<!-- contact:fin -->, pour trouver l'adresse du texte intégral et savoir s'il existe en accès libre.</li>
-      <li>Si vous collez une <strong>bibliographie</strong>, le texte des références sans DOI ni PMID est envoyé à NCBI et à Crossref pour retrouver les articles,
-        seulement <strong>après votre validation</strong> (touche Entrée ou bouton « Chercher »).</li>
+      <li>Si vous collez une <strong>bibliographie</strong> ou le <strong>titre d'un article</strong>, le texte des références sans DOI ni PMID,
+        ou ce titre, est envoyé à NCBI et à Crossref pour retrouver les articles, seulement <strong>après votre validation</strong>
+        (touche Entrée ou bouton « Chercher »).</li>
       <li>Passe-Partout ne voit, ne stocke ni ne transmet <strong>jamais vos identifiants</strong> : vous vous connectez sur la page de votre établissement.</li>
     </ul>
 
@@ -85,6 +86,20 @@
       Une bibliographie présente dans le presse-papiers n'est jamais reprise à l'ouverture de la fenêtre.
       Ne validez pas la recherche d'un texte confidentiel (dossier médical, manuscrit non publié…) : tout passage qui ressemble à une référence serait envoyé.</p>
 
+    <h3>Recherche d'un article par son titre</h3>
+    <p>Quand le texte saisi ne contient ni lien, ni DOI, ni PMID, mais ressemble à un titre (un seul paragraphe d'au moins quatre mots,
+      sans adresse), Passe-Partout propose « Chercher ce titre ». Si vous validez, le <strong>titre saisi</strong> est envoyé pour retrouver l'article :</p>
+    <ul>
+      <li>à <strong>NCBI</strong> (recherche de PubMed, <code>eutils.ncbi.nlm.nih.gov</code>) : les mots du texte ;</li>
+      <li>à <strong>Crossref</strong> (<code>api.crossref.org</code>, recherche bibliographique) : le texte tel quel, si PubMed n'a pas trouvé
+        un article et un seul qui porte ce titre, ou si vous cliquez sur « Ce n'est pas ça ».</li>
+    </ul>
+    <p>Si le texte contient un passage entre guillemets d'au moins quatre mots (« … » ou "…"), <strong>seul ce passage</strong> est envoyé.
+      Comme pour les références, rien ne part sans votre validation : le bouton « Chercher ce titre », la touche Entrée, ou la commande
+      du clic droit « Ouvrir la sélection via Passe-Partout ». Un titre présent dans le presse-papiers n'est jamais repris à l'ouverture
+      de la fenêtre, et un titre reçu par un lien ou un partage attend lui aussi votre validation.
+      Ne validez pas la recherche d'un texte confidentiel.</p>
+
     <h3>Export vers un gestionnaire de références (Zotero…)</h3>
     <p>« Copier les identifiants pour Zotero » se fait entièrement sur votre ordinateur. « Exporter en RIS » envoie les DOI des articles cochés
       à Crossref (ou leur PMID à NCBI) pour récupérer leurs notices (auteurs, titre, revue, pages) ; le fichier est créé sur votre ordinateur
@@ -124,7 +139,7 @@
       visitée, ces paramètres ne sont pas transmis au serveur qui héberge Passe-Partout (GitHub Pages) : la page est servie depuis
       votre appareil. Lors d'une toute première visite par ce type de lien, l'adresse complète est demandée à GitHub Pages,
       comme pour n'importe quelle page web. Ensuite, seuls le DOI ou le PMID sont envoyés à NCBI, doi.org<!-- contact:oui -->, Crossref ou Unpaywall<!-- contact:non --> ou Crossref<!-- contact:fin -->
-      (ou, pour une référence sans DOI, son texte, comme décrit plus haut).</p>
+      (ou, pour une référence sans DOI ou un titre, son texte, après votre validation, comme décrit plus haut).</p>
 
     <h2>Presse-papiers</h2>
     <p>Le presse-papiers est lu sur votre ordinateur, à l'ouverture de la fenêtre, pour pré-remplir la zone de saisie s'il contient un lien, un DOI ou un PMID.

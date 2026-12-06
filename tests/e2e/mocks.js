@@ -2,7 +2,7 @@
  * Réponses simulées des API pour les tests de bout en bout : rien ne sort de l'ordinateur.
  * Mêmes articles réels que les tests unitaires (tests/fixtures.js, tests/fixtures-references.js).
  * Adresses des éditeurs : celles que renvoyait l'API de doi.org le 6 décembre 2026.
- * Formes des réponses : celles des API réelles (esummary, ECitMatch, elink, doi.org, Crossref).
+ * Formes des réponses : celles des API réelles (esearch, esummary, ECitMatch, elink, doi.org, Crossref).
  */
 import { REFS } from '../fixtures-references.js';
 
@@ -76,6 +76,32 @@ function esummary(url) {
   return json({ header: { type: 'esummary', version: '0.3' }, result });
 }
 
+// Mots que PubMed ignore dans une recherche (extrait de sa liste).
+const PUBMED_IGNORED = new Set(['a', 'an', 'and', 'by', 'for', 'in', 'of', 'on', 'the', 'to', 'with']);
+const wordsOf = (text) =>
+  String(text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+/**
+ * esearch (recherche par titre) : PMID des articles connus qui portent tous les mots cherchés, comme PubMed :
+ * dans leur titre (field=title), ou dans leur titre, leur revue et leur année (tous les champs).
+ */
+function esearch(url) {
+  const u = new URL(url);
+  const words = wordsOf(u.searchParams.get('term')).filter((word) => !PUBMED_IGNORED.has(word));
+  const inTitles = u.searchParams.get('field') === 'title';
+  const found = RECORDS.filter((record) => {
+    const text = new Set(wordsOf(inTitles ? record.title : `${record.title ?? ''} ${record.journal} ${record.year}`));
+    return words.length > 0 && words.every((word) => text.has(word));
+  });
+  const idlist = found.map((record) => record.pmid);
+  return json({ header: { type: 'esearch', version: '0.3' }, esearchresult: { count: String(idlist.length), retmax: String(idlist.length), retstart: '0', idlist } });
+}
+
 /** ECitMatch : une ligne par référence demandée (revue|année|volume|page|auteur|clé|PMID). */
 function ecitmatch(url) {
   const bdata = decodeURIComponent(url.split('bdata=')[1] ?? '').replace(/\+/g, ' ');
@@ -113,6 +139,7 @@ function crossref(url) {
 export function respond(url, resourceType) {
   const u = new URL(url);
   if (u.hostname === 'eutils.ncbi.nlm.nih.gov') {
+    if (u.pathname.endsWith('/esearch.fcgi')) return esearch(url);
     if (u.pathname.endsWith('/esummary.fcgi')) return esummary(url);
     if (u.pathname.endsWith('/ecitmatch.cgi')) return ecitmatch(url);
     if (u.pathname.endsWith('/elink.fcgi')) return json({ linksets: [{ dbfrom: 'pubmed', idurllist: [{ id: u.searchParams.get('id'), objurls: [] }] }] });

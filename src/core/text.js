@@ -43,6 +43,16 @@ export function safeDecode(value) {
   }
 }
 
+/** Recolle les lignes d'un passage copié (PDF, diapositive) : « uro-\nlogy » → « urology », « 2341-\n3 » → « 2341-3 ». */
+export function joinReferenceLines(text) {
+  return String(text ?? '')
+    .replace(/-\s*\n\s*(?=[a-zà-ÿ])/g, '')
+    .replace(/-\s*\n\s*(?=\d)/g, '-')
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Raccourcit un texte trop long en gardant le début et la fin. */
 export function shorten(text, max = 70) {
   if (text.length <= max) return text;

@@ -346,6 +346,20 @@ Sur un ordinateur, la barre de favoris affichée. Connectez-vous d'abord à votr
 | 117 | Page déjà proxifiée | Sur la page obtenue, cliquez de nouveau sur le favori | Message « cette page passe déjà par votre établissement » ; la page ne change pas | ☐ |
 | 118 | Téléphone | Version web sur téléphone → Réglages → « Copier le code » ; créez un favori et collez le code à la place de son adresse ; sur la page d'un article, tapez « Via ma fac » dans la barre d'adresse et touchez le favori | La page se rouvre via docelec | ☐ |
 
+## 30. Chercher un article par son titre (version 1.5.0)
+
+Les titres sont ceux d'articles réels. Rien ne doit partir avant le clic sur « Chercher ce titre » ou la touche Entrée.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 119 | Titre seul | Collez `The Financial Burden of Localized and Metastatic Bladder Cancer`, puis cliquez sur « Chercher ce titre » | Ligne « Titre », « Sûr », « Trouvé via PubMed », « Eur Urol · 2025 ». Entrée ouvre ensuite ScienceDirect via docelec | ☐ |
+| 120 | Titre, revue et année | Collez `The Financial Burden of Localized and Metastatic Bladder Cancer Eur Urol 2025`, puis Entrée | L'article s'ouvre directement, via docelec | ☐ |
+| 121 | Titre dans une phrase, entre guillemets | Collez `Tu as lu « TYTOCARE home telemonitoring device after radical cystectomy to optimise postoperative outcomes » ?`, puis Entrée | Wiley Online Library via docelec | ☐ |
+| 122 | Article très commenté | Collez `Radical Prostatectomy or Watchful Waiting in Prostate Cancer - 29-Year Follow-up`, puis « Chercher ce titre » | « Sûr », « N Engl J Med · 2018 » : l'article, pas l'un de ses commentaires « Re: … ». « Ce n'est pas ça » propose ensuite ces commentaires, « À vérifier » | ☐ |
+| 123 | Titre porté par plusieurs articles | Collez `Epidemiology of Bladder Cancer`, puis Entrée | « À vérifier », « Plusieurs articles portent ce titre » ; rien ne s'ouvre. Ajoutez ` Med Sci 2020` à la fin, puis Entrée : l'article s'ouvre (accès libre, sans proxy) | ☐ |
+| 124 | Extension : titre sélectionné | Sur une page web, sélectionnez le titre d'un article, clic droit → « Ouvrir la sélection via Passe-Partout » | La petite fenêtre s'ouvre et cherche aussitôt le titre | ☐ |
+| 125 | Presse-papiers | Copiez le titre du test 119, puis cliquez sur l'icône de l'extension | La zone de saisie reste vide : un titre n'est jamais repris du presse-papiers | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell
@@ -361,7 +375,9 @@ node --test --test-concurrency=1 "tests/integration/*.test.js"
   premier lancement ; lien prêt à l'emploi `?etab=`, avec ou sans réglages, et son bandeau « Ajouter », « Remplacer mes réglages »,
   « Garder mes réglages » ; DOI collé puis Entrée ; « Tout ouvrir », par lots de 15 ; liens `?url=` ; liens qui passent par le proxy
   d'un autre site ; mode fantôme et mesure d'audience ; Réglages sur petit écran ; bouton « Accès libre (PMC) » ;
-  bibliographie non numérotée et lignes non reconnues ; références sans DOI cherchées seulement après validation ; lien « Installer l'extension » ; favori « Via ma fac » ; fenêtre de l'extension.
-- Les **tests d'intégration** interrogent vraiment NCBI (dont ECitMatch), doi.org et Crossref : à lancer à la main.
+  bibliographie non numérotée et lignes non reconnues ; références sans DOI cherchées seulement après validation ;
+  recherche par titre (proposée sans rien envoyer, « Sûr », « À vérifier », passage entre guillemets) ;
+  lien « Installer l'extension » ; favori « Via ma fac » ; fenêtre de l'extension.
+- Les **tests d'intégration** interrogent vraiment NCBI (dont ECitMatch et la recherche par titre), doi.org et Crossref : à lancer à la main.
 
 Sur GitHub, les tests unitaires et de bout en bout tournent à chaque envoi (onglet **Actions**), et les proxys sont vérifiés chaque lundi.

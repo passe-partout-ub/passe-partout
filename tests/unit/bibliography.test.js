@@ -84,7 +84,10 @@ test('référence seule, non numérotée', () => {
   const { items } = analyzeInput(AMPARORE.text, { proxies: KNOWN });
   assert.equal(items.length, 1);
   assert.equal(items[0].kind, 'ref');
-  assert.deepEqual(analyzeInput('Bonjour, rien à ouvrir ici.', {}).items, []);
+  // C'est une référence (auteurs, année, revue), pas une recherche par titre.
+  assert.equal(items[0].citation.byTitle, undefined);
+  // Moins de quatre mots : rien de reconnu.
+  assert.deepEqual(analyzeInput('Rien à ouvrir.', {}).items, []);
 });
 
 /** Faux fetch qui répond en JSON ou en texte (ECitMatch répond en texte). */
