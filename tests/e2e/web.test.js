@@ -1,0 +1,336 @@
+/**
+ * Tests de bout en bout de la version web : la vraie interface (docs/), dans Chrome sans interface,
+ * avec de vrais clics et un réseau simulé (voir harness.js). À lancer après le build :
+ *   node --test --test-concurrency=1 "tests/e2e/*.test.js"
+ */
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { STORE_URL } from '../../src/core/index.js';
+import { SCIENCEDIRECT_URL } from '../fixtures.js';
+import { REFS } from '../fixtures-references.js';
+import { CHROME, settingsFor, startSuite } from './harness.js';
+import { LONG_LIST, RECORDS } from './mocks.js';
+
+const skip = CHROME ? false : 'Chrome introuvable : tests de bout en bout sautés';
+const UB = 'https://docelec.u-bordeaux.fr/login?url=';
+const [NELSON, HA, CHEVALIER] = REFS;
+const urlOf = (doi) => RECORDS.find((r) => r.doi === doi).url;
+const BJUI = '10.1111/bju.16637';
+
+let suite;
+before(async () => {
+  if (!skip) suite = await startSuite();
+});
+after(async () => {
+  await suite?.close();
+});
+
+/** Ouvre l'application, déroule le scénario, vérifie qu'aucune erreur JavaScript n'est survenue, puis ferme. */
+async function scenario(options, run) {
+  const app = await suite.app(options);
+  try {
+    await run(app);
+    assert.deepEqual(app.errors, [], 'erreurs JavaScript dans la page');
+  } finally {
+    await app.close();
+  }
+}
+const hosts = (app) => app.external.map((r) => new URL(r.url).hostname);
+const departures = (app) => app.external.filter((r) => r.type === 'Document').map((r) => r.url);
+const audienceCalls = (app) => app.external.filter((r) => r.url.includes('goatcounter.com')).length;
+
+test('1. premier lancement : écran de choix, UB présélectionnée, validation enregistrée', { skip }, () =>
+  scenario({}, async (app) => {
+    assert.equal(await app.visible('#panel-choose'), true);
+    assert.equal(await app.visible('#main-ui'), false);
+    const selected = await app.wait(`(() => { const li = document.querySelector('#choose-picker [aria-selected="true"]'); return li && { id: li.dataset.id, first: li === li.parentElement.firstElementChild, name: li.querySelector('.picker-name').textContent }; })()`);
+    assert.deepEqual(selected, { id: 'u-bordeaux', first: true, name: 'Université de Bordeaux' });
+    assert.equal(await app.stored('settings'), null);
+    await app.click('#btn-choose');
+    await app.wait(`!document.querySelector('#main-ui').hidden`);
+    const settings = await app.stored('settings');
+    assert.equal(settings.chosen, true);
+    assert.deepEqual(settings.proxies, [{ kind: 'establishment', id: 'u-bordeaux' }]);
+    // Le choix reste : l'écran ne revient pas au rechargement.
+    await app.reload();
+    await app.wait(`!document.querySelector('#main-ui').hidden`);
+    assert.equal(await app.visible('#panel-choose'), false);
+    assert.match(await app.text('#primary-chip'), /UB/);
+  }));
+
+test('2. « ?etab=amu » sans réglages : pas d’écran de choix', { skip }, () =>
+  scenario({ path: '?etab=amu' }, async (app) => {
+    assert.equal(await app.visible('#panel-choose'), false);
+    assert.equal(await app.visible('#main-ui'), true);
+    assert.match(await app.text('#primary-chip'), /AMU/);
+    assert.equal(await app.visible('#link-banner'), false);
+    // Le paramètre reste dans l'adresse : le favori continue à fonctionner.
+    assert.equal(await app.evaluate('location.search'), '?etab=amu');
+  }));
+
+test('3. « ?etab=u-bordeaux » avec « UB + CNRS INSB » : réglages intacts', { skip }, () =>
+  scenario({ path: '?etab=u-bordeaux', settings: settingsFor('u-bordeaux', 'cnrs-insb') }, async (app) => {
+    assert.equal(await app.visible('#link-banner'), false);
+    assert.deepEqual((await app.stored('settings')).proxies, [
+      { kind: 'establishment', id: 'u-bordeaux' },
+      { kind: 'establishment', id: 'cnrs-insb' },
+    ]);
+    assert.match(await app.text('#primary-chip'), /UB/);
+  }));
+
+test('3 bis. « ?etab=amu » avec d’autres réglages : rien n’est écrasé, un bandeau propose « Ajouter »', { skip }, () =>
+  scenario({ path: '?etab=amu', settings: settingsFor('u-bordeaux') }, async (app) => {
+    assert.match(await app.text('#link-banner'), /Ce lien est réglé pour AMU\. Vos réglages n’ont pas été modifiés/);
+    assert.deepEqual((await app.stored('settings')).proxies, [{ kind: 'establishment', id: 'u-bordeaux' }]);
+    await app.clickText('Ajouter', '#link-banner');
+    await app.wait(`document.querySelector('#link-banner').hidden`);
+    assert.deepEqual((await app.stored('settings')).proxies.map((p) => p.id), ['u-bordeaux', 'amu']);
+    assert.match(await app.text('#primary-chip'), /UB/);
+  }));
+
+test('3 ter. « Garder mes réglages » n’est demandé qu’une fois ; « Remplacer mes réglages » remplace', { skip }, async () => {
+  await scenario({ path: '?etab=amu', settings: settingsFor('u-bordeaux') }, async (app) => {
+    await app.clickText('Garder mes réglages', '#link-banner');
+    await app.wait(`document.querySelector('#link-banner').hidden`);
+    assert.deepEqual((await app.stored('settings')).proxies, [{ kind: 'establishment', id: 'u-bordeaux' }]);
+    // Le même lien, rouvert : la question n'est plus posée, et le paramètre reste dans l'adresse.
+    await app.reload();
+    await app.wait(`!document.querySelector('#main-ui').hidden`);
+    assert.equal(await app.visible('#link-banner'), false);
+    assert.equal(await app.evaluate('location.search'), '?etab=amu');
+    assert.match(await app.text('#primary-chip'), /UB/);
+  });
+  await scenario({ path: '?etab=univ-lille', settings: settingsFor('u-bordeaux') }, async (app) => {
+    await app.clickText('Remplacer mes réglages', '#link-banner');
+    await app.wait(`document.querySelector('#link-banner').hidden`);
+    assert.deepEqual((await app.stored('settings')).proxies, [{ kind: 'establishment', id: 'univ-lille' }]);
+    assert.doesNotMatch(await app.text('#primary-chip'), /UB/);
+  });
+});
+
+test('4. DOI collé puis Entrée : l’adresse ouverte commence par le proxy', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux') }, async (app) => {
+    await app.paste(BJUI);
+    await app.settled(1);
+    const [row] = await app.rows();
+    assert.equal(row.badge, 'DOI');
+    assert.match(row.status, /^Prêt/);
+    await app.enter();
+    await app.wait(`document.querySelector('#result li')?.classList.contains('status-opened')`);
+    assert.deepEqual(await app.tabs(1), [UB + urlOf(BJUI)]);
+    const [entry] = await app.stored('history');
+    assert.deepEqual([entry.doi, entry.proxy], [BJUI, true]);
+    // Seuls les services prévus ont été appelés.
+    assert.deepEqual([...new Set(hosts(app))].sort(), ['api.crossref.org', 'doi.org', 'passe-partout-ub.goatcounter.com']);
+  }));
+
+test('5. liste de 5 références : « Tout ouvrir (5) » ouvre les cinq articles via le proxy', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux') }, async (app) => {
+    const list = [
+      `1. ${REFS[3].text} doi:${BJUI}`,
+      '2. https://doi.org/10.1016/j.eururo.2024.12.002',
+      '3. PMID: 39739061',
+      `4. https://pubmed.ncbi.nlm.nih.gov/${HA.pmid}/`,
+      `5. ${NELSON.text}`,
+    ].join('\n');
+    await app.paste(list);
+    await app.settled(5);
+    assert.deepEqual((await app.rows()).map((r) => r.badge), ['DOI', 'DOI', 'PMID', 'PMID', 'Réf. 5']);
+    assert.equal(await app.text('.list-head .count'), '5 éléments reconnus');
+    assert.equal(await app.text('[data-focus-id="open-all"]'), 'Tout ouvrir (5)');
+    await app.click('[data-focus-id="open-all"]');
+    await app.wait(`document.querySelectorAll('#result li.status-opened').length === 5`);
+    const opened = await app.tabs(5);
+    assert.equal(opened.length, 5);
+    assert.ok(opened.every((url) => url.startsWith(UB)), opened.join('\n'));
+    assert.deepEqual([...opened].sort(), [BJUI, '10.1016/j.eururo.2024.12.002', '10.1007/s00345-024-05417-z', HA.doi, NELSON.doi].map((doi) => UB + urlOf(doi)).sort());
+    assert.equal(await app.text('[data-focus-id="open-all"]'), 'Tout rouvrir (5)');
+  }));
+
+test('6. « ?url= » avec un lien d’éditeur : départ vers le proxy', { skip }, () =>
+  scenario({ path: `?etab=u-bordeaux&url=${encodeURIComponent(SCIENCEDIRECT_URL)}`, ready: false }, async (app) => {
+    await app.wait(`location.hostname !== 'localhost'`);
+    assert.equal(await app.evaluate('location.href'), UB + SCIENCEDIRECT_URL);
+    assert.deepEqual(departures(app), [UB + SCIENCEDIRECT_URL]);
+  }));
+
+test('7. « ?url= » avec un lien « /login?url= » d’un hôte inconnu : aucun départ vers cet hôte', { skip }, async () => {
+  const trap = `https://site-quelconque.example/login?url=${SCIENCEDIRECT_URL}`;
+  // L'article d'origine se retrouve : il s'ouvre via le proxy de l'utilisateur.
+  await scenario({ path: `?etab=u-bordeaux&url=${encodeURIComponent(trap)}`, ready: false }, async (app) => {
+    await app.wait(`location.hostname !== 'localhost'`);
+    assert.equal(await app.evaluate('location.href'), UB + SCIENCEDIRECT_URL);
+    assert.ok(!hosts(app).includes('site-quelconque.example'), hosts(app).join(', '));
+  });
+  // L'article d'origine est introuvable : rien ne s'ouvre, la ligne dit par où passe le lien.
+  await scenario({ path: `?etab=u-bordeaux&url=${encodeURIComponent('https://site-quelconque.example/login?url=pas-une-adresse')}` }, async (app) => {
+    await app.settled(1);
+    assert.match(await app.wait(`document.querySelector('#notice:not([hidden])')?.innerText`), /Ce lien passe par site-quelconque\.example, et l’article d’origine est introuvable : rien n’a été ouvert/);
+    const [row] = await app.rows();
+    assert.equal(row.title, 'Lien qui passe par site-quelconque.example');
+    assert.deepEqual(row.buttons, ['Ouvrir quand même']);
+    assert.equal(await app.evaluate('location.hostname'), 'localhost');
+    assert.deepEqual(departures(app), []);
+    assert.deepEqual(await app.tabs(0), []);
+    // Entrée non plus n'ouvre rien : il faut cliquer sur « Ouvrir quand même ».
+    await app.enter();
+    assert.deepEqual(await app.tabs(0), []);
+    assert.equal(await app.evaluate('location.hostname'), 'localhost');
+    assert.ok(!hosts(app).includes('site-quelconque.example'));
+  });
+});
+
+test('8. lien proxifié d’un autre établissement : rouvert via le proxy principal', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux') }, async (app) => {
+    const lille = SCIENCEDIRECT_URL.replace('https://www.sciencedirect.com', 'https://www-sciencedirect-com.ressources-electroniques.univ-lille.fr');
+    await app.paste(lille);
+    await app.settled(1);
+    const [row] = await app.rows();
+    assert.equal(row.status, 'Lien d’un autre établissement : rouvert via UB');
+    assert.match(await app.text('.clean-box'), /Lien propre à partager/);
+    await app.enter();
+    await app.wait(`document.querySelector('#result li')?.classList.contains('status-opened')`);
+    assert.deepEqual(await app.tabs(1), [UB + SCIENCEDIRECT_URL]);
+    assert.ok(!hosts(app).some((h) => h.endsWith('univ-lille.fr')));
+    // Un lien qui passe par le proxy de l'utilisateur, lui, s'ouvre tel quel.
+    const own = SCIENCEDIRECT_URL.replace('https://www.sciencedirect.com', 'https://www-sciencedirect-com.docelec.u-bordeaux.fr');
+    await app.paste(own);
+    await app.settled(1);
+    assert.equal((await app.rows())[0].status, 'Déjà proxifié : ouvert tel quel');
+  }));
+
+test('9. mode fantôme : historique vide, aucun appel de mesure d’audience', { skip }, () =>
+  scenario(
+    { settings: settingsFor('u-bordeaux'), history: [{ at: '2026-12-01T10:00:00.000Z', title: 'Article déjà ouvert', doi: '10.1016/j.eururo.2024.12.002', pmid: null, url: urlOf('10.1016/j.eururo.2024.12.002'), proxy: true, label: null }] },
+    async (app) => {
+      // Hors mode fantôme, la visite est comptée (une fois), de façon anonyme.
+      await app.wait(`true`);
+      const before = await (async () => {
+        for (let i = 0; i < 50 && !audienceCalls(app); i += 1) await new Promise((r) => setTimeout(r, 40));
+        return audienceCalls(app);
+      })();
+      assert.ok(before >= 1, 'la visite devrait être comptée avant le mode fantôme');
+      assert.ok(app.external.filter((r) => r.url.includes('goatcounter.com')).every((r) => !/doi|bju|eururo|url=/i.test(decodeURIComponent(r.url.split('?')[1] ?? '').replace(/etab\/u-bordeaux/, ''))));
+      // Activation, avec confirmation : l'historique existant est effacé.
+      await app.click('#tab-settings');
+      await app.click('#ghost-mode');
+      await app.clickText('Activer et effacer l’historique');
+      await app.wait(`!document.querySelector('#ghost-badge').hidden`);
+      assert.deepEqual((await app.stored('history')) ?? [], []);
+      const atActivation = audienceCalls(app);
+      // Un article ouvert en mode fantôme : rien n'est enregistré, rien n'est compté.
+      await app.click('#tab-open');
+      await app.paste(BJUI);
+      await app.settled(1);
+      await app.enter();
+      await app.wait(`document.querySelector('#result li')?.classList.contains('status-opened')`);
+      assert.deepEqual(await app.tabs(1), [UB + urlOf(BJUI)]);
+      assert.deepEqual((await app.stored('history')) ?? [], []);
+      await app.click('#tab-history');
+      assert.match(await app.text('#history-list'), /Mode fantôme : rien n’est enregistré\./);
+      await new Promise((r) => setTimeout(r, 300));
+      assert.equal(audienceCalls(app), atActivation, 'aucun appel de mesure d’audience en mode fantôme');
+      // Les réglages, eux, restent.
+      assert.deepEqual((await app.stored('settings')).proxies, [{ kind: 'establishment', id: 'u-bordeaux' }]);
+    },
+  ));
+
+/** Position de la poignée, de la pastille, du nom et des flèches de chaque ligne de « Mes établissements ». */
+const PRIO_LAYOUT = `[...document.querySelectorAll('#prio-list .prio-item')].map((li) => {
+  const box = (el) => { if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right }; };
+  return { row: box(li), drag: box(li.querySelector('.drag')), badge: box(li.querySelector('.pastille')), name: box(li.querySelector('.item-title')), arrows: box(li.querySelector('.prio-arrows')) };
+})`;
+
+test('10. Réglages à 390 px : pastille à côté du nom, flèches à droite', { skip }, async () => {
+  const check = (rows, { handle }) => {
+    assert.equal(rows.length, 2);
+    for (const r of rows) {
+      // Pastille et nom sur la même ligne, la pastille juste à gauche du nom.
+      assert.ok(Math.abs(r.badge.top - r.name.top) < 12, JSON.stringify(r));
+      assert.ok(r.name.left > r.badge.right && r.name.left - r.badge.right < 20, JSON.stringify(r));
+      // Flèches à droite, sur la même ligne (et non sous le texte).
+      assert.ok(r.row.right - r.arrows.right < 16 && Math.abs(r.arrows.top - r.name.top) < 12, JSON.stringify(r));
+      assert.ok(r.arrows.left > r.name.left, JSON.stringify(r));
+      // Poignée : masquée sur écran tactile, sinon à gauche de la pastille, sur la même ligne.
+      if (handle) assert.ok(r.drag && r.drag.left < r.badge.left && Math.abs(r.drag.top - r.name.top) < 12, JSON.stringify(r));
+      else assert.equal(r.drag, null);
+    }
+  };
+  await scenario({ settings: settingsFor('u-bordeaux', 'cnrs-insb'), width: 390, height: 800, touch: true, audience: false }, async (app) => {
+    await app.click('#tab-settings');
+    await app.wait(`document.querySelectorAll('#prio-list .prio-item').length === 2`);
+    assert.equal(await app.evaluate(`matchMedia('(pointer: coarse)').matches`), true);
+    check(await app.evaluate(PRIO_LAYOUT), { handle: false });
+    assert.equal(await app.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
+  });
+  // Petite fenêtre de l'application installée (500 px, souris).
+  await scenario({ settings: settingsFor('u-bordeaux', 'cnrs-insb'), width: 500, height: 720, audience: false }, async (app) => {
+    await app.click('#tab-settings');
+    await app.wait(`document.querySelectorAll('#prio-list .prio-item').length === 2`);
+    check(await app.evaluate(PRIO_LAYOUT), { handle: true });
+  });
+});
+
+// ---------- Scénarios ajoutés pour les corrections et améliorations récentes ----------
+
+test('« Tout ouvrir » par lots : 17 articles → 15 onglets, puis les 2 derniers', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.paste(LONG_LIST.map(([pmid]) => pmid).join('\n'));
+    await app.settled(17);
+    assert.equal(await app.text('[data-focus-id="open-all"]'), 'Tout ouvrir (17)');
+    assert.match(await app.text('#result'), /Les articles s’ouvrent par lots de 15/);
+    await app.click('[data-focus-id="open-all"]');
+    assert.equal(await app.wait(`document.querySelector('[data-focus-id="confirm-open-all"]')?.textContent`), 'Oui, ouvrir les 15 premiers');
+    assert.deepEqual(await app.tabs(0), []);
+    await app.click('[data-focus-id="confirm-open-all"]');
+    await app.wait(`document.querySelectorAll('#result li.status-opened').length === 15`);
+    assert.equal((await app.tabs(15)).length, 15);
+    assert.equal(await app.text('.list-head .count'), '17 éléments reconnus · 15 ouverts');
+    assert.equal(await app.text('[data-focus-id="open-all"]'), 'Ouvrir les 2 derniers');
+    await app.click('[data-focus-id="open-all"]');
+    await app.wait(`document.querySelectorAll('#result li.status-opened').length === 17`);
+    const opened = await app.tabs(17);
+    assert.equal(new Set(opened).size, 17);
+    assert.ok(opened.every((url) => url.startsWith(UB)));
+    assert.equal(await app.text('[data-focus-id="open-all"]'), 'Tout rouvrir (17)');
+    // Une seule requête à PubMed pour les 17 PMID.
+    assert.equal(app.external.filter((r) => r.url.includes('esummary.fcgi')).length, 1);
+  }));
+
+test('accès libre : bouton « Accès libre (PMC) » sur la ligne et dans l’historique', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.paste('PMID: 36424894');
+    await app.settled(1);
+    const [row] = await app.rows();
+    assert.deepEqual(row.buttons, ['Ouvrir', 'Accès libre (PMC)', 'Sans proxy']);
+    await app.clickText('Accès libre (PMC)', '#result');
+    await app.wait(`document.querySelector('#result li')?.classList.contains('status-opened')`);
+    assert.deepEqual(await app.tabs(1), ['https://pmc.ncbi.nlm.nih.gov/articles/PMC10205912/']);
+    await app.click('#tab-history');
+    await app.wait(`document.querySelectorAll('#history-list li.history-item').length === 1`);
+    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('#history-list .item-actions > button')].map((b) => b.textContent)`), ['Rouvrir', 'Accès libre (PMC)', 'Copier le lien propre']);
+    assert.equal((await app.stored('history'))[0].pmc, 'PMC10205912');
+  }));
+
+test('bibliographie non numérotée : trois références, et la ligne étrangère est montrée', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.paste([NELSON.text, 'Communication personnelle, non publiée', HA.text, CHEVALIER.text].join('\n'));
+    await app.settled(3);
+    const rows = await app.rows();
+    assert.deepEqual(rows.map((r) => r.badge), ['Réf.', 'Réf.', 'Réf.']);
+    assert.ok(rows.every((r) => /Sûr/.test(r.status)), JSON.stringify(rows.map((r) => r.status)));
+    assert.equal(await app.text('.unrecognized h2'), '1 ligne non reconnue');
+    assert.equal(await app.text('.unrecognized .item-sub'), 'Communication personnelle, non publiée');
+    await app.clickText('Chercher sur PubMed', '.unrecognized');
+    assert.deepEqual(await app.tabs(1), [`https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent('Communication personnelle, non publiée')}`]);
+  }));
+
+test('lien « Installer l’extension » : sur ordinateur seulement', { skip }, async () => {
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    assert.equal(await app.evaluate(`document.querySelector('#store-link').href`), STORE_URL);
+    assert.equal(await app.visible('#store-link'), true);
+  });
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false, width: 390, height: 800, touch: true }, async (app) => {
+    assert.equal(await app.visible('#store-link'), false);
+  });
+});

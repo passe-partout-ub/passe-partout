@@ -1,0 +1,249 @@
+/**
+ * Outillage des tests de bout en bout : Chrome sans interface (scripts/lib/chrome.mjs, aucune dépendance),
+ * la version web construite (docs/) servie en local, et un réseau entièrement simulé :
+ *   - aucun nom de domaine extérieur n'est résolu : rien ne sort de l'ordinateur ;
+ *   - les appels aux API reçoivent les réponses de tests/e2e/mocks.js ;
+ *   - les onglets ouverts et les départs vers une autre page sont relevés (leur adresse), jamais suivis ;
+ *   - chaque test a son propre contexte de navigation : stockage vierge, comme une première visite.
+ * Les clics et la touche Entrée sont de vrais événements d'entrée : Chrome les traite comme ceux d'une personne.
+ */
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findChrome, launchChrome } from '../../scripts/lib/chrome.mjs';
+import { startStaticServer } from '../../scripts/lib/static-server.mjs';
+import { respond } from './mocks.js';
+
+export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+/** Chemin de Chrome, ou null : sans Chrome, les tests de bout en bout sont sautés. */
+export const CHROME = findChrome();
+// Sur la machine d'intégration continue, Chrome doit être là : les tests ne sont jamais sautés en silence.
+if (!CHROME && process.env.CI) throw new Error('Chrome introuvable : les tests de bout en bout ne peuvent pas tourner.');
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export const PREFIX = 'passe-partout.';
+/** Réglages enregistrés : établissements choisis, dans l'ordre. */
+export const settingsFor = (...ids) => ({ version: 2, chosen: true, autoFallback: false, usedProxies: ids, declinedLinks: [], proxies: ids.map((id) => ({ kind: 'establishment', id })) });
+
+/** Branche le réseau simulé sur une page : ce qui reste sur le site local passe, le reste reçoit une réponse de mocks.js. */
+async function simulateNetwork(page, isLocal) {
+  const external = [];
+  await page.send('Fetch.enable', { patterns: [{ urlPattern: 'http://*' }, { urlPattern: 'https://*' }] });
+  page.on('Fetch.requestPaused', (params) => {
+    const { url } = params.request;
+    if (isLocal(url)) {
+      page.send('Fetch.continueRequest', { requestId: params.requestId }).catch(() => {});
+      return;
+    }
+    external.push({ url, type: params.resourceType });
+    const reply = respond(url, params.resourceType);
+    page
+      .send('Fetch.fulfillRequest', {
+        requestId: params.requestId,
+        responseCode: reply.status,
+        responseHeaders: [
+          { name: 'Content-Type', value: reply.type },
+          { name: 'Access-Control-Allow-Origin', value: '*' },
+        ],
+        body: Buffer.from(reply.body).toString('base64'),
+      })
+      .catch(() => {});
+  });
+  return external;
+}
+
+/** Gestes et lectures communs à une page de l'application (version web ou fenêtre de l'extension). */
+function drive(page) {
+  const evaluate = (expression) => page.evaluate(expression);
+  // Un onglet ouvert par la page passe devant elle : on y revient avant chaque geste, comme le ferait une personne
+  // (une page en arrière-plan ne se redessine pas).
+  const front = () => page.send('Page.bringToFront').catch(() => {});
+  /** Attend qu'une expression devienne vraie dans la page ; rend sa valeur. */
+  async function wait(expression, { timeout = 10000, label = expression } = {}) {
+    const deadline = Date.now() + timeout;
+    for (;;) {
+      const value = await evaluate(expression).catch(() => null);
+      if (value) return value;
+      if (Date.now() > deadline) throw new Error(`Délai dépassé en attendant : ${label}`);
+      await sleep(40);
+    }
+  }
+  /** Vrai clic de souris au centre de l'élément (sélecteur CSS). */
+  async function click(selector) {
+    await front();
+    const box = await wait(
+      `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el || !el.getClientRects().length || el.disabled) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`,
+      { label: `élément cliquable ${selector}` },
+    );
+    await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: box.x, y: box.y, button: 'left', clickCount: 1 });
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: box.x, y: box.y, button: 'left', clickCount: 1 });
+  }
+  /** Clic sur le premier bouton (ou lien, ou résumé) visible qui porte exactement ce texte, dans la zone donnée. */
+  async function clickText(text, within = 'body') {
+    const marker = `e2e-${Math.random().toString(36).slice(2)}`;
+    await wait(
+      `(() => { const el = [...document.querySelectorAll(${JSON.stringify(`${within} button, ${within} a, ${within} summary`)})].find((b) => b.textContent.trim() === ${JSON.stringify(text)} && b.getClientRects().length && !b.disabled); if (!el) return false; el.setAttribute('data-e2e', ${JSON.stringify(marker)}); return true; })()`,
+      { label: `bouton « ${text} »` },
+    );
+    await click(`[data-e2e="${marker}"]`);
+  }
+  /** Colle un texte dans la zone de saisie (comme Ctrl+V). */
+  async function paste(text) {
+    await front();
+    await wait(`!!document.querySelector('#input') && !document.querySelector('#main-ui').hidden`, { label: 'zone de saisie' });
+    await evaluate(`(() => { const ta = document.querySelector('#input'); ta.focus(); ta.value = ${JSON.stringify(text)}; ta.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', bubbles: true })); })()`);
+  }
+  /** Vraie touche Entrée, la zone de saisie ayant le focus. */
+  async function enter() {
+    await front();
+    await evaluate(`document.querySelector('#input').focus()`);
+    const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
+    await page.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key });
+    await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+  }
+  /** Lignes du résultat : étiquette, titre, statut, boutons. */
+  const rows = () =>
+    evaluate(`[...document.querySelectorAll('#result > ul.items > li')].map((li) => ({
+      badge: li.querySelector('.badge')?.textContent ?? '',
+      title: li.querySelector('.item-title')?.textContent ?? '',
+      status: li.querySelector('.item-status')?.textContent ?? '',
+      buttons: [...li.querySelectorAll('.item-actions > button, .item-actions > details > summary')].map((b) => b.textContent),
+    }))`);
+  /** Attend que toutes les lignes aient fini leur recherche. */
+  const settled = (count) =>
+    wait(`(() => { const rows = [...document.querySelectorAll('#result > ul.items > li')]; return rows.length === ${count} && rows.every((li) => !li.classList.contains('status-pending') && !/Recherche…/.test(li.querySelector('.item-status')?.textContent ?? '')); })()`, {
+      label: `${count} ligne(s) prête(s)`,
+    });
+  const text = (selector) => evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); return el && !el.hidden && el.getClientRects().length ? el.innerText.replace(/\\s+/g, ' ').trim() : null; })()`);
+  const visible = (selector) => evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); return !!el && !el.hidden && el.getClientRects().length > 0; })()`);
+  return { evaluate, wait, click, clickText, paste, enter, rows, settled, text, visible, front };
+}
+
+/** Attend que le nombre d'onglets ouverts atteigne count (0 : on laisse un instant pour vérifier qu'aucun ne s'ouvre). */
+async function waitTabs(opened, count, timeout = 10000) {
+  if (count === 0) {
+    await sleep(400);
+    return opened();
+  }
+  const deadline = Date.now() + timeout;
+  while (opened().length < count) {
+    if (Date.now() > deadline) throw new Error(`Délai dépassé : ${opened().length} onglet(s) ouvert(s) sur ${count} attendu(s)`);
+    await sleep(40);
+  }
+  await sleep(150); // un onglet de trop aurait le temps d'apparaître
+  return opened();
+}
+
+/** Démarre le site local et Chrome. extensions : pour charger aussi l'extension non empaquetée (dist/extension). */
+export async function startSuite({ extensions = false } = {}) {
+  const server = await startStaticServer(join(ROOT, 'docs'), 0);
+  const base = `http://localhost:${server.address().port}/`;
+  const browser = await launchChrome({
+    extensions,
+    args: [
+      // Un clic peut ouvrir plusieurs onglets (« Tout ouvrir »), comme après l'autorisation des pop-ups.
+      '--disable-popup-blocking',
+      // Aucun nom de domaine extérieur n'est résolu : même sans réponse simulée, rien ne sort de l'ordinateur.
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
+    ],
+  });
+  // Onglets ouverts par les pages (window.open, chrome.tabs.create) : on relève leur adresse.
+  const tabs = new Map(); // targetId → { url, contextId, opener }
+  await browser.send('Target.setDiscoverTargets', { discover: true });
+  const note = ({ targetInfo: t }) => {
+    if (t.type !== 'page') return;
+    tabs.set(t.targetId, { url: t.url, contextId: t.browserContextId, opener: t.openerId ?? tabs.get(t.targetId)?.opener ?? null });
+  };
+  browser.on('Target.targetCreated', note);
+  browser.on('Target.targetInfoChanged', note);
+  const openedBy = (filter) => [...tabs.entries()].filter(([id, tab]) => filter(id, tab) && /^https?:/.test(tab.url)).map(([, tab]) => tab.url);
+
+  /**
+   * Ouvre la version web dans un contexte vierge.
+   * settings, history, ghost : ce qui est déjà enregistré dans le navigateur ; audience : faux pour désactiver la mesure ;
+   * touch : écran tactile de téléphone.
+   */
+  async function app({ path = '', settings = null, history = null, ghost = false, audience = true, width = 1000, height = 900, touch = false, ready = true } = {}) {
+    const context = await browser.newContext();
+    const page = await browser.newPage({ width, height, contextId: context.id });
+    if (touch) {
+      await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
+      await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    }
+    const external = await simulateNetwork(page, (url) => url.startsWith(base));
+    const stored = { settings, history, ghost: ghost || null };
+    const seed = Object.entries(stored)
+      .filter(([, value]) => value != null)
+      .map(([key, value]) => `localStorage.setItem(${JSON.stringify(PREFIX + key)}, ${JSON.stringify(JSON.stringify(value))});`);
+    if (!audience) seed.push(`localStorage.setItem(${JSON.stringify(`${PREFIX}audience`)}, 'off');`);
+    // Une seule fois, avant le premier chargement : un rechargement garde ce que l'application a enregistré.
+    if (seed.length) await page.addInitScript(`if (!sessionStorage.getItem('e2e-seed')) { sessionStorage.setItem('e2e-seed', '1'); ${seed.join(' ')} }`);
+    const errors = [];
+    page.on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text ?? 'erreur'));
+    await page.goto(base + path);
+    const helpers = drive(page);
+    // ready : faux quand la page part aussitôt ailleurs (lien « ?url= ») ; il n'y a alors pas d'interface à attendre.
+    if (ready) await helpers.wait(`!document.querySelector('#main-ui').hidden || !document.querySelector('#panel-choose').hidden`, { label: 'application affichée' });
+    const opened = () => openedBy((id, tab) => tab.contextId === context.id && id !== page.targetId);
+    return {
+      ...helpers,
+      page,
+      base,
+      /** Requêtes qui ont quitté le site local : [{ url, type }] (type « Document » : un départ de la page). */
+      external,
+      /** Adresses des onglets ouverts par cette page, à cet instant. */
+      opened,
+      /** Attend que la page ait ouvert ce nombre d'onglets, puis rend leurs adresses. */
+      tabs: (count) => waitTabs(opened, count),
+      /** Valeur enregistrée dans le navigateur (réglages, historique…). */
+      stored: (key) => helpers.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(PREFIX + key)}) ?? 'null')`),
+      errors,
+      reload: () => page.goto(base + path),
+      close: async () => {
+        await page.close().catch(() => {});
+        await context.dispose();
+      },
+    };
+  }
+
+  /** Charge l'extension construite et ouvre sa fenêtre (popup.html) dans un onglet. */
+  async function extensionPopup({ settings, path = 'popup.html' } = {}) {
+    const id = await browser.loadExtension(join(ROOT, 'dist', 'extension'));
+    // Le service worker démarre ; on y enregistre les réglages, comme après le choix de l'établissement.
+    let worker = null;
+    for (let i = 0; i < 100 && !worker; i += 1) {
+      worker = (await browser.targets()).find((t) => t.type === 'service_worker' && t.url.includes(id)) ?? null;
+      if (!worker) await sleep(100);
+    }
+    if (!worker) throw new Error('Le service worker de l’extension n’a pas démarré.');
+    const sw = await browser.attach(worker.targetId);
+    if (settings) await sw.evaluate(`chrome.storage.sync.set({ settings: ${JSON.stringify(settings)} }).then(() => true)`);
+    const known = new Set(tabs.keys());
+    const page = await browser.newPage({ width: 520, height: 700 });
+    known.add(page.targetId);
+    const external = await simulateNetwork(page, (url) => url.startsWith('chrome-extension://'));
+    const errors = [];
+    page.on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text ?? 'erreur'));
+    await page.goto(`chrome-extension://${id}/${path}`);
+    const helpers = drive(page);
+    await helpers.wait(`!!document.querySelector('#main-ui') && (!document.querySelector('#main-ui').hidden || !document.querySelector('#panel-choose').hidden)`, { label: 'fenêtre de l’extension affichée' });
+    return {
+      ...helpers,
+      page,
+      id,
+      worker: sw,
+      external,
+      /** Adresses des onglets ouverts depuis la fenêtre de l'extension. */
+      opened: () => openedBy((targetId) => !known.has(targetId)),
+      tabs: (count) => waitTabs(() => openedBy((targetId) => !known.has(targetId)), count),
+      errors,
+      close: () => page.close().catch(() => {}),
+    };
+  }
+
+  async function close() {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+
+  return { base, browser, app, extensionPopup, close };
+}

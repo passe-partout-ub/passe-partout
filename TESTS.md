@@ -7,6 +7,10 @@ Tous les exemples sont des articles réels, vérifiés via PubMed, doi.org et Cr
 Pour chaque test : collez l'entrée dans la fenêtre Passe-Partout (extension ou version web), appuyez sur **Entrée**,
 puis cochez le résultat.
 
+Ce qui se vérifie sans identifiants ni vrai site est testé automatiquement à chaque envoi sur GitHub
+(tests de bout en bout, décrits à la fin de ce fichier) : ces vérifications ne figurent plus ici.
+Les numéros des tests retirés ne sont pas réattribués.
+
 « Via docelec » signifie : l'adresse de l'onglet ouvert contient `docelec.u-bordeaux.fr`
 (par exemple `onlinelibrary-wiley-com.docelec.u-bordeaux.fr`) et le texte intégral (PDF) est accessible.
 
@@ -113,10 +117,9 @@ https://docelec.u-bordeaux.fr/login?url=https://doi.org/10.1111/bju.16637
 
 | # | Cas | Comment faire | Résultat attendu | OK ? |
 |---|-----|---------------|------------------|------|
-| 23 | Premier lancement | Extension : installez-la (ou retirez-la puis rechargez-la). Version web : ouvrez-la dans une fenêtre de navigation privée | Écran « Choisissez votre établissement », Université de Bordeaux en tête et déjà sélectionnée ; « Valider » suffit | ☐ |
+| 23 | Premier lancement (extension) | Installez l'extension (ou retirez-la puis rechargez-la) | Un onglet d'accueil s'ouvre sur « Choisissez votre établissement », Université de Bordeaux en tête et déjà sélectionnée ; « Valider » suffit | ☐ |
 | 24 | Recherche | Tapez « lyon », « INSB », « cote d'azur » (sans accent) | Les établissements correspondants s'affichent, avec leur pastille | ☐ |
 | 25 | **Le choix reste après redémarrage** | Choisissez un établissement, **fermez complètement Chrome**, rouvrez-le, puis ouvrez la popup **et** la version web | Pas d'écran de choix : l'établissement choisi est toujours là, dans l'extension comme dans la version web (chacune garde le sien) | ☐ |
-| 26 | **Lien prêt à l'emploi en navigation privée** | Ouvrez une fenêtre de navigation privée (Ctrl+Maj+N), puis https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux | Pas d'écran de choix ; le bouton en haut à droite indique **UB** ; Réglages → « Mes établissements » : Université de Bordeaux | ☐ |
 | 27 | Plusieurs établissements | Réglages → « Ajouter un établissement » → CNRS INSB ; puis flèches ↑ ↓ et glisser-déposer | L'ordre change ; le premier est indiqué « utilisé en premier » ; le bouton du haut suit | ☐ |
 | 28 | « Avec… » | Avec deux établissements, collez `10.1111/bju.16637`, cliquez sur « Avec… » → INSB | L'article s'ouvre via `insb.bib.cnrs.fr` ; un message rappelle que chaque établissement a sa propre connexion | ☐ |
 | 29 | Bascule automatique (extension) | Avec UB puis INSB, et l'autorisation accordée (Réglages → « Bascule automatique »). Connecté à l'UB, collez dans la barre d'adresse `https://docelec.u-bordeaux.fr/login?url=https://example.com/` | La page « site non autorisé » de docelec s'affiche, puis le message « Non couvert par UB → essai via INSB » et l'ouverture via INSB | ☐ |
@@ -200,13 +203,11 @@ Avec au moins un article dans l'Historique avant de commencer.
 |---|-----|---------------|------------------|------|
 | 59 | Confirmation | Réglages → « Mode fantôme » → cochez la case | La case reste décochée ; un encadré demande « L'historique sera effacé définitivement. Activer le mode fantôme ? » | ☐ |
 | 60 | Annuler | Cliquez sur « Annuler » | L'encadré disparaît ; rien ne change, l'historique est intact | ☐ |
-| 61 | Activation | Recochez, puis « Activer et effacer l'historique » | Pastille violette « Mode fantôme » en haut de la fenêtre ; l'Historique affiche « Mode fantôme : rien n'est enregistré » | ☐ |
 | 62 | Extension : fenêtre privée | Collez `10.1111/bju.16637`, Entrée | L'article s'ouvre dans une **fenêtre de navigation privée** ; connectez-vous à l'UB dans cette fenêtre | ☐ |
 | 63 | Extension : « Tout ouvrir » | Collez la liste de 5 références de la section 4, « Tout ouvrir » | Une seule fenêtre privée, avec un onglet par article | ☐ |
 | 64 | Extension : clic droit | Sur une page, clic droit sur un lien d'article → « Ouvrir via Passe-Partout » | Il s'ouvre en fenêtre privée | ☐ |
 | 65 | Extension : bascule en privé | Réglages → « Ouvrir la page de l'extension » → activez « Autoriser en mode navigation privée », puis rouvrez les Réglages | La ligne devient « ✓ Passe-Partout est autorisé en navigation privée » | ☐ |
 | 66 | Rien d'enregistré | Fermez et rouvrez la fenêtre Passe-Partout, onglet Historique | Toujours « Mode fantôme : rien n'est enregistré » ; la pastille est toujours là | ☐ |
-| 67 | Version web | Activez le mode fantôme dans la version web, F12 → Réseau, filtre `goatcounter`, rechargez et ouvrez un article | Aucune requête vers goatcounter ; les Réglages conseillent la navigation privée avec votre lien prêt à l'emploi | ☐ |
 | 68 | Désactivation | Décochez « Mode fantôme », ouvrez un article | Plus de pastille ; l'Historique ne contient que ce nouvel article (il est reparti de zéro) | ☐ |
 | 69 | Navigation privée interdite (si possible) | Sur un PC où la navigation privée est bloquée (par exemple à l'hôpital), mode fantôme actif, ouvrez un article depuis l'extension | Message « La navigation privée est bloquée sur cet ordinateur » et bouton « Ouvrir normalement » | ☐ |
 
@@ -231,27 +232,13 @@ Avec deux établissements, par exemple UB puis CNRS INSB.
 
 ## 18. Liens qui passent par le proxy d'un autre site (version 1.3.1)
 
-Avec l'UB seule dans « Mes établissements ». Un lien proxifié ne s'ouvre tel quel que s'il passe par l'un de vos établissements.
+Un lien proxifié ne s'ouvre tel quel que s'il passe par l'un de vos établissements. Lien d'essai, au proxy de Lille :
+`https://www-sciencedirect-com.ressources-electroniques.univ-lille.fr/science/article/pii/S0302283816307126`
 
 | # | Cas | Comment faire | Résultat attendu | OK ? |
 |---|-----|---------------|------------------|------|
-| 77 | Lien d'un collègue d'un autre établissement | Collez `https://www-sciencedirect-com.ressources-electroniques.univ-lille.fr/science/article/pii/S0302283816307126` | Statut « Lien d'un autre établissement : rouvert via UB » et bloc « Lien propre à partager » ; Entrée ouvre l'article **via docelec**, jamais via Lille | ☐ |
-| 78 | Lien reçu qui passe par un site inconnu (version web) | Ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux&url=https%3A%2F%2Fsite-quelconque.example%2Flogin%3Furl%3Dhttps%3A%2F%2Fwww.sciencedirect.com%2Fscience%2Farticle%2Fpii%2FS0302283816307126` | Vous arrivez sur la page de connexion de l'UB ; à aucun moment sur `site-quelconque.example` | ☐ |
-| 79 | Article introuvable | Collez `https://site-quelconque.example/login?url=pas-une-adresse`, puis Entrée | Rien ne s'ouvre ; la ligne indique « Lien qui passe par site-quelconque.example », avec le bouton « Ouvrir quand même » ; « Tout ouvrir » ne le compte pas | ☐ |
 | 80 | Second établissement | Ajoutez CNRS INSB, puis collez `https://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/science/article/pii/S0302283816307126` | « Déjà proxifié : ouvert tel quel » (c'est l'un des vôtres). Retirez l'INSB : le même lien devient « Lien d'un autre établissement : rouvert via UB » | ☐ |
-| 81 | Clic droit (extension) | Sur une page qui contient le lien du test 77, clic droit sur ce lien → « Ouvrir via Passe-Partout » | L'article s'ouvre via docelec ; la bulle de l'icône indique « lien d'un autre établissement, rouvert via UB » | ☐ |
-
-## 19. Lien prêt à l'emploi et réglages existants (version 1.3.1)
-
-Dans la version web. Le lien `?etab=` ne remplace jamais des réglages déjà enregistrés.
-
-| # | Cas | Comment faire | Résultat attendu | OK ? |
-|---|-----|---------------|------------------|------|
-| 82 | Favori habituel | Avec « UB puis CNRS INSB » dans vos établissements, ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux` | Aucun bandeau ; Réglages : toujours UB puis INSB, dans cet ordre | ☐ |
-| 83 | Lien d'un collègue | Avec l'UB seule, ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=amu` | Bandeau « Ce lien est réglé pour AMU. Vos réglages n'ont pas été modifiés… » avec « Ajouter », « Remplacer mes réglages », « Garder mes réglages » ; la pastille indique toujours UB | ☐ |
-| 84 | « Ajouter » | Cliquez sur « Ajouter » | AMU est ajouté après l'UB ; l'UB reste en premier | ☐ |
-| 85 | « Garder mes réglages » | Retirez AMU dans les Réglages, rouvrez le lien du test 83, cliquez sur « Garder mes réglages », puis rouvrez encore le lien | Rien ne change, et le bandeau ne revient pas pour ce lien ; l'adresse contient toujours `?etab=amu` | ☐ |
-| 86 | « Remplacer mes réglages » | Ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=univ-lille`, cliquez sur « Remplacer mes réglages » | La pastille indique l'Université de Lille ; remettez ensuite l'UB dans les Réglages | ☐ |
+| 81 | Clic droit (extension) | Avec l'UB seule, sur une page qui contient le lien d'essai ci-dessus, clic droit sur ce lien → « Ouvrir via Passe-Partout » | L'article s'ouvre via docelec ; la bulle de l'icône indique « lien d'un autre établissement, rouvert via UB » | ☐ |
 
 ## 20. Proxys en https (version 1.3.1)
 
@@ -271,50 +258,10 @@ Sur PubMed, le bouton « Cite » puis « Copy » donne une citation qui contient
 | 91 | Bloc d'identifiants de la page PubMed | Collez `PMID: 36424894 PMCID: PMC10205912 DOI: 10.1111/bju.15935` | Une seule ligne : le DOI `10.1111/bju.15935` | ☐ |
 | 92 | Deux articles différents | Collez `PMID: 39740108` et, sur la ligne suivante, `PMID: 36424894` | Deux lignes : rien n'est regroupé | ☐ |
 
-## 22. « Tout ouvrir » par lots (version 1.3.1)
-
-Sur ordinateur. Jamais plus de 15 onglets par clic. Collez cette liste de 17 PMID (articles réels de BJU International, 2025) :
-
-```
-40119550
-40047306
-40038779
-40047292
-40135788
-40052346
-40123518
-40094160
-40051024
-40130639
-40078036
-40071572
-40071535
-40070078
-40066829
-40051061
-39801376
-```
-
-| # | Cas | Comment faire | Résultat attendu | OK ? |
-|---|-----|---------------|------------------|------|
-| 93 | Longue liste | Collez les 17 PMID | « 17 éléments reconnus », le bouton « Tout ouvrir (17) » et la mention « Les articles s'ouvrent par lots de 15… » | ☐ |
-| 94 | Premier lot | Cliquez sur « Tout ouvrir (17) », puis sur « Oui, ouvrir les 15 premiers » | 15 onglets s'ouvrent, pas un de plus ; l'en-tête indique « 17 éléments reconnus · 15 ouverts » et le bouton devient « Ouvrir les 2 derniers » | ☐ |
-| 95 | Lot suivant | Cliquez sur « Ouvrir les 2 derniers » | 2 onglets s'ouvrent, sans confirmation ; le bouton devient « Tout rouvrir (17) » | ☐ |
-| 96 | Petite liste | Collez la liste de 5 références de la section 4, puis « Tout ouvrir (5) » | 5 onglets, sans confirmation, comme avant | ☐ |
-
-## 23. Réglages sur petit écran (version web, version 1.3.1)
-
-Avec au moins deux établissements dans « Mes établissements ».
-
-| # | Cas | Comment faire | Résultat attendu | OK ? |
-|---|-----|---------------|------------------|------|
-| 97 | Téléphone | Sur téléphone, ouvrez la version web, puis l'onglet « Réglages » | Sur chaque ligne : la pastille à gauche du nom, les flèches ↑ ↓ à droite ; rien ne passe sous le nom | ☐ |
-| 98 | Petite fenêtre | Sur ordinateur, réduisez la fenêtre de la version web à moins de 600 px de large (ou ouvrez l'application installée), puis « Réglages » | Poignée ⋮⋮, pastille et nom sur la même ligne ; flèches ↑ ↓ à droite | ☐ |
-
 ## 24. Titres et notices demandés à Crossref (version 1.3.1)
 
 Passe-Partout n'envoie plus qu'un appel à la fois à Crossref (trois quand l'adresse de contact de l'outil est renseignée),
-et recommence une fois après un refus. Collez ces 17 DOI (les articles de la section 22) :
+et recommence une fois après un refus. Collez ces 17 DOI (articles réels de BJU International, 2025) :
 
 ```
 10.1111/bju.16696
@@ -352,16 +299,12 @@ et recommence une fois après un refus. Collez ces 17 DOI (les articles de la se
 
 | # | Cas | Comment faire | Résultat attendu | OK ? |
 |---|-----|---------------|------------------|------|
-| 103 | Version web, sur ordinateur | En bas de la version web, cliquez sur « Installer l'extension » (le même lien est dans Réglages → « À propos ») | La page de Passe-Partout sur le Chrome Web Store s'ouvre dans un nouvel onglet | ☐ |
 | 104 | Page Info | Bouton « Info », partie 7 « Limites et bon usage » : cliquez sur « Chrome Web Store » | La même page du Store s'ouvre | ☐ |
-| 105 | Téléphone et extension | Ouvrez la version web sur téléphone, puis la fenêtre de l'extension | Ni l'une ni l'autre n'affiche « Installer l'extension » | ☐ |
 
 ## 27. L'accès libre d'abord (version 1.4.0)
 
 | # | Cas | Comment faire | Résultat attendu | OK ? |
 |---|-----|---------------|------------------|------|
-| 106 | Version libre dans PubMed Central | Collez `PMID: 36424894` | Ligne « Prêt », avec le bouton « Accès libre (PMC) » à côté de « Ouvrir » ; un clic dessus ouvre l'article sur `pmc.ncbi.nlm.nih.gov`, sans connexion | ☐ |
-| 107 | Même bouton dans l'historique | Ouvrez l'onglet « Historique » | La ligne de cet article propose aussi « Accès libre (PMC) » | ☐ |
 | 108 | Embargo | Collez `PMID: 41724391` | Pas de bouton « Accès libre (PMC) » : cet article est sous embargo dans PubMed Central jusqu'au 20 février 2027 | ☐ |
 | 109 | Éditeur entièrement en accès libre | Collez `10.1371/journal.pone.0353181`, puis Entrée | Statut « Accès libre : sans proxy » ; l'article s'ouvre chez l'éditeur, sans passer par docelec | ☐ |
 | 110 | Version publiée libre (quand l'adresse de contact de l'outil sera renseignée) | Collez `10.1186/s12894-026-02075-8` | Statut « Accès libre : sans proxy », boutons « Ouvrir » (sans proxy) et « Via le proxy » | ☐ |
@@ -378,16 +321,6 @@ Style de BJU International, Wiley et du Lancet (numéro sans point) :
 >
 > 3 Chevalier MF, Bohner P, Pieraerts C et al. Immunoregulation of dendritic cell subsets by inhibitory receptors in urothelial cancer. Eur Urol 2017; 71: 854–7
 
-Liste non numérotée, avec une ligne qui n'est pas une référence :
-
-> Nelson JB, Blum MD, Cook WA. Retroperitoneal pulmonary sequestration: a rare congenital anomaly in a 71-year-old man. J Urol. 1994;152(6 Pt 2):2341-3.
->
-> Communication personnelle, non publiée
->
-> Ha A, Zhang CA, Li S, Langroudi AP, et al. A Contemporary Estimate of Vasectomy Failure in the United States: Analysis of US Claims Data. J Urol. 2025 May;213(5):638-647.
->
-> Chevalier MF, Bohner P, Pieraerts C, Lhermitte B, et al. Immunoregulation of Dendritic Cell Subsets by Inhibitory Receptors in Urothelial Cancer. Eur Urol. 2017;71(6):854-857.
-
 Style APA :
 
 > Nelson, J. B., Blum, M. D., & Cook, W. A. (1994). Retroperitoneal pulmonary sequestration: A rare congenital anomaly in a 71-year-old man. The Journal of Urology, 152(6 Pt 2), 2341–2343.
@@ -399,16 +332,24 @@ Style APA :
 | # | Cas | Comment faire | Résultat attendu | OK ? |
 |---|-----|---------------|------------------|------|
 | 111 | Numérotation « 1 Auteur » | Collez le premier bloc | Trois lignes « Réf. 1 », « Réf. 2 », « Réf. 3 », chacune « Sûr » (et non une seule référence) | ☐ |
-| 112 | Liste non numérotée | Collez le deuxième bloc | Trois références « Sûr », et dessous « 1 ligne non reconnue » : « Communication personnelle, non publiée », avec le bouton « Chercher sur PubMed » | ☐ |
-| 113 | Chercher une ligne non reconnue | Cliquez sur « Chercher sur PubMed » de cette ligne | PubMed s'ouvre sur une recherche de ce texte | ☐ |
-| 114 | Style APA | Collez le troisième bloc | Trois références « Sûr » (et non « Rien de reconnu ») | ☐ |
+| 114 | Style APA | Collez le second bloc | Trois références « Sûr » (et non « Rien de reconnu ») | ☐ |
 
 ## Tests automatiques (pour information)
 
 ```powershell
+node scripts/build.mjs
 node --test "tests/unit/*.test.js"
+node --test --test-concurrency=1 "tests/e2e/*.test.js"
 node --test --test-concurrency=1 "tests/integration/*.test.js"
 ```
 
-Les premiers vérifient la logique hors ligne ; les seconds interrogent vraiment NCBI (dont ECitMatch), doi.org et Crossref.
-Sur GitHub, les tests unitaires tournent à chaque envoi (onglet **Actions**), et les proxys sont vérifiés chaque lundi.
+- Les **tests unitaires** vérifient la logique hors ligne.
+- Les **tests de bout en bout** pilotent la vraie interface (version web construite, extension non empaquetée) dans Chrome
+  sans interface, avec de vrais clics. Le réseau est simulé : rien ne sort de l'ordinateur. Ils couvrent :
+  premier lancement ; lien prêt à l'emploi `?etab=`, avec ou sans réglages, et son bandeau « Ajouter », « Remplacer mes réglages »,
+  « Garder mes réglages » ; DOI collé puis Entrée ; « Tout ouvrir », par lots de 15 ; liens `?url=` ; liens qui passent par le proxy
+  d'un autre site ; mode fantôme et mesure d'audience ; Réglages sur petit écran ; bouton « Accès libre (PMC) » ;
+  bibliographie non numérotée et lignes non reconnues ; lien « Installer l'extension » ; fenêtre de l'extension.
+- Les **tests d'intégration** interrogent vraiment NCBI (dont ECitMatch), doi.org et Crossref : à lancer à la main.
+
+Sur GitHub, les tests unitaires et de bout en bout tournent à chaque envoi (onglet **Actions**), et les proxys sont vérifiés chaque lundi.

@@ -1,0 +1,52 @@
+/**
+ * Test de bout en bout de l'extension : le dossier construit (dist/extension) est chargé non empaqueté dans Chrome
+ * sans interface ; sa fenêtre (popup.html) s'affiche et ouvre un DOI via le proxy. Réseau simulé (voir harness.js).
+ * À lancer après le build.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { CHROME, ROOT, settingsFor, startSuite } from './harness.js';
+import { RECORDS } from './mocks.js';
+
+const skip = CHROME ? false : 'Chrome introuvable : tests de bout en bout sautés';
+const UB = 'https://docelec.u-bordeaux.fr/login?url=';
+const BJUI = '10.1111/bju.16637';
+const manifest = JSON.parse(readFileSync(join(ROOT, 'src', 'extension', 'manifest.json'), 'utf8'));
+
+let suite;
+before(async () => {
+  if (!skip) suite = await startSuite({ extensions: true });
+});
+after(async () => {
+  await suite?.close();
+});
+
+test('11. extension chargée non empaquetée : la fenêtre s’affiche et ouvre un DOI via le proxy', { skip }, async () => {
+  const popup = await suite.extensionPopup({ settings: settingsFor('u-bordeaux') });
+  try {
+    // La fenêtre s'affiche, réglée sur l'établissement enregistré, à la version du paquet.
+    assert.equal(await popup.visible('#main-ui'), true);
+    assert.equal(await popup.visible('#panel-choose'), false);
+    assert.match(await popup.text('#primary-chip'), /UB/);
+    assert.equal(await popup.text('#version'), `v${manifest.version}`);
+    // L'extension ne propose pas de s'installer elle-même, et n'a aucune mesure d'audience.
+    assert.equal(await popup.visible('#store-link'), false);
+    // Un DOI collé, puis Entrée : un onglet s'ouvre, via le proxy.
+    await popup.paste(BJUI);
+    await popup.settled(1);
+    assert.match((await popup.rows())[0].status, /^Prêt/);
+    await popup.enter();
+    const record = RECORDS.find((r) => r.doi === BJUI);
+    assert.deepEqual(await popup.tabs(1), [UB + record.url]);
+    // L'article est dans l'historique de l'extension, avec son titre.
+    const history = await popup.worker.evaluate(`chrome.storage.local.get('history').then((s) => (s.history ?? []).map((e) => ({ doi: e.doi, title: e.title, proxy: e.proxy })))`);
+    assert.deepEqual(history, [{ doi: BJUI, title: record.title, proxy: true }]);
+    // Appels sortants : doi.org et Crossref seulement.
+    assert.deepEqual([...new Set(popup.external.map((r) => new URL(r.url).hostname))].sort(), ['api.crossref.org', 'doi.org']);
+    assert.deepEqual(popup.errors, [], 'erreurs JavaScript dans la fenêtre');
+  } finally {
+    await popup.close();
+  }
+});

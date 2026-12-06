@@ -1,4 +1,5 @@
-# À chaque push : build, tests unitaires (dont la validation de la liste des établissements et le zip de l'extension)
+# À chaque push : build, tests unitaires (dont la validation de la liste des établissements et le zip de l'extension),
+# tests de bout en bout (la vraie interface dans Chrome sans interface, réseau simulé)
 # et contrôle que le dossier docs/ (version web publiée) correspond bien au code.
 name: Tests
 
@@ -22,6 +23,10 @@ jobs:
         run: node scripts/build.mjs
       - name: Tests unitaires et validation de la liste des établissements
         run: node --test "tests/unit/*.test.js"
+      # La version web construite et l'extension non empaquetée, pilotées dans Chrome (déjà installé sur la machine).
+      # Aucune requête ne sort : les API sont simulées et aucun nom de domaine extérieur n'est résolu.
+      - name: Tests de bout en bout (Chrome sans interface)
+        run: node --test --test-concurrency=1 "tests/e2e/*.test.js"
       - name: La version web publiée (docs/) est à jour
         run: |
           git diff --stat --exit-code -- docs README.md || {

@@ -20,6 +20,7 @@
   "scripts": {
     "test": "node --test \"tests/unit/*.test.js\"",
     "test:integration": "node --test --test-concurrency=1 \"tests/integration/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/*.test.js\"",
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
     "icons": "node scripts/icons.mjs",

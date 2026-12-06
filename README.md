@@ -312,15 +312,17 @@ src/ui/         interface commune (popup, onglet d'accueil de l'extension, versi
 src/extension/  manifeste MV3, service worker (clic droit, bascule), script de détection, adaptateur
 src/web/        page web, adaptateur navigateur, manifeste PWA, service worker, confidentialité
 scripts/        build, serveur local, vérification des proxys, liste des établissements, icônes et captures
-tests/          tests unitaires (hors ligne) et d'intégration (NCBI, ECitMatch, doi.org, Crossref)
+tests/          tests unitaires (hors ligne), de bout en bout (Chrome sans interface, réseau simulé)
+                et d'intégration (NCBI, ECitMatch, doi.org, Crossref)
 docs/           version web construite, publiée par GitHub Pages (branche main, dossier /docs)
 store/          fiche et visuels du Chrome Web Store
 ```
 
 ```powershell
-node --test "tests/unit/*.test.js"                              # tests unitaires
-node --test --test-concurrency=1 "tests/integration/*.test.js"  # tests d'intégration (Internet)
 node scripts\build.mjs                                          # docs/, dist/extension/, zip du Store, liste du README
+node --test "tests/unit/*.test.js"                              # tests unitaires
+node --test --test-concurrency=1 "tests/e2e/*.test.js"          # tests de bout en bout (après le build ; Chrome requis)
+node --test --test-concurrency=1 "tests/integration/*.test.js"  # tests d'intégration (Internet)
 node scripts\serve.mjs                                          # version web sur http://localhost:8080
 node scripts\verifier-proxys.mjs                                # les proxys répondent-ils ? (rapport docs/etat-des-proxys.md)
 node scripts\verifier-proxys.mjs --https                        # idem, et passe en https les proxys qui le permettent
@@ -333,6 +335,11 @@ Mode fantôme : tout ce qui s'enregistre passe par `src/core/storage.js` (`creat
 une nouvelle donnée d'activité s'ajoute à `ACTIVITY_KEYS` pour être effacée à l'activation. `stats.setGhost(true)` coupe la mesure d'audience.
 Elle n'existe pas dans l'extension : le build refuse de produire un zip qui contiendrait une trace de GoatCounter, et un test relit le zip.
 Lancez donc le build avant les tests unitaires.
+
+Tests de bout en bout (`tests/e2e/`) : ils pilotent la version web construite (`docs/`) et l'extension non empaquetée
+(`dist/extension/`) dans Chrome sans interface, avec `scripts/lib/chrome.mjs` (aucune dépendance). Les clics et la touche Entrée
+sont de vrais événements ; les API sont simulées (`tests/e2e/mocks.js`) et aucun nom de domaine extérieur n'est résolu :
+rien ne sort de l'ordinateur. Sans Chrome, ils sont sautés (`CHROME_PATH` indique son chemin si besoin).
 
 Check-list de tests manuels : [TESTS.md](TESTS.md). Publication sur le Store : [PUBLICATION.md](PUBLICATION.md).
 Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 2026 Alex B.
