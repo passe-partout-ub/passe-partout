@@ -1,6 +1,6 @@
 {
   "name": "passe-partout",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Ouvrez vos liens, DOI et PMID via le proxy de votre établissement (outil non officiel).",
   "private": true,
   "type": "module",
