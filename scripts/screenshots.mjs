@@ -91,7 +91,7 @@ async function captureUi(chrome, { scheme, setup }) {
   // Éléments propres à la version web, absents de la popup de l'extension : bouton d'installation,
   // rubriques « Mesure d'audience » (l'extension n'en a aucune) et conseils de navigation privée de la version web.
   await page.evaluate(
-    `['btn-install', 'settings-extra', 'ghost-settings'].forEach((id) => document.getElementById(id).style.setProperty('display', 'none', 'important'));
+    `['btn-install', 'store-link', 'about-store', 'settings-extra', 'ghost-settings'].forEach((id) => document.getElementById(id)?.style.setProperty('display', 'none', 'important'));
      document.getElementById('ghost-settings').previousElementSibling.style.setProperty('display', 'none', 'important');
      document.getElementById('input').style.height = '92px';
      document.activeElement?.blur(); 1`,

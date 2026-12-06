@@ -19,12 +19,14 @@ aussi [en PDF](https://passe-partout-ub.github.io/passe-partout/Passe-Partout-in
 
 Il existe en deux versions, avec la même petite fenêtre :
 
-- l'**extension Chrome**, pour votre ordinateur : bouton dans la barre d'outils et commandes du clic droit ;
+- l'**extension Chrome** ([Chrome Web Store](https://chromewebstore.google.com/detail/kdicpjbhephpmpbnmnkkelglbidlmcjf)), pour votre ordinateur :
+  bouton dans la barre d'outils et commandes du clic droit ;
 - la **version web**, https://passe-partout-ub.github.io/passe-partout/, pour les PC du labo ou de l'hôpital où l'on ne peut rien installer.
 
 ## Installer l'extension Chrome
 
-1. Ouvrez le lien du Chrome Web Store : *(lien à venir, après publication)*.
+1. Ouvrez la page de l'extension sur le Chrome Web Store :
+   https://chromewebstore.google.com/detail/kdicpjbhephpmpbnmnkkelglbidlmcjf
 2. Cliquez sur **Ajouter à Chrome**, puis **Ajouter l'extension**. Un onglet d'accueil s'ouvre pour choisir votre établissement.
 3. Cliquez sur l'icône puzzle 🧩 à droite de la barre d'adresse, puis sur l'épingle à côté de **Passe-Partout**.
 

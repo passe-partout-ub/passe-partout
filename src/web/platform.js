@@ -2,7 +2,7 @@
  * Adaptateur « version web » : window.open, localStorage, presse-papiers du navigateur.
  * Tout ce qui s'enregistre passe par l'adaptateur unique de core/storage.js, qui respecte le mode fantôme.
  */
-import { createStore, GHOST_KEY, sharedInputFromParams, withoutShareParams } from './core/index.js';
+import { createStore, GHOST_KEY, sharedInputFromParams, STORE_URL, withoutShareParams } from './core/index.js';
 import { setChildren } from './ui/dom.js';
 
 const PREFIX = 'passe-partout.';
@@ -142,6 +142,8 @@ export function createWebPlatform({ stats = null } = {}) {
     },
     version: document.querySelector('meta[name="version"]')?.content ?? '',
     privacyUrl: 'confidentialite.html',
+    /** « Installer l'extension » (Chrome Web Store) : sur ordinateur seulement, un téléphone n'installe pas d'extension. */
+    storeUrl: window.matchMedia('(pointer: coarse)').matches ? null : STORE_URL,
     /** Lien « Info » : le PDF « Comment ça marche, en détail » ; sur téléphone, la même chose en page web. */
     infoUrl: window.matchMedia('(pointer: coarse)').matches ? 'info.html' : 'Passe-Partout-info.pdf',
     storageNote: available

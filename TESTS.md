@@ -348,6 +348,14 @@ et recommence une fois après un refus. Collez ces 17 DOI (les articles de la se
 | 101 | Les trois portails ajoutés | Réglages → « Ajouter un établissement » → tapez « chimie », puis « INSMI », puis « informatique » | « CNRS – Chimie (BibCnrs INC) », « CNRS – Mathématiques (BibCnrs INSMI) » et « CNRS – Sciences informatiques (BibCnrs INS2I) » apparaissent, avec la note « Réservé aux membres des unités CNRS (connexion Janus). » | ☐ |
 | 102 | Lien via un nouveau portail | Ajoutez « CNRS – Chimie », collez `10.1111/bju.16637`, puis « Avec… » → INC | L'adresse ouverte commence par `https://inc.bib.cnrs.fr/login?url=` | ☐ |
 
+## 26. Lien du Chrome Web Store (version 1.3.1)
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 103 | Version web, sur ordinateur | En bas de la version web, cliquez sur « Installer l'extension » (le même lien est dans Réglages → « À propos ») | La page de Passe-Partout sur le Chrome Web Store s'ouvre dans un nouvel onglet | ☐ |
+| 104 | Page Info | Bouton « Info », partie 7 « Limites et bon usage » : cliquez sur « Chrome Web Store » | La même page du Store s'ouvre | ☐ |
+| 105 | Téléphone et extension | Ouvrez la version web sur téléphone, puis la fenêtre de l'extension | Ni l'une ni l'autre n'affiche « Installer l'extension » | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell

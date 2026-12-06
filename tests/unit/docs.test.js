@@ -1,0 +1,82 @@
+/**
+ * A10 — Documentation à jour : lien du Chrome Web Store, et une seule version des textes de la fiche du Store.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { STORE_URL } from '../../src/core/index.js';
+import { DATA } from '../catalog.js';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const read = (path) => readFileSync(join(root, path), 'utf8');
+const { version } = JSON.parse(read('package.json'));
+const manifest = JSON.parse(read('src/extension/manifest.json'));
+const readme = read('README.md');
+const fiche = read('store/fiche-chrome-web-store.md');
+const publication = read('PUBLICATION.md');
+
+/** Bloc de texte (entre ```) qui suit un intitulé en gras de la fiche. */
+function block(title) {
+  const start = fiche.indexOf(`**${title}**`);
+  assert.ok(start >= 0, `intitulé introuvable : ${title}`);
+  const m = fiche.slice(start).match(/```\n([\s\S]*?)\n```/);
+  assert.ok(m, `bloc introuvable après : ${title}`);
+  return m[1];
+}
+
+test('lien du Chrome Web Store : une constante, la même partout', () => {
+  assert.equal(STORE_URL, 'https://chromewebstore.google.com/detail/kdicpjbhephpmpbnmnkkelglbidlmcjf');
+  // README : le lien, et plus de « lien à venir ».
+  assert.ok(readme.includes(STORE_URL));
+  assert.doesNotMatch(readme, /lien à venir/i);
+  // Page Info : jeton remplacé par le build.
+  assert.match(read('src/web/info.html'), /<a href="%STORE_URL%">Chrome Web Store<\/a>/);
+  assert.match(read('scripts/build.mjs'), /'%STORE_URL%': STORE_URL/);
+  // Guide de publication et fiche.
+  assert.ok(publication.includes(STORE_URL));
+  assert.ok(fiche.includes(STORE_URL));
+});
+
+test('version web : « Installer l’extension » sur ordinateur seulement ; rien dans l’extension', () => {
+  assert.match(read('src/ui/app.js'), /<a id="store-link" target="_blank" rel="noopener" hidden>Installer l’extension<\/a>/);
+  assert.match(read('src/web/platform.js'), /storeUrl: window\.matchMedia\('\(pointer: coarse\)'\)\.matches \? null : STORE_URL/);
+  // L'extension ne propose pas de s'installer elle-même.
+  assert.doesNotMatch(read('src/extension/platform.js'), /storeUrl/);
+});
+
+test('fiche du Store : une seule version des textes, celle de la version en cours', () => {
+  assert.ok(fiche.includes(`**version ${version}**`), `la fiche doit annoncer la version ${version}`);
+  assert.ok(fiche.includes(`dist/passe-partout-${version}.zip`));
+  // Aucun autre numéro de version, aucune section « Mise à jour ».
+  const versions = new Set(fiche.match(/\b\d+\.\d+\.\d+\b/g));
+  assert.deepEqual([...versions], [version]);
+  assert.doesNotMatch(fiche, /^## Mise à jour/m);
+  // Résumé : celui du paquet, 132 caractères au plus.
+  const summary = block('Résumé');
+  assert.equal(summary, manifest.description);
+  assert.ok(summary.length <= 132, String(summary.length));
+  // Description : signée, sans liste de noms d'établissements, dans la limite du Store.
+  const description = block('Description');
+  assert.ok(description.endsWith('Dev by Alex B'));
+  assert.ok(description.length < 16000, String(description.length));
+  for (const e of DATA.establishments) assert.ok(!description.includes(e.name), `nom d’établissement dans la description : ${e.name}`);
+  assert.doesNotMatch(description, /Bordeaux|Babord|Zotero|EndNote|Mendeley|Elsevier|Wiley|Springer/i);
+  // Ce que la version envoie vraiment : le texte des références sans DOI aussi.
+  assert.match(description, /pour une référence sans DOI que vous collez, son texte est envoyé/);
+});
+
+test('fiche du Store : une justification par autorisation du manifeste', () => {
+  for (const permission of manifest.permissions) assert.ok(fiche.includes(`| \`${permission}\` |`), `justification manquante : ${permission}`);
+  assert.match(fiche, /optional_host_permissions/);
+  assert.match(fiche, /Nom de l'éditeur.*`Alex B`/);
+});
+
+test('guide de publication : aucun numéro de version, une marche à suivre pour toutes les mises à jour', () => {
+  assert.doesNotMatch(publication, /\b\d+\.\d+\.\d+\b/);
+  assert.doesNotMatch(publication, /lien à venir/i);
+  assert.match(publication, /^## Publier une mise à jour$/m);
+  assert.match(publication, /^## Resoumettre après un refus$/m);
+  assert.match(publication, /dist\\passe-partout-<version>\.zip/);
+});

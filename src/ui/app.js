@@ -188,6 +188,7 @@ const TEMPLATE = `
     <a id="repo-link" target="_blank" rel="noopener">GitHub</a>
     <span id="version"></span>
     <a id="privacy-link" target="_blank" rel="noopener" hidden>Confidentialité</a>
+    <a id="store-link" target="_blank" rel="noopener" hidden>Installer l’extension</a>
     <button type="button" id="btn-install" class="linklike" hidden>Installer comme application</button>
   </span>
 </footer>`;
@@ -1642,6 +1643,14 @@ function createApp(platform) {
             copyButton('Copier', () => ready, 'copy-ready'),
           )
         : null,
+      platform.storeUrl
+        ? h(
+            'p',
+            { id: 'about-store' },
+            h('a', { href: platform.storeUrl, target: '_blank', rel: 'noopener' }, 'Installer l’extension Chrome'),
+            ' sur votre ordinateur personnel : bouton dans la barre d’outils et commandes du clic droit.',
+          )
+        : null,
       platform.helpUrl ? h('p', {}, h('a', { href: platform.helpUrl, target: '_blank', rel: 'noopener' }, 'Passe-Partout sur téléphone (Android, iPhone)')) : null,
       h('p', { class: 'muted' }, platform.storageNote ?? ''),
     );
@@ -1721,6 +1730,11 @@ function createApp(platform) {
     if (platform.privacyUrl) {
       $('privacy-link').href = platform.privacyUrl;
       $('privacy-link').hidden = false;
+    }
+    if (platform.storeUrl) {
+      // Version web sur ordinateur : lien vers l'extension, sur le Chrome Web Store.
+      $('store-link').href = platform.storeUrl;
+      $('store-link').hidden = false;
     }
     if (platform.infoUrl) {
       // « Comment ça marche, en détail » (PDF, ou page web sur téléphone), dans un nouvel onglet.

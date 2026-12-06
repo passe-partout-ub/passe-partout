@@ -11,7 +11,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { trackingTraces } from './lib/no-tracking.mjs';
 import { createZip, readZip } from './lib/zip.mjs';
-import { createCatalog, establishmentProxy, proxyPermissionOrigins } from '../src/core/index.js';
+import { createCatalog, establishmentProxy, proxyPermissionOrigins, STORE_URL } from '../src/core/index.js';
 import { renderHtml, updateReadme } from './liste-etablissements.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -88,7 +88,7 @@ if (await updateReadme(establishmentsData)) console.log('✓ README : liste des 
 
 if (!repoUrl) console.warn('⚠ package.json n’a pas de champ « repository » : le lien de contact de la page de confidentialité sera incomplet.');
 for (const page of ['index.html', 'confidentialite.html', 'telephone.html', 'info.html']) {
-  await replaceTokens(join(docs, page), { '%VERSION%': version, '%REPO_URL%': repoUrl || 'https://github.com' });
+  await replaceTokens(join(docs, page), { '%VERSION%': version, '%REPO_URL%': repoUrl || 'https://github.com', '%STORE_URL%': STORE_URL });
 }
 
 // Le service worker met en cache la liste des fichiers ; son nom de cache change à chaque contenu différent.
