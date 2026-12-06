@@ -161,12 +161,77 @@ function itemFromDoiText(raw) {
   return joined ? doiItem(joined, short) : doiItem(short);
 }
 
+// Ligne faite d'un seul identifiant annoncé par son nom : « PMID: 123 », « PMCID: PMC123 », « DOI: 10.… »
+// (éventuellement suivi d'une mention entre crochets, comme « [Indexed for MEDLINE] »).
+const LABELLED_ID = /^\s*(PMID|PMCID|DOI)\s*:?\s*\S+(?:\s*\[[^\]]*\])?\s*[.;]?\s*$/i;
+
+/**
+ * Découpe un texte en « références » : chaque ligne en est une. Exception : deux ou trois lignes voisines faites
+ * chacune d'un seul identifiant annoncé, tous de types différents, forment un bloc (les identifiants d'un même
+ * article, tels que PubMed les affiche). Une suite plus longue est une liste : chaque ligne reste à part.
+ */
+function referenceUnits(text) {
+  const lines = text.split('\n');
+  const units = [];
+  let i = 0;
+  while (i < lines.length) {
+    const types = [];
+    let j = i;
+    while (j < lines.length) {
+      const m = lines[j].match(LABELLED_ID);
+      if (!m) break;
+      types.push(m[1].toUpperCase());
+      j += 1;
+    }
+    const run = j - i;
+    if (run >= 2 && run <= 3 && new Set(types).size === run) {
+      units.push({ text: lines.slice(i, j).join('\n'), block: true });
+      i = j;
+    } else {
+      // Ligne ordinaire, ou liste d'identifiants annoncés (toute la suite) : une référence par ligne.
+      const end = Math.max(j, i + 1);
+      for (; i < end; i += 1) units.push({ text: lines[i], block: false });
+    }
+  }
+  return units;
+}
+
+/**
+ * Dans une même référence, un DOI, un PMID et un PMCID désignent le même article : un seul élément,
+ * DOI en premier ; le PMID et le PMCID sont conservés (historique, export, accès libre).
+ * S'il y a plusieurs identifiants d'un même type, ce sont plusieurs articles : rien n'est regroupé.
+ * crossLine : les identifiants venaient de lignes différentes ; le résolveur vérifiera qu'ils vont bien ensemble.
+ */
+function mergeIdentifiers(found, crossLine) {
+  const dois = found.filter((i) => i.kind === 'doi');
+  const pmids = found.filter((i) => i.kind === 'pmid');
+  const pmcs = found.filter((i) => i.kind === 'free' && i.pmc);
+  const main = dois[0] ?? pmids[0];
+  if (!main || dois.length > 1 || pmids.length > 1 || pmcs.length > 1 || dois.length + pmids.length + pmcs.length < 2) return found;
+  const merged = { ...main };
+  if (pmids[0] && pmids[0] !== main) merged.pmid = pmids[0].pmid;
+  if (pmcs[0]) merged.pmc = pmcs[0].pmc;
+  if (crossLine && merged.kind === 'doi' && merged.pmid) merged.checkPmid = true;
+  const absorbed = new Set([...dois, ...pmids, ...pmcs]);
+  const out = [];
+  let placed = false;
+  for (const item of found) {
+    if (!absorbed.has(item)) out.push(item);
+    else if (!placed) {
+      out.push(merged);
+      placed = true;
+    }
+  }
+  return out;
+}
+
 /**
  * Analyse un texte et retourne les éléments reconnus, sans doublons, dans l'ordre du texte.
  * Un nombre seul n'est pris pour un PMID que si le texte ne contient que des nombres.
- * proxies : tous les proxys connus ; own : les proxys choisis par l'utilisateur (voir classifyUrl).
+ * proxies : tous les proxys connus ; own : les proxys choisis par l'utilisateur (voir classifyUrl) ;
+ * oneReference : tout le texte est une seule référence (référence numérotée d'une bibliographie).
  */
-export function parseInput(text, { proxies = [], own = [] } = {}) {
+export function parseInput(text, { proxies = [], own = [], oneReference = false } = {}) {
   if (typeof text !== 'string' || !text.trim()) return { items: [] };
   const items = [];
   const seen = new Set();
@@ -176,12 +241,17 @@ export function parseInput(text, { proxies = [], own = [] } = {}) {
     items.push(item);
   };
 
-  for (const m of joinBrokenLines(text).matchAll(SCAN)) {
-    const g = m.groups;
-    if (g.url || g.bare) push(itemFromUrlText(g.url || g.bare, proxies, own));
-    else if (g.doi) push(itemFromDoiText(g.doi));
-    else if (g.pmid) push(pmidItem(g.pmidNum));
-    else if (g.pmc) push(pmcItem(g.pmc.toUpperCase()));
+  const joined = joinBrokenLines(text);
+  for (const unit of oneReference ? [{ text: joined, block: false }] : referenceUnits(joined)) {
+    const found = [];
+    for (const m of unit.text.matchAll(SCAN)) {
+      const g = m.groups;
+      if (g.url || g.bare) found.push(itemFromUrlText(g.url || g.bare, proxies, own));
+      else if (g.doi) found.push(itemFromDoiText(g.doi));
+      else if (g.pmid) found.push(pmidItem(g.pmidNum));
+      else if (g.pmc) found.push(pmcItem(g.pmc.toUpperCase()));
+    }
+    mergeIdentifiers(found.filter(Boolean), unit.block).forEach(push);
   }
 
   if (!items.length) {

@@ -61,6 +61,7 @@ Passe-Partout reconnaît :
 - les liens d'éditeurs (ScienceDirect, Wiley, Springer, AUA Journals, Nature, NEJM…) ;
 - les DOI (`10.1111/bju.16637`, `doi:…`, `https://doi.org/…`) ;
 - les liens PubMed et les PMID (`PMID: 39725555`, ou un nombre seul) ;
+- une citation copiée de PubMed (bouton « Cite ») : son DOI, son PMID et son PMCID ne font qu'un seul article ;
 - les liens Google Scholar et Google, dont il extrait la vraie adresse ;
 - les références d'une bibliographie, **même sans DOI** (voir ci-dessous).
 

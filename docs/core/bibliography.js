@@ -182,7 +182,7 @@ export function analyzeInput(text, options = {}) {
       items.push(item);
     };
     for (const ref of refs) {
-      const found = parseInput(ref.text, options).items;
+      const found = parseInput(ref.text, { ...options, oneReference: true }).items;
       if (found.length) {
         found.forEach(push);
         continue;

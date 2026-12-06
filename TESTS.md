@@ -260,6 +260,17 @@ Dans la version web. Le lien `?etab=` ne remplace jamais des réglages déjà en
 | 87 | Proxy passé en https | Avec CNRS INSB dans vos établissements, collez `10.1111/bju.16637`, puis « Avec… » → INSB | L'adresse ouverte commence par `https://insb.bib.cnrs.fr/` ; Chrome n'affiche aucun avertissement | ☐ |
 | 88 | Proxy resté en http | Réglages → « Ajouter un établissement » → cherchez « Toulon » | Sous le nom, la note « Ce proxy n'existe qu'en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ». » | ☐ |
 
+## 21. Citation copiée de PubMed (version 1.3.1)
+
+Sur PubMed, le bouton « Cite » puis « Copy » donne une citation qui contient le DOI, le PMID et parfois le PMCID du même article.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 89 | Citation avec DOI et PMID | Collez `Ha A, Zhang CA, Li S, Langroudi AP, Basran S, Scott M, Glover F, Del Giudice F, Eisenberg ML. A Contemporary Estimate of Vasectomy Failure in the United States: Analysis of US Claims Data. J Urol. 2025 May;213(5):638-647. doi: 10.1097/JU.0000000000004405. Epub 2024 Dec 31. PMID: 39740108.`, puis Entrée | Une seule ligne (et non deux) ; Entrée ouvre l'article via le proxy, sans passer par la liste | ☐ |
+| 90 | Citation avec PMCID | Collez `Brant A, Campi R, Carrion DM, Esperto F, Sze C, Johnson JP, Hu JC, Borregales LD. Findings from an international survey of urology trainee experience with prostate biopsy. BJU Int. 2023 Jun;131(6):705-711. doi: 10.1111/bju.15935. Epub 2022 Dec 13. PMID: 36424894; PMCID: PMC10205912.` | Une seule ligne, sans ligne « Gratuit » à part ; après ouverture, l'historique affiche le DOI et le PMID de l'article | ☐ |
+| 91 | Bloc d'identifiants de la page PubMed | Collez `PMID: 36424894 PMCID: PMC10205912 DOI: 10.1111/bju.15935` | Une seule ligne : le DOI `10.1111/bju.15935` | ☐ |
+| 92 | Deux articles différents | Collez `PMID: 39740108` et, sur la ligne suivante, `PMID: 36424894` | Deux lignes : rien n'est regroupé | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell

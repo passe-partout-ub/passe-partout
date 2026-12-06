@@ -267,6 +267,29 @@ export function createResolver(options = {}) {
     };
   }
 
+  /** DOI d'une citation qui donne aussi un PMID (ou un PMCID) : ils sont conservés, et le PMID sert de secours. */
+  async function resolveCitedDoi(item) {
+    const r = await resolveDoi(item.doi, item.altDoi);
+    if (!item.pmid && !item.pmc) return r;
+    const known = { pmid: item.pmid ?? null, pmc: item.pmc ?? null };
+    if (!item.pmid) return { ...r, ...known };
+    // DOI inconnu (souvent coupé dans un PDF) : le PMID de la même référence retrouve l'article.
+    if (r.status === 'notfound') {
+      const viaPmid = await resolvePmid(item.pmid);
+      return viaPmid.status === 'notfound' ? { ...r, ...known } : { ...viaPmid, pmc: viaPmid.pmc ?? known.pmc };
+    }
+    // Identifiants venus de lignes voisines : le PMID et le PMCID ne sont gardés que si PubMed confirme
+    // qu'ils désignent le même article que le DOI.
+    if (item.checkPmid) {
+      const summary = await withTimeout(Promise.resolve(summaryFor(item.pmid)).catch(() => null), titleTimeoutMs, null);
+      const same = !!summary?.doi && summary.doi.toLowerCase() === String(r.doi).toLowerCase();
+      if (same) return { ...r, pmid: item.pmid, pmc: summary.pmc ?? known.pmc };
+      const message = summary?.doi ? `Le PMID ${item.pmid}, collé sur la ligne voisine, désigne un autre article : collez-le seul pour l’ouvrir.` : r.message;
+      return { ...r, pmid: null, pmc: null, message };
+    }
+    return { ...r, ...known };
+  }
+
   async function resolvePmid(pmid) {
     let summary;
     try {
@@ -279,7 +302,7 @@ export function createResolver(options = {}) {
     }
     if (summary.doi) {
       const r = await resolveDoi(summary.doi, null, summary.title);
-      if (r.status !== 'notfound') return { ...r, pmid, journal: summary.journal, year: summary.year };
+      if (r.status !== 'notfound') return { ...r, pmid, pmc: summary.pmc ?? null, journal: summary.journal, year: summary.year };
     }
     let link = null;
     try {
@@ -288,13 +311,14 @@ export function createResolver(options = {}) {
       link = null;
     }
     if (link) {
-      return { status: 'ok', url: link, proxy: needsProxy(link), pmid, doi: summary.doi, title: summary.title, journal: summary.journal, year: summary.year, via: 'pubmed', message: null };
+      return { status: 'ok', url: link, proxy: needsProxy(link), pmid, pmc: summary.pmc ?? null, doi: summary.doi, title: summary.title, journal: summary.journal, year: summary.year, via: 'pubmed', message: null };
     }
     return {
       status: 'pubmed',
       url: pubmedUrl(pmid),
       proxy: false,
       pmid,
+      pmc: summary.pmc ?? null,
       doi: summary.doi,
       title: summary.title,
       message: "Pas de lien vers l'éditeur : ouverture de la page PubMed.",
@@ -311,9 +335,9 @@ export function createResolver(options = {}) {
         // Lien proxifié par un autre site, article d'origine introuvable : seulement après « Ouvrir quand même ».
         return { status: 'foreign', url: item.url, proxy: false, host: item.host, message: 'Article d’origine introuvable : rien n’est ouvert automatiquement.' };
       case 'free':
-        return { status: 'free', url: item.url, proxy: false };
+        return { status: 'free', url: item.url, proxy: false, pmc: item.pmc ?? null };
       case 'doi':
-        return resolveDoi(item.doi, item.altDoi);
+        return resolveCitedDoi(item);
       case 'pmid':
         return resolvePmid(item.pmid);
       case 'ref':
@@ -348,7 +372,9 @@ export function createResolver(options = {}) {
 
   /** Résout plusieurs éléments ; les PMID sont regroupés en une seule requête esummary. */
   function resolveItems(items) {
-    const pending = [...new Set(items.filter((i) => i.kind === 'pmid' && !resolutions.has(i.key) && !summaries.has(i.pmid)).map((i) => i.pmid))];
+    // PMID à demander à PubMed en une seule requête : les PMID seuls, et ceux à vérifier (identifiants de lignes voisines).
+    const wanted = (i) => i.kind === 'pmid' || (i.kind === 'doi' && i.checkPmid);
+    const pending = [...new Set(items.filter((i) => wanted(i) && !resolutions.has(i.key) && !summaries.has(i.pmid)).map((i) => i.pmid))];
     if (pending.length) fetchSummaries(pending);
     const refs = items.filter((i) => i.kind === 'ref' && !resolutions.has(i.key) && !citMatches.has(i.key));
     if (refs.length) fetchCitMatches(refs);
@@ -526,13 +552,13 @@ export function isOpenable(resolution) {
   return !!resolution && !needsExplicitOpen(resolution) && (resolution.confidence == null || resolution.confidence === 'sûr');
 }
 
-/** Repère les doublons (même DOI, ou même adresse) une fois les éléments résolus. */
+/** Repère les doublons (même DOI, même PMID, même PMCID ou même adresse) une fois les éléments résolus. */
 export function findDuplicates(entries) {
   const seen = new Set();
   const duplicates = new Set();
   for (const { key, res } of entries) {
     if (!res) continue;
-    const ids = [res.doi && `doi:${res.doi.toLowerCase()}`, res.url && `url:${res.url}`].filter(Boolean);
+    const ids = [res.doi && `doi:${res.doi.toLowerCase()}`, res.pmid && `pmid:${res.pmid}`, res.pmc && `pmc:${String(res.pmc).toUpperCase()}`, res.url && `url:${res.url}`].filter(Boolean);
     if (ids.some((id) => seen.has(id))) duplicates.add(key);
     else ids.forEach((id) => seen.add(id));
   }

@@ -10,11 +10,14 @@ export const HISTORY_MAX = 100;
 /** Entrée d'historique pour un élément ouvert. */
 export function makeEntry(item, res, now = new Date()) {
   const proxied = item.kind === 'proxied';
+  // Identifiants venus de lignes voisines : le PMID et le PMCID n'entrent dans l'historique que si la résolution les a confirmés.
+  const cited = item.checkPmid ? {} : item;
   return {
     at: now.toISOString(),
     title: res?.title || null,
     doi: res?.doi || item.doi || null,
-    pmid: res?.pmid || item.pmid || null,
+    pmid: res?.pmid || cited.pmid || null,
+    pmc: res?.pmc || cited.pmc || null,
     // Pour un lien déjà proxifié, on garde le lien d'origine : « Rouvrir » repassera par le proxy actif.
     url: proxied ? item.cleanUrl || item.url : res.url,
     proxy: proxied ? !!item.cleanUrl : !!res.proxy,
