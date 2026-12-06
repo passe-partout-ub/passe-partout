@@ -205,18 +205,20 @@ export async function startSuite({ extensions = false } = {}) {
     };
   }
 
-  let extension = null; // { id, sw } : l'extension n'est chargée qu'une fois par suite
-  async function loadExtension() {
-    if (extension) return extension;
-    const id = await browser.loadExtension(join(ROOT, 'dist', 'extension'));
-    let worker = null;
-    for (let i = 0; i < 100 && !worker; i += 1) {
-      worker = (await browser.targets()).find((t) => t.type === 'service_worker' && t.url.includes(id)) ?? null;
-      if (!worker) await sleep(100);
+  let extensionId = null; // l'extension n'est chargée qu'une fois par suite
+  /**
+   * Service worker de l'extension, prêt à l'emploi. Sa cible apparaît avant que Chrome y ait installé les API de
+   * l'extension : on attend qu'elles répondent (sinon « chrome is not defined », selon la vitesse de la machine).
+   */
+  async function extensionWorker() {
+    if (!extensionId) extensionId = await browser.loadExtension(join(ROOT, 'dist', 'extension'));
+    for (let i = 0; i < 150; i += 1) {
+      const target = (await browser.targets()).find((t) => t.type === 'service_worker' && t.url.includes(extensionId));
+      const sw = target ? await browser.attach(target.targetId).catch(() => null) : null;
+      if (sw && (await sw.evaluate(`typeof chrome === 'object' && !!chrome.storage && !!chrome.storage.session`).catch(() => false))) return { id: extensionId, sw };
+      await sleep(100);
     }
-    if (!worker) throw new Error('Le service worker de l’extension n’a pas démarré.');
-    extension = { id, sw: await browser.attach(worker.targetId) };
-    return extension;
+    throw new Error('Le service worker de l’extension n’a pas démarré.');
   }
 
   /**
@@ -224,7 +226,7 @@ export async function startSuite({ extensions = false } = {}) {
    * pending : texte transmis par le clic droit (« Ouvrir la sélection ») à la petite fenêtre (path « popup.html?mode=window »).
    */
   async function extensionPopup({ settings, path = 'popup.html', pending = null } = {}) {
-    const { id, sw } = await loadExtension();
+    const { id, sw } = await extensionWorker();
     // On enregistre les réglages dans le service worker, comme après le choix de l'établissement.
     await sw.evaluate(`Promise.all([chrome.storage.local.clear(), chrome.storage.session.clear()]).then(() => true)`);
     if (settings) await sw.evaluate(`chrome.storage.sync.set({ settings: ${JSON.stringify(settings)} }).then(() => true)`);
