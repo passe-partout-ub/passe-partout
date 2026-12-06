@@ -14,6 +14,7 @@ import {
   analyzeInput,
   batchConfirmLabel,
   batchLabel,
+  bookmarkletUrl,
   browserLabel,
   chosenProxies,
   cleanLink,
@@ -182,6 +183,7 @@ const TEMPLATE = `
       <summary>Mon établissement n'est pas dans la liste</summary>
       <div id="custom-body"></div>
     </details>
+    <div id="bookmarklet-settings"></div>
     <h2 class="about-title">Mode fantôme</h2>
     <div id="ghost-settings"></div>
     <div id="settings-extra"></div>
@@ -1732,9 +1734,49 @@ function createApp(platform) {
       );
     }
     addPicker.setExclude(new Set(settings.proxies.filter((p) => p.kind === 'establishment').map((p) => p.id)));
+    renderBookmarklet();
     renderGhostSettings();
     platform.renderSettingsExtra?.($('settings-extra'), { settings, chain, save: saveSettings, h });
     renderAbout();
+  }
+
+  /**
+   * Favori « Via ma fac » (version web) : pour rouvrir la page en cours via le proxy principal, sans extension.
+   * Le lien ne s'exécute pas ici (la page l'interdit) : il se glisse dans la barre de favoris.
+   */
+  function renderBookmarklet() {
+    const box = $('bookmarklet-settings');
+    const proxy = primary();
+    const url = platform.bookmarklet && proxy ? bookmarkletUrl(proxy) : null;
+    if (!url) {
+      setChildren(box);
+      return;
+    }
+    const status = h('p', { class: 'small', role: 'status', 'aria-live': 'polite' });
+    const link = h(
+      'a',
+      {
+        href: url,
+        class: 'bookmarklet',
+        title: 'À glisser dans la barre de favoris',
+        onclick: (event) => {
+          event.preventDefault();
+          status.textContent = 'Ce bouton ne se clique pas ici : glissez-le dans la barre de favoris de votre navigateur.';
+        },
+      },
+      'Via ma fac',
+    );
+    setChildren(
+      box,
+      h('h2', { class: 'about-title' }, 'Favori « Via ma fac »'),
+      h('p', { class: 'muted small' }, `Pour les ordinateurs où l’on ne peut rien installer : un favori qui rouvre la page en cours via ${shortLabel(proxy)}, comme le fait l’extension.`),
+      platform.mobile
+        ? h('p', { class: 'small' }, 'Sur téléphone : copiez le code, ajoutez une page à vos favoris, puis remplacez l’adresse de ce favori par le code. Pour l’utiliser, sur la page d’un article, tapez « Via ma fac » dans la barre d’adresse et touchez le favori.')
+        : h('p', { class: 'small' }, 'Glissez ce bouton dans la barre de favoris : ', link, ' Sur la page d’un article, cliquez ensuite sur ce favori.'),
+      h('p', { class: 'small' }, copyButton('Copier le code', () => url, 'copy-bookmarklet'), ' pour créer le favori à la main : nouveau favori, puis collez le code à la place de l’adresse.'),
+      status,
+      h('p', { class: 'muted small' }, 'Le favori vaut pour votre premier établissement : refaites-le si vous en changez. Quelques sites refusent ce type de favori.'),
+    );
   }
 
   async function addChosen(e) {

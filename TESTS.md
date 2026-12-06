@@ -335,6 +335,17 @@ Style APA :
 | 111 | Numérotation « 1 Auteur » | Collez le premier bloc | Trois lignes « Réf. 1 », « Réf. 2 », « Réf. 3 », chacune « Sûr » (et non une seule référence) | ☐ |
 | 114 | Style APA | Collez le second bloc | Trois références « Sûr » (et non « Rien de reconnu ») | ☐ |
 
+## 29. Favori « Via ma fac » (version web, version 1.4.0)
+
+Sur un ordinateur, la barre de favoris affichée. Connectez-vous d'abord à votre établissement.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 115 | Créer le favori | Version web → Réglages → « Favori « Via ma fac » » : glissez le bouton « Via ma fac » dans la barre de favoris | Un favori « Via ma fac » apparaît dans la barre | ☐ |
+| 116 | Rouvrir une page | Ouvrez `https://onlinelibrary.wiley.com/doi/10.1111/bju.16637`, puis cliquez sur le favori | La page se rouvre via docelec, comme avec l'extension | ☐ |
+| 117 | Page déjà proxifiée | Sur la page obtenue, cliquez de nouveau sur le favori | Message « cette page passe déjà par votre établissement » ; la page ne change pas | ☐ |
+| 118 | Téléphone | Version web sur téléphone → Réglages → « Copier le code » ; créez un favori et collez le code à la place de son adresse ; sur la page d'un article, tapez « Via ma fac » dans la barre d'adresse et touchez le favori | La page se rouvre via docelec | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell
@@ -350,7 +361,7 @@ node --test --test-concurrency=1 "tests/integration/*.test.js"
   premier lancement ; lien prêt à l'emploi `?etab=`, avec ou sans réglages, et son bandeau « Ajouter », « Remplacer mes réglages »,
   « Garder mes réglages » ; DOI collé puis Entrée ; « Tout ouvrir », par lots de 15 ; liens `?url=` ; liens qui passent par le proxy
   d'un autre site ; mode fantôme et mesure d'audience ; Réglages sur petit écran ; bouton « Accès libre (PMC) » ;
-  bibliographie non numérotée et lignes non reconnues ; lien « Installer l'extension » ; fenêtre de l'extension.
+  bibliographie non numérotée et lignes non reconnues ; lien « Installer l'extension » ; favori « Via ma fac » ; fenêtre de l'extension.
 - Les **tests d'intégration** interrogent vraiment NCBI (dont ECitMatch), doi.org et Crossref : à lancer à la main.
 
 Sur GitHub, les tests unitaires et de bout en bout tournent à chaque envoi (onglet **Actions**), et les proxys sont vérifiés chaque lundi.

@@ -18,6 +18,7 @@ export * from './parse.js';
 export * from './access.js';
 export * from './resolve.js';
 export * from './batch.js';
+export * from './bookmarklet.js';
 export * from './history.js';
 export * from './storage.js';
 export * from './ris.js';

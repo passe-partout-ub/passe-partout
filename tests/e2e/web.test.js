@@ -334,3 +334,31 @@ test('lien « Installer l’extension » : sur ordinateur seulement', { skip }, 
     assert.equal(await app.visible('#store-link'), false);
   });
 });
+
+test('favori « Via ma fac » : il se glisse, ne s’exécute pas ici, et renvoie une page d’article vers le proxy', { skip }, async () => {
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.click('#tab-settings');
+    const href = await app.wait(`document.querySelector('#bookmarklet-settings a.bookmarklet')?.getAttribute('href')`);
+    assert.match(href, /^javascript:/);
+    assert.equal(await app.text('#bookmarklet-settings a.bookmarklet'), 'Via ma fac');
+    assert.equal(await app.evaluate(`document.querySelector('#bookmarklet-settings a.bookmarklet').draggable`), true);
+    // Un clic ici ne lance rien : la page explique qu'il faut le glisser.
+    await app.click('#bookmarklet-settings a.bookmarklet');
+    assert.match(await app.wait(`document.querySelector('#bookmarklet-settings [role="status"]').textContent`), /glissez-le dans la barre de favoris/);
+    assert.equal(await app.evaluate('location.hostname'), 'localhost');
+    assert.deepEqual(departures(app), []);
+    // Sur la page d'un article (simulée), le favori renvoie cette page vers le proxy de l'établissement.
+    await app.page.goto(SCIENCEDIRECT_URL);
+    await app.evaluate(decodeURIComponent(href.slice('javascript:'.length)));
+    await app.wait(`location.hostname === 'docelec.u-bordeaux.fr'`);
+    assert.equal(await app.evaluate('location.href'), UB + SCIENCEDIRECT_URL);
+    assert.deepEqual(departures(app), [SCIENCEDIRECT_URL, UB + SCIENCEDIRECT_URL]);
+  });
+  // Sur téléphone : pas de bouton à glisser, mais le code à copier.
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false, width: 390, height: 800, touch: true }, async (app) => {
+    await app.click('#tab-settings');
+    await app.wait(`!!document.querySelector('#bookmarklet-settings [data-focus-id="copy-bookmarklet"]')`);
+    assert.equal(await app.evaluate(`!!document.querySelector('#bookmarklet-settings a.bookmarklet')`), false);
+    assert.match(await app.text('#bookmarklet-settings'), /Sur téléphone : copiez le code/);
+  });
+});

@@ -142,6 +142,8 @@ export function createWebPlatform({ stats = null } = {}) {
     },
     version: document.querySelector('meta[name="version"]')?.content ?? '',
     privacyUrl: 'confidentialite.html',
+    /** Favori « Via ma fac » dans les Réglages : l'équivalent, sans extension, de « Rouvrir cette page via Passe-Partout ». */
+    bookmarklet: true,
     /** « Installer l'extension » (Chrome Web Store) : sur ordinateur seulement, un téléphone n'installe pas d'extension. */
     storeUrl: window.matchMedia('(pointer: coarse)').matches ? null : STORE_URL,
     /** Lien « Info » : le PDF « Comment ça marche, en détail » ; sur téléphone, la même chose en page web. */

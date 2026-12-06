@@ -33,6 +33,8 @@ test('11. extension chargée non empaquetée : la fenêtre s’affiche et ouvre 
     assert.equal(await popup.text('#version'), `v${manifest.version}`);
     // L'extension ne propose pas de s'installer elle-même, et n'a aucune mesure d'audience.
     assert.equal(await popup.visible('#store-link'), false);
+    // Le favori « Via ma fac » est propre à la version web : l'extension a déjà « Rouvrir cette page ».
+    assert.equal(await popup.evaluate(`document.querySelector('#bookmarklet-settings').childElementCount`), 0);
     // Un DOI collé, puis Entrée : un onglet s'ouvre, via le proxy.
     await popup.paste(BJUI);
     await popup.settled(1);

@@ -79,6 +79,19 @@ L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir », « 
 
 Le bouton **Info**, en haut de la fenêtre, ouvre « Comment ça marche, en détail » : le PDF sur ordinateur, la page web sur téléphone.
 
+### Favori « Via ma fac » (sans rien installer)
+
+Sur un ordinateur où l'on ne peut pas installer l'extension (hôpital, bibliothèque), la version web propose un favori qui fait
+la même chose que « Rouvrir cette page via Passe-Partout » :
+
+1. ouvrez la version web, onglet **Réglages**, rubrique **Favori « Via ma fac »** ;
+2. glissez le bouton **Via ma fac** dans la barre de favoris du navigateur ;
+3. sur la page d'un article, cliquez sur ce favori : la page se rouvre via le proxy de votre premier établissement.
+
+Sur téléphone, « Copier le code » permet de créer le favori à la main (nouveau favori, puis le code à la place de l'adresse).
+Le favori ne lit que l'adresse de la page et ne fait qu'y ajouter celle du proxy. Il vaut pour l'établissement en tête de vos
+réglages : refaites-le si vous en changez. Quelques sites refusent ce type de favori ; collez alors leur adresse dans Passe-Partout.
+
 ### L'accès libre d'abord
 
 Un article en accès libre n'a pas besoin du proxy : y passer coûte une connexion inutile, et parfois une page « site non autorisé ».

@@ -576,6 +576,19 @@ body.web #result .items:not(.single) {
   justify-content: flex-end;
 }
 
+/* Favori « Via ma fac » : un lien à glisser dans la barre de favoris. */
+.bookmarklet {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: grab;
+}
+
 .badge.kind-unknown {
   background: var(--surface);
   color: var(--muted);
