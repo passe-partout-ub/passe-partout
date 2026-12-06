@@ -46,13 +46,20 @@ test('version web : « Installer l’extension » sur ordinateur seulement ; rie
   assert.doesNotMatch(read('src/extension/platform.js'), /storeUrl/);
 });
 
-test('fiche du Store : une seule version des textes, celle de la version en cours', () => {
-  assert.ok(fiche.includes(`**version ${version}**`), `la fiche doit annoncer la version ${version}`);
-  assert.ok(fiche.includes(`dist/passe-partout-${version}.zip`));
-  // Aucun autre numéro de version, aucune section « Mise à jour ».
-  const versions = new Set(fiche.match(/\b\d+\.\d+\.\d+\b/g));
-  assert.deepEqual([...versions], [version]);
+/** Compare deux numéros de version « 1.4.0 » : négatif, nul ou positif. */
+const compareVersions = (a, b) => a.split('.').map(Number).reduce((diff, n, i) => diff || n - Number(b.split('.')[i]), 0);
+
+test('fiche du Store : une seule version des textes', () => {
+  // Un seul numéro de version dans toute la fiche, et le paquet du même numéro ; aucune section « Mise à jour ».
+  const versions = [...new Set(fiche.match(/\b\d+\.\d+\.\d+\b/g))];
+  assert.equal(versions.length, 1, `plusieurs versions dans la fiche : ${versions.join(', ')}`);
+  const [ficheVersion] = versions;
+  assert.ok(fiche.includes(`**version ${ficheVersion}**`));
+  assert.ok(fiche.includes(`dist/passe-partout-${ficheVersion}.zip`));
   assert.doesNotMatch(fiche, /^## Mise à jour/m);
+  // La fiche est celle de la dernière version livrée : jamais en avance sur le code. Tant qu'une version est en
+  // cours de développement, elle garde les textes de la précédente (le build le rappelle) ; à la livraison, elle suit.
+  assert.ok(compareVersions(ficheVersion, version) <= 0, `fiche en ${ficheVersion}, code en ${version}`);
   // Résumé : celui du paquet, 132 caractères au plus.
   const summary = block('Résumé');
   assert.equal(summary, manifest.description);

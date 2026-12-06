@@ -87,6 +87,10 @@ await writeFile(join(docs, 'etablissements.html'), renderHtml(establishmentsData
 if (await updateReadme(establishmentsData)) console.log('✓ README : liste des établissements mise à jour');
 
 if (!repoUrl) console.warn('⚠ package.json n’a pas de champ « repository » : le lien de contact de la page de confidentialité sera incomplet.');
+// Rappel avant une livraison : les textes de la fiche du Store doivent être ceux de la version construite.
+const storeSheet = await readFile(join(root, 'store', 'fiche-chrome-web-store.md'), 'utf8').catch(() => '');
+const sheetVersion = storeSheet.match(/\*\*version (\d+\.\d+\.\d+)\*\*/)?.[1];
+if (sheetVersion && sheetVersion !== version) console.warn(`ℹ La fiche du Store (store/fiche-chrome-web-store.md) est celle de la ${sheetVersion} : à mettre à jour avant d’envoyer la ${version}.`);
 for (const page of ['index.html', 'confidentialite.html', 'telephone.html', 'info.html']) {
   await replaceTokens(join(docs, page), { '%VERSION%': version, '%REPO_URL%': repoUrl || 'https://github.com', '%STORE_URL%': STORE_URL });
 }
