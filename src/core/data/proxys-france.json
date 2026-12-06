@@ -2410,6 +2410,78 @@
       }
     },
     {
+      "id": "cnrs-inc",
+      "name": "CNRS – Chimie (BibCnrs INC)",
+      "shortName": "INC",
+      "city": null,
+      "type": "research",
+      "medicalSchool": false,
+      "template": "https://inc.bib.cnrs.fr/login?url={url}",
+      "proxiedHostSuffix": "inc.bib.cnrs.fr",
+      "system": "EZproxy",
+      "needsCheck": false,
+      "note": "Réservé aux membres des unités CNRS (connexion Janus).",
+      "sources": [
+        "page-officielle-ou-pro"
+      ],
+      "references": [
+        "https://bib.cnrs.fr/?p=5092"
+      ],
+      "lastCheck": {
+        "date": "2026-12-06",
+        "status": "répond",
+        "code": 302
+      }
+    },
+    {
+      "id": "cnrs-insmi",
+      "name": "CNRS – Mathématiques (BibCnrs INSMI)",
+      "shortName": "INSMI",
+      "city": null,
+      "type": "research",
+      "medicalSchool": false,
+      "template": "https://insmi.bib.cnrs.fr/login?url={url}",
+      "proxiedHostSuffix": "insmi.bib.cnrs.fr",
+      "system": "EZproxy",
+      "needsCheck": false,
+      "note": "Réservé aux membres des unités CNRS (connexion Janus).",
+      "sources": [
+        "page-officielle-ou-pro"
+      ],
+      "references": [
+        "https://bib.cnrs.fr/?p=5092"
+      ],
+      "lastCheck": {
+        "date": "2026-12-06",
+        "status": "répond",
+        "code": 302
+      }
+    },
+    {
+      "id": "cnrs-ins2i",
+      "name": "CNRS – Sciences informatiques (BibCnrs INS2I)",
+      "shortName": "INS2I",
+      "city": null,
+      "type": "research",
+      "medicalSchool": false,
+      "template": "https://ins2i.bib.cnrs.fr/login?url={url}",
+      "proxiedHostSuffix": "ins2i.bib.cnrs.fr",
+      "system": "EZproxy",
+      "needsCheck": false,
+      "note": "Réservé aux membres des unités CNRS (connexion Janus).",
+      "sources": [
+        "page-officielle-ou-pro"
+      ],
+      "references": [
+        "https://bib.cnrs.fr/?p=5092"
+      ],
+      "lastCheck": {
+        "date": "2026-12-06",
+        "status": "répond",
+        "code": 302
+      }
+    },
+    {
       "id": "obspm",
       "name": "Observatoire de Paris – PSL",
       "shortName": null,

@@ -33,6 +33,26 @@ test('l’établissement par défaut existe et l’UB est épinglée', () => {
   assert.equal(ub.template, 'https://docelec.u-bordeaux.fr/login?url={url}');
 });
 
+test('BibCnrs : les dix portails du CNRS, tous sur le même modèle', () => {
+  // Les dix instituts du CNRS ont chacun leur portail : <institut>.bib.cnrs.fr.
+  const institutes = ['insb', 'inc', 'inee', 'inshs', 'insis', 'insmi', 'in2p3', 'inp', 'ins2i', 'insu'];
+  const insb = E.find((e) => e.id === 'cnrs-insb');
+  for (const institute of institutes) {
+    const e = E.find((x) => x.id === `cnrs-${institute}`);
+    assert.ok(e, `portail manquant : cnrs-${institute}`);
+    const host = `${institute}.bib.cnrs.fr`;
+    const acronym = institute.toUpperCase();
+    assert.equal(e.template, `https://${host}/login?url={url}`);
+    assert.equal(e.proxiedHostSuffix, host);
+    assert.equal(e.shortName, acronym);
+    assert.ok(e.name.startsWith('CNRS – ') && e.name.endsWith(` (BibCnrs ${acronym})`), e.name);
+    assert.equal(e.note, insb.note); // réservé aux membres des unités CNRS
+    assert.deepEqual([e.type, e.system, e.city, e.medicalSchool, e.needsCheck], ['research', 'EZproxy', null, false, false]);
+    assert.deepEqual(e.references, insb.references);
+  }
+  assert.equal(E.filter((e) => e.id.startsWith('cnrs-')).length, institutes.length);
+});
+
 test('chaque modèle est une URL valide avec exactement un {url} ou un {qurl}', () => {
   for (const e of E) {
     const t = e.template;

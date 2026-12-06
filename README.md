@@ -321,7 +321,7 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 
 <!-- etablissements:debut -->
 
-115 établissements (liste du 2026-12-06). « à vérifier » : adresse du proxy non confirmée.
+118 établissements (liste du 2026-12-06). « à vérifier » : adresse du proxy non confirmée.
 
 <details><summary><strong>Universités avec faculté de médecine</strong> (35)</summary>
 
@@ -441,15 +441,18 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 
 </details>
 
-<details><summary><strong>Organismes de recherche</strong> (8)</summary>
+<details><summary><strong>Organismes de recherche</strong> (11)</summary>
 
+- **INC** — CNRS – Chimie (BibCnrs INC) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-inc)
 - **INEE** — CNRS – Écologie et environnement (BibCnrs INEE) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-inee)
 - **INSIS** — CNRS – Ingénierie et systèmes (BibCnrs INSIS) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-insis)
+- **INSMI** — CNRS – Mathématiques (BibCnrs INSMI) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-insmi)
 - **INP** — CNRS – Physique (BibCnrs INP) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-inp)
 - **IN2P3** — CNRS – Physique nucléaire et des particules (BibCnrs IN2P3) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-in2p3)
 - **INSB** — CNRS – Sciences biologiques (BibCnrs INSB) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-insb)
 - **INSU** — CNRS – Sciences de l’Univers (BibCnrs INSU) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-insu)
 - **INSHS** — CNRS – Sciences humaines et sociales (BibCnrs INSHS) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-inshs)
+- **INS2I** — CNRS – Sciences informatiques (BibCnrs INS2I) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=cnrs-ins2i)
 - Observatoire de Paris – PSL (Paris / Meudon) · [lien prêt à l'emploi](https://passe-partout-ub.github.io/passe-partout/?etab=obspm)
 
 </details>

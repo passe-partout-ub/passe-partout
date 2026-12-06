@@ -341,6 +341,13 @@ et recommence une fois après un refus. Collez ces 17 DOI (les articles de la se
 | 99 | Titres d'une longue liste | Collez les 17 DOI | En quelques secondes, chaque ligne affiche le titre de son article ; les titres peuvent arriver l'un après l'autre, mais aucune ligne ne reste sans titre | ☐ |
 | 100 | Export RIS | Ouvrez ces articles (par lots), puis onglet « Historique » → « Tout sélectionner » → « Exporter en RIS » | Le message final n'annonce aucune « notice incomplète » ; dans Zotero, chaque notice a ses auteurs, sa revue et ses pages | ☐ |
 
+## 25. Portails BibCnrs (version 1.3.1)
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 101 | Les trois portails ajoutés | Réglages → « Ajouter un établissement » → tapez « chimie », puis « INSMI », puis « informatique » | « CNRS – Chimie (BibCnrs INC) », « CNRS – Mathématiques (BibCnrs INSMI) » et « CNRS – Sciences informatiques (BibCnrs INS2I) » apparaissent, avec la note « Réservé aux membres des unités CNRS (connexion Janus). » | ☐ |
+| 102 | Lien via un nouveau portail | Ajoutez « CNRS – Chimie », collez `10.1111/bju.16637`, puis « Avec… » → INC | L'adresse ouverte commence par `https://inc.bib.cnrs.fr/login?url=` | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell

@@ -1,6 +1,6 @@
 # État des proxys
 
-Vérification du 2026-12-06 avec `node scripts/verifier-proxys.mjs --https` : 114 établissements répondent, 1 injoignables (sur 115).
+Vérification du 2026-12-06 avec `node scripts/verifier-proxys.mjs` : 117 établissements répondent, 1 injoignables (sur 118).
 
 Le script appelle seulement la page de connexion de chaque proxy, sans suivre les redirections et sans jamais se connecter.
 « Répond » : 200, 30x, 401, 403 (ou un autre code 4xx) ; « injoignable » : erreur DNS, refus, délai dépassé, 404 ou 5xx.
@@ -32,41 +32,6 @@ Le serveur répond, mais Node.js refuse son certificat. Chrome complète en gén
 | Université de la Nouvelle-Calédonie (`univ-nc`) | https://proxy.univ-nc.nc/login | chaîne de certificat incomplète |
 | Université PSL (`psl`) | https://portail.psl.eu/login | chaîne de certificat incomplète |
 | École normale supérieure (Ulm) (`ens-ulm`) | https://proxy.rubens.ens.fr/login | chaîne de certificat incomplète |
-
-## Passés en https lors de cette vérification
-
-La version https répond avec un certificat valide : le modèle a été réécrit dans la liste.
-
-- Université Marie et Louis Pasteur (ex-Franche-Comté) (`umlp`)
-- Université de Bretagne Occidentale (`ubo`)
-- Université de Caen Normandie (`unicaen`)
-- Université Claude Bernard Lyon 1 (`lyon1`)
-- Université Côte d'Azur (`univ-cotedazur`) — certificat accepté par Chrome (chaîne incomplète pour Node.js)
-- Université de Poitiers (`univ-poitiers`) — certificat accepté par Chrome (chaîne incomplète pour Node.js)
-- Université de Rouen Normandie (`univ-rouen`)
-- Université de Strasbourg (`unistra`)
-- Université d'Artois (`univ-artois`)
-- Université Bretagne Sud (`univ-ubs`)
-- Université Le Havre Normandie (`univ-lehavre`)
-- Université Lumière Lyon 2 (`lyon2`) — certificat accepté par Chrome (chaîne incomplète pour Node.js)
-- Université Jean Moulin Lyon 3 (`lyon3`)
-- Université Sorbonne Nouvelle (`paris3`)
-- Université Paris Nanterre (`parisnanterre`)
-- Université Polytechnique Hauts-de-France (`uphf`)
-- INSA Rennes (`insa-rennes`)
-- Télécom SudParis / Institut Mines-Télécom Business School (`imt-bs`)
-- Sciences Po Bordeaux (`scpo-bordeaux`)
-- Sciences Po Lyon (`scpo-lyon`)
-- Sciences Po Grenoble (`scpo-grenoble`)
-- HEC Paris (`hec`)
-- CNRS – Sciences biologiques (BibCnrs INSB) (`cnrs-insb`)
-- CNRS – Sciences humaines et sociales (BibCnrs INSHS) (`cnrs-inshs`)
-- CNRS – Écologie et environnement (BibCnrs INEE) (`cnrs-inee`)
-- CNRS – Physique (BibCnrs INP) (`cnrs-inp`)
-- CNRS – Ingénierie et systèmes (BibCnrs INSIS) (`cnrs-insis`)
-- CNRS – Sciences de l’Univers (BibCnrs INSU) (`cnrs-insu`)
-- CNRS – Physique nucléaire et des particules (BibCnrs IN2P3) (`cnrs-in2p3`)
-- Bibliothèque Sainte-Geneviève (`bsg`)
 
 ## Proxys restés en http
 
@@ -192,6 +157,9 @@ Ces établissements portent `httpOnly: true` et une note pour l’utilisateur.
 | CNRS – Ingénierie et systèmes (BibCnrs INSIS) | EZproxy | répond | 302 |
 | CNRS – Sciences de l’Univers (BibCnrs INSU) | EZproxy | répond | 302 |
 | CNRS – Physique nucléaire et des particules (BibCnrs IN2P3) | EZproxy | répond | 302 |
+| CNRS – Chimie (BibCnrs INC) | EZproxy | répond | 302 |
+| CNRS – Mathématiques (BibCnrs INSMI) | EZproxy | répond | 302 |
+| CNRS – Sciences informatiques (BibCnrs INS2I) | EZproxy | répond | 302 |
 | Observatoire de Paris – PSL | EZproxy | répond | 302 |
 | Bibliothèque nationale de France (titulaires d’un Pass) | EZproxy | répond | 200 |
 | Bibliothèque publique d'information (Centre Pompidou) | EZproxy | répond | 200 |
