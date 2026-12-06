@@ -283,10 +283,14 @@ async function openItem(item, tab, state, where, chosen = null) {
   else clearBadge(tab);
 }
 
-/** Ouvre la fenêtre Passe-Partout sur un texte (lien, sélection) : c'est elle qui propose la suite. */
-async function showInWindow(text, tab, message) {
+/**
+ * Ouvre la fenêtre Passe-Partout sur un texte (lien, sélection) : c'est elle qui propose la suite.
+ * validated : le texte a été choisi par l'utilisateur (« Ouvrir la sélection ») ; ses références sans DOI
+ * sont alors cherchées sans autre validation.
+ */
+async function showInWindow(text, tab, message, validated = false) {
   if (message) await flash(tab, '!', message, 8000);
-  await chrome.storage.session.set({ pendingInput: { text, windowId: tab?.windowId ?? null } });
+  await chrome.storage.session.set({ pendingInput: { text, windowId: tab?.windowId ?? null, validated } });
   await chrome.windows.create({ url: chrome.runtime.getURL('popup.html?mode=window'), type: 'popup', width: 500, height: 680, focused: true });
 }
 
@@ -311,7 +315,8 @@ async function openSelection(text, tab, state) {
   // Un seul élément, et rien d'autre dans la sélection qui n'ait été reconnu : on l'ouvre directement.
   if (items.length === 1 && items[0].kind !== 'ref' && !unrecognized.length) return openItem(items[0], tab, state, 'new');
   // Plusieurs éléments, ou une référence sans DOI à vérifier : on affiche la liste dans une petite fenêtre.
-  await showInWindow(text, tab);
+  // La sélection a été choisie et envoyée par l'utilisateur : la recherche de ses références peut partir.
+  await showInWindow(text, tab, null, true);
 }
 
 async function copyClean(text, tab, state) {

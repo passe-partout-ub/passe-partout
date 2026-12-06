@@ -130,7 +130,8 @@ export function createExtensionPlatform() {
       await chrome.storage.session.remove('pendingInput');
       if (!pendingInput) return null;
       targetWindowId = pendingInput.windowId ?? undefined;
-      return pendingInput.text;
+      // validated : texte choisi par l'utilisateur avec le clic droit (les références sans DOI sont cherchées aussitôt).
+      return { text: pendingInput.text, validated: pendingInput.validated === true };
     },
     close() {
       window.close();

@@ -89,6 +89,7 @@ const CONFIDENCE = {
 };
 const STATUS_LABELS = {
   pending: 'Recherche…',
+  waiting: 'Recherche non lancée',
   ok: 'Prêt',
   fallback: 'Via doi.org',
   free: 'Accès libre : sans proxy',
@@ -239,6 +240,9 @@ function createApp(platform) {
   const resolver = createResolver({ onUpdate: onLateTitle });
   const results = new Map(); // clé d'élément → résolution reçue
   const opened = new Set(); // clés ouvertes pendant cette session
+  // Références sans DOI dont la recherche a été demandée. Leur texte n'est envoyé à PubMed et à Crossref qu'après
+  // une validation : Entrée, « Chercher les N références », « Chercher », ou la commande du clic droit.
+  const searched = new Set();
   let settings = normalizeSettings(null, catalog);
   let chain = []; // proxys choisis, dans l'ordre de priorité, sans doublon
   let known = []; // tous les proxys connus : pour reconnaître et nettoyer les liens
@@ -286,7 +290,18 @@ function createApp(platform) {
 
   // ---------- Saisie et analyse ----------
 
+  /** Référence sans DOI qui attend encore la validation de l'utilisateur pour être cherchée. */
+  const awaitsSearch = (item) => item.kind === 'ref' && !searched.has(item.key) && !results.has(item.key);
+
+  /** Lance la recherche des références en attente (toutes celles de la liste, par défaut). */
+  function searchRefs(list = items.filter(awaitsSearch)) {
+    resolveAll(list);
+    render();
+  }
+
   function resolveAll(list) {
+    // Toute résolution demandée pour une référence sans DOI vaut validation.
+    for (const item of list) if (item.kind === 'ref') searched.add(item.key);
     return resolver.resolveItems(list).map((promise, i) =>
       promise.then((res) => {
         results.set(list[i].key, res);
@@ -314,8 +329,9 @@ function createApp(platform) {
     const analysis = text.trim() ? analyze(text) : { items: [], unrecognized: [] };
     items = analysis.items;
     unrecognized = analysis.unrecognized ?? [];
-    // La recherche démarre tout de suite : quand on appuie sur Entrée, l'adresse est souvent déjà prête.
-    resolveAll(items.filter((it) => !results.has(it.key) || results.get(it.key).status === 'error'));
+    // La recherche démarre tout de suite pour les liens et les identifiants : quand on appuie sur Entrée, l'adresse est
+    // souvent déjà prête. Une référence sans DOI attend, elle, une validation : son texte n'est pas envoyé au collage.
+    resolveAll(items.filter((it) => !awaitsSearch(it) && (!results.has(it.key) || results.get(it.key).status === 'error')));
     render();
   }
 
@@ -360,6 +376,8 @@ function createApp(platform) {
       openItems(items, { single: true, fromEnter: true });
       return;
     }
+    // Entrée valide aussi la recherche des références sans DOI de la liste.
+    if (items.some(awaitsSearch)) searchRefs();
     root.querySelector('[data-focus-id="open-all"], [data-focus-id="confirm-open-all"]')?.focus();
   }
 
@@ -427,6 +445,7 @@ function createApp(platform) {
   function statusOf(item, duplicates) {
     if (opened.has(item.key)) return 'opened';
     if (duplicates?.has(item.key)) return 'duplicate';
+    if (awaitsSearch(item)) return 'waiting';
     return resOf(item)?.status ?? 'pending';
   }
 
@@ -529,8 +548,9 @@ function createApp(platform) {
     const title = found && res.title ? res.title : item.label;
     const where = found ? [res.journal, res.year].filter(Boolean).join(' · ') : '';
     const via = found ? `Trouvé via ${res.via === 'pubmed' ? 'PubMed' : 'Crossref'}` : null;
+    const waiting = status === 'waiting';
     const statusText = !res
-      ? STATUS_LABELS.pending
+      ? STATUS_LABELS[waiting ? 'waiting' : 'pending']
       : [status === 'opened' || status === 'duplicate' ? STATUS_LABELS[status] : null, via, status === 'opened' ? null : res.message].filter(Boolean).join(' — ');
     const actions = [];
     if (found && status !== 'duplicate') {
@@ -546,16 +566,25 @@ function createApp(platform) {
         h('button', { type: 'button', class: 'small ghost', 'data-focus-id': `next:${item.key}`, title: 'Proposer un autre article', onclick: () => rejectCandidate(item) }, 'Ce n’est pas ça'),
       );
     }
+    if (waiting) {
+      actions.push(
+        h(
+          'button',
+          { type: 'button', class: single ? 'primary' : 'small', 'data-focus-id': `search:${item.key}`, title: 'Chercher cet article : le texte de la référence est envoyé à PubMed et à Crossref', onclick: () => searchRefs([item]) },
+          single ? 'Chercher cette référence' : 'Chercher',
+        ),
+      );
+    }
     actions.push(
       h(
         'button',
-        { type: 'button', class: found ? 'small ghost' : single ? 'primary' : 'small', 'data-focus-id': `pubmed:${item.key}`, title: 'Rechercher cette référence sur PubMed', onclick: () => searchPubmed(item) },
+        { type: 'button', class: found || waiting ? 'small ghost' : single ? 'primary' : 'small', 'data-focus-id': `pubmed:${item.key}`, title: 'Rechercher cette référence sur PubMed', onclick: () => searchPubmed(item) },
         'Chercher sur PubMed',
       ),
     );
     return h(
       'li',
-      { class: `item item-ref status-${res ? status : 'pending'}` },
+      { class: `item item-ref status-${res || waiting ? status : 'pending'}` },
       h('span', { class: 'badge kind-ref', title: 'Référence sans DOI' }, item.n ? `Réf. ${item.n}` : 'Réf.'),
       h(
         'div',
@@ -672,9 +701,18 @@ function createApp(platform) {
     const head = h('div', { class: 'list-head' }, h('span', { class: 'count' }, `${items.length} éléments reconnus${progress}`));
     const batchTip = n > OPEN_BATCH ? h('p', { class: 'tip' }, `Les articles s’ouvrent par lots de ${OPEN_BATCH}, pour ne pas surcharger le proxy de votre établissement.`) : null;
     const refTip = items.some((it) => it.kind === 'ref') ? h('p', { class: 'tip' }, '« Tout ouvrir » n’ouvre que les références sûres. Vérifiez les autres une par une.') : null;
+    // Références sans DOI pas encore cherchées : un bouton lance la recherche (rien n'est envoyé avant).
+    const waiting = items.filter(awaitsSearch).length;
+    const searchButton = waiting
+      ? h('button', { type: 'button', class: 'primary', 'data-focus-id': 'search-refs', onclick: () => searchRefs() }, waiting > 1 ? `Chercher les ${waiting} références` : 'Chercher la référence')
+      : null;
+    const searchTip = waiting
+      ? h('p', { class: 'tip' }, `${waiting > 1 ? `${waiting} références n’ont` : 'Une référence n’a'} ni DOI ni PMID : pour retrouver l’article, son texte est envoyé à PubMed et à Crossref, seulement quand vous cliquez sur « Chercher » ou appuyez sur Entrée.`)
+      : null;
     if (platform.mobile) {
       // Un téléphone n'ouvre qu'un onglet à la fois : un bouton « Ouvrir » par article.
-      return [head, h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))), h('p', { class: 'tip' }, 'Touchez « Ouvrir » sur chaque article. Connectez-vous d’abord (« Se connecter », en bas).')];
+      if (searchButton) head.append(searchButton);
+      return [head, h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))), searchTip, h('p', { class: 'tip' }, 'Touchez « Ouvrir » sur chaque article. Connectez-vous d’abord (« Se connecter », en bas).')];
     }
     if (confirmOpenAll) {
       head.append(
@@ -698,12 +736,14 @@ function createApp(platform) {
         ),
       );
     } else {
-      head.append(h('button', { type: 'button', class: 'primary', 'data-focus-id': 'open-all', disabled: n === 0, onclick: () => openAll(false) }, batchLabel(plan)));
+      if (searchButton) head.append(searchButton);
+      head.append(h('button', { type: 'button', class: waiting ? '' : 'primary', 'data-focus-id': 'open-all', disabled: n === 0, onclick: () => openAll(false) }, batchLabel(plan)));
     }
     return [
       head,
       h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))),
       batchTip,
+      searchTip,
       refTip,
       h('p', { class: 'tip' }, "Astuce : connectez-vous d'abord (« Se connecter », en bas), sinon chaque onglet demandera vos identifiants."),
     ];
@@ -907,9 +947,11 @@ function createApp(platform) {
   }
 
   async function openAll(confirmed) {
-    const resolutions = await Promise.all(resolveAll(items));
-    const duplicates = findDuplicates(items.map((it, i) => ({ key: it.key, res: resolutions[i] })));
-    const list = items.filter((it, i) => !duplicates.has(it.key) && isOpenable(resolutions[i]));
+    // Les références sans DOI pas encore cherchées restent en attente : « Tout ouvrir » n'envoie pas leur texte.
+    const ready = items.filter((it) => !awaitsSearch(it));
+    const resolutions = await Promise.all(resolveAll(ready));
+    const duplicates = findDuplicates(ready.map((it, i) => ({ key: it.key, res: resolutions[i] })));
+    const list = ready.filter((it, i) => !duplicates.has(it.key) && isOpenable(resolutions[i]));
     // Par lots : au plus 15 onglets par clic, en sautant ce qui est déjà ouvert.
     const plan = planBatch(list.map((it) => it.key), opened);
     // Confirmation au premier clic seulement : les lots suivants sont annoncés par le bouton lui-même.
@@ -950,6 +992,12 @@ function createApp(platform) {
       return;
     }
     const [item] = items;
+    if (awaitsSearch(item)) {
+      // Référence sans DOI reçue par un lien ou un partage : son texte ne part qu'après validation.
+      platform.forgetShared?.();
+      showNotice('Référence sans DOI : pour retrouver l’article, cliquez sur « Chercher cette référence ». Son texte sera alors envoyé à PubMed et à Crossref.', 'info');
+      return;
+    }
     showNotice('Ouverture de l’article…', 'info');
     const [res] = await Promise.all(resolveAll([item]));
     if (item.kind === 'ref' && res.confidence !== 'sûr') {
@@ -1919,7 +1967,11 @@ function createApp(platform) {
     const pending = platform.pendingInput ? await platform.pendingInput() : null;
     if (shared && settings.chosen) await handleShared(shared);
     else if (shared) pendingShared = shared; // traité juste après le choix de l'établissement
-    else if (pending) setInput(pending, false);
+    else if (pending) {
+      setInput(pending.text, false);
+      // « Ouvrir la sélection via Passe-Partout » : le clic droit vaut validation, la recherche part aussitôt.
+      if (pending.validated) searchRefs();
+    }
     else await refreshFromClipboard();
     if (settings.chosen) ui.input.focus();
 

@@ -131,11 +131,11 @@ test('5. liste de 5 références : « Tout ouvrir (5) » ouvre les cinq articles
       '2. https://doi.org/10.1016/j.eururo.2024.12.002',
       '3. PMID: 39739061',
       `4. https://pubmed.ncbi.nlm.nih.gov/${HA.pmid}/`,
-      `5. ${NELSON.text}`,
+      `5. ${NELSON.text} doi: ${NELSON.doi}`,
     ].join('\n');
     await app.paste(list);
     await app.settled(5);
-    assert.deepEqual((await app.rows()).map((r) => r.badge), ['DOI', 'DOI', 'PMID', 'PMID', 'Réf. 5']);
+    assert.deepEqual((await app.rows()).map((r) => r.badge), ['DOI', 'DOI', 'PMID', 'PMID', 'DOI']);
     assert.equal(await app.text('.list-head .count'), '5 éléments reconnus');
     assert.equal(await app.text('[data-focus-id="open-all"]'), 'Tout ouvrir (5)');
     await app.click('[data-focus-id="open-all"]');
@@ -316,6 +316,10 @@ test('bibliographie non numérotée : trois références, et la ligne étrangèr
   scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
     await app.paste([NELSON.text, 'Communication personnelle, non publiée', HA.text, CHEVALIER.text].join('\n'));
     await app.settled(3);
+    // Rien n'est envoyé au collage : la recherche attend un clic (ou Entrée).
+    assert.ok((await app.rows()).every((r) => r.status === 'Recherche non lancée'));
+    await app.click('[data-focus-id="search-refs"]');
+    await app.wait(`[...document.querySelectorAll('#result > ul.items > li')].every((li) => /Sûr/.test(li.querySelector('.item-status').textContent))`);
     const rows = await app.rows();
     assert.deepEqual(rows.map((r) => r.badge), ['Réf.', 'Réf.', 'Réf.']);
     assert.ok(rows.every((r) => /Sûr/.test(r.status)), JSON.stringify(rows.map((r) => r.status)));
@@ -362,3 +366,66 @@ test('favori « Via ma fac » : il se glisse, ne s’exécute pas ici, et renvoi
     assert.match(await app.text('#bookmarklet-settings'), /Sur téléphone : copiez le code/);
   });
 });
+
+// ---------- Références sans DOI : la recherche ne part qu'après validation ----------
+
+/** Appels qui envoient le texte d'une référence : ECitMatch (PubMed) et la recherche bibliographique de Crossref. */
+const referenceCalls = (app) => app.external.filter((r) => r.url.includes('ecitmatch.cgi') || r.url.includes('query.bibliographic')).length;
+
+test('références sans DOI : rien n’est envoyé au collage ; « Chercher les N références » lance la recherche', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.paste(`1. ${NELSON.text}\n2. https://doi.org/${BJUI}\n3. ${CHEVALIER.text}`);
+    await app.settled(3);
+    const before = await app.rows();
+    assert.deepEqual(before.map((r) => [r.badge, r.status.split(' — ')[0]]), [['Réf. 1', 'Recherche non lancée'], ['DOI', 'Prêt'], ['Réf. 3', 'Recherche non lancée']]);
+    assert.deepEqual(before[0].buttons, ['Chercher', 'Chercher sur PubMed']);
+    assert.equal(await app.text('[data-focus-id="search-refs"]'), 'Chercher les 2 références');
+    assert.equal(await app.text('[data-focus-id="open-all"]'), 'Tout ouvrir (1)');
+    assert.match(await app.text('#result'), /son texte est envoyé à PubMed et à Crossref, seulement quand vous cliquez sur « Chercher »/);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    assert.equal(referenceCalls(app), 0, 'aucun texte de référence ne doit partir au collage');
+    // « Tout ouvrir » n'ouvre que le DOI, et n'envoie toujours rien.
+    await app.click('[data-focus-id="open-all"]');
+    assert.deepEqual(await app.tabs(1), [UB + urlOf(BJUI)]);
+    assert.equal(referenceCalls(app), 0);
+    // Le clic lance la recherche : une seule requête à PubMed pour les deux références.
+    await app.click('[data-focus-id="search-refs"]');
+    await app.wait(`[...document.querySelectorAll('#result li.item-ref')].every((li) => /Sûr/.test(li.querySelector('.item-status').textContent))`);
+    assert.equal(app.external.filter((r) => r.url.includes('ecitmatch.cgi')).length, 1);
+    assert.equal(await app.visible('[data-focus-id="search-refs"]'), false);
+    assert.equal(await app.text('[data-focus-id="open-all"]'), 'Ouvrir les 2 derniers');
+  }));
+
+test('références sans DOI : Entrée vaut validation (liste, puis référence seule ouverte directement)', { skip }, async () => {
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.paste(`1. ${NELSON.text}\n2. ${CHEVALIER.text}`);
+    await app.settled(2);
+    assert.equal(referenceCalls(app), 0);
+    await app.enter();
+    await app.wait(`[...document.querySelectorAll('#result li.item-ref')].every((li) => /Sûr/.test(li.querySelector('.item-status').textContent))`);
+    assert.equal(app.external.filter((r) => r.url.includes('ecitmatch.cgi')).length, 1);
+    assert.deepEqual(await app.tabs(0), []); // Entrée a lancé la recherche, pas l'ouverture de toute la liste
+  });
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.paste(NELSON.text);
+    await app.settled(1);
+    const [row] = await app.rows();
+    assert.deepEqual([row.status, row.buttons], ['Recherche non lancée', ['Chercher cette référence', 'Chercher sur PubMed']]);
+    assert.equal(referenceCalls(app), 0);
+    await app.enter();
+    assert.deepEqual(await app.tabs(1), [UB + urlOf(NELSON.doi)]);
+    assert.equal(app.external.filter((r) => r.url.includes('ecitmatch.cgi')).length, 1);
+  });
+});
+
+test('référence sans DOI reçue par un lien « ?text= » : pas de recherche sans un clic', { skip }, () =>
+  scenario({ path: `?etab=u-bordeaux&text=${encodeURIComponent(NELSON.text)}`, audience: false }, async (app) => {
+    await app.settled(1);
+    assert.match(await app.wait(`document.querySelector('#notice:not([hidden])')?.innerText`), /Référence sans DOI : pour retrouver l’article, cliquez sur « Chercher cette référence »/);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    assert.equal(referenceCalls(app), 0);
+    assert.equal(await app.evaluate('location.hostname'), 'localhost');
+    await app.clickText('Chercher cette référence', '#result');
+    await app.wait(`/Sûr/.test(document.querySelector('#result li.item-ref .item-status')?.textContent ?? '')`);
+    assert.equal(referenceCalls(app), 1);
+  }));

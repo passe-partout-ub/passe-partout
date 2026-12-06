@@ -205,18 +205,30 @@ export async function startSuite({ extensions = false } = {}) {
     };
   }
 
-  /** Charge l'extension construite et ouvre sa fenêtre (popup.html) dans un onglet. */
-  async function extensionPopup({ settings, path = 'popup.html' } = {}) {
+  let extension = null; // { id, sw } : l'extension n'est chargée qu'une fois par suite
+  async function loadExtension() {
+    if (extension) return extension;
     const id = await browser.loadExtension(join(ROOT, 'dist', 'extension'));
-    // Le service worker démarre ; on y enregistre les réglages, comme après le choix de l'établissement.
     let worker = null;
     for (let i = 0; i < 100 && !worker; i += 1) {
       worker = (await browser.targets()).find((t) => t.type === 'service_worker' && t.url.includes(id)) ?? null;
       if (!worker) await sleep(100);
     }
     if (!worker) throw new Error('Le service worker de l’extension n’a pas démarré.');
-    const sw = await browser.attach(worker.targetId);
+    extension = { id, sw: await browser.attach(worker.targetId) };
+    return extension;
+  }
+
+  /**
+   * Charge l'extension construite et ouvre sa fenêtre (popup.html) dans un onglet.
+   * pending : texte transmis par le clic droit (« Ouvrir la sélection ») à la petite fenêtre (path « popup.html?mode=window »).
+   */
+  async function extensionPopup({ settings, path = 'popup.html', pending = null } = {}) {
+    const { id, sw } = await loadExtension();
+    // On enregistre les réglages dans le service worker, comme après le choix de l'établissement.
+    await sw.evaluate(`Promise.all([chrome.storage.local.clear(), chrome.storage.session.clear()]).then(() => true)`);
     if (settings) await sw.evaluate(`chrome.storage.sync.set({ settings: ${JSON.stringify(settings)} }).then(() => true)`);
+    if (pending) await sw.evaluate(`chrome.storage.session.set({ pendingInput: ${JSON.stringify(pending)} }).then(() => true)`);
     const known = new Set(tabs.keys());
     const page = await browser.newPage({ width: 520, height: 700 });
     known.add(page.targetId);

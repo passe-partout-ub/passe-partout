@@ -619,6 +619,11 @@ body.web #result .items:not(.single) {
   border: 1px solid var(--border);
 }
 
+.status-waiting .item-status {
+  color: var(--muted);
+  font-style: italic;
+}
+
 .item-ref .item-status {
   color: var(--muted);
 }

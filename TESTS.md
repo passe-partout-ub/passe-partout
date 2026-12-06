@@ -163,12 +163,12 @@ man. J Urol. 1994;152(6 Pt 2):2341-3.
 
 | # | Cas | Comment faire | Résultat attendu | OK ? |
 |---|-----|---------------|------------------|------|
-| 44 | Bibliographie collée | Collez le bloc ci-dessus | 4 lignes : « Réf. 1 » et « Réf. 3 » **Sûr** (« Trouvé via PubMed », titre et revue affichés) ; la 2 en **DOI** ; « Réf. 4 » **À vérifier** (« Trouvé via Crossref ») | ☐ |
+| 44 | Bibliographie collée | Collez le bloc ci-dessus, puis cliquez sur « Chercher les 3 références » (ou appuyez sur Entrée) | Avant le clic : la 2 en **DOI**, les trois autres « Recherche non lancée ». Après : « Réf. 1 » et « Réf. 3 » **Sûr** (« Trouvé via PubMed », titre et revue affichés) ; « Réf. 4 » **À vérifier** (« Trouvé via Crossref ») | ☐ |
 | 45 | « Tout ouvrir » | Cliquez sur « Tout ouvrir » | Le bouton indique **3** ; s'ouvrent les articles 1, 2 et 3 via docelec, **pas** le 4 | ☐ |
 | 46 | « Ce n'est pas ça » | Sur la « Réf. 1 », cliquez sur « Ce n'est pas ça » | « Recherche… », puis **Introuvable** — « Plus d'autre candidat : cherchez sur PubMed. » | ☐ |
 | 47 | « Chercher sur PubMed » | Sur la « Réf. 4 », cliquez sur « Chercher sur PubMed » | PubMed s'ouvre sur une recherche du titre ; l'article de European Urology 2025 est en tête | ☐ |
-| 48 | Une seule référence + Entrée | Collez seulement la ligne 4 (sans « 4. »), puis Entrée | Rien ne s'ouvre ; message « Référence à vérifier : comparez le titre trouvé… » | ☐ |
-| 49 | Clic droit (extension) | Sur une page web, sélectionnez la référence 3, clic droit → « Ouvrir la sélection via Passe-Partout » | Une petite fenêtre Passe-Partout montre la référence, **Sûr**, avec « Ouvrir » | ☐ |
+| 48 | Une seule référence + Entrée | Collez seulement la ligne 4 (sans « 4. »), puis Entrée | La recherche part à ce moment-là ; rien ne s'ouvre ; message « Référence à vérifier : comparez le titre trouvé… » | ☐ |
+| 49 | Clic droit (extension) | Sur une page web, sélectionnez la référence 3, clic droit → « Ouvrir la sélection via Passe-Partout » | Une petite fenêtre Passe-Partout montre la référence, cherchée aussitôt (le clic droit vaut validation) : **Sûr**, avec « Ouvrir » | ☐ |
 | 50 | Presse-papiers | Copiez la référence 3 (sans DOI), puis ouvrez la popup ou la version web | La zone n'est **pas** pré-remplie (une référence n'est envoyée que si vous la collez vous-même) | ☐ |
 
 ## 13. Export vers Zotero (version 1.3)
@@ -361,7 +361,7 @@ node --test --test-concurrency=1 "tests/integration/*.test.js"
   premier lancement ; lien prêt à l'emploi `?etab=`, avec ou sans réglages, et son bandeau « Ajouter », « Remplacer mes réglages »,
   « Garder mes réglages » ; DOI collé puis Entrée ; « Tout ouvrir », par lots de 15 ; liens `?url=` ; liens qui passent par le proxy
   d'un autre site ; mode fantôme et mesure d'audience ; Réglages sur petit écran ; bouton « Accès libre (PMC) » ;
-  bibliographie non numérotée et lignes non reconnues ; lien « Installer l'extension » ; favori « Via ma fac » ; fenêtre de l'extension.
+  bibliographie non numérotée et lignes non reconnues ; références sans DOI cherchées seulement après validation ; lien « Installer l'extension » ; favori « Via ma fac » ; fenêtre de l'extension.
 - Les **tests d'intégration** interrogent vraiment NCBI (dont ECitMatch), doi.org et Crossref : à lancer à la main.
 
 Sur GitHub, les tests unitaires et de bout en bout tournent à chaque envoi (onglet **Actions**), et les proxys sont vérifiés chaque lundi.

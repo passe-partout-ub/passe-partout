@@ -125,8 +125,9 @@ Collez la bibliographie d'un article ou d'un PDF, même avec des lignes coupées
 ou par paragraphe), dans les styles Vancouver, APA ou Harvard :
 
 - les références qui contiennent un DOI, un PMID ou un lien s'ouvrent comme d'habitude ;
-- pour les autres, Passe-Partout cherche l'article dans **PubMed**, puis, à défaut, dans **Crossref**, et compare
-  l'année, la première page, le volume, le premier auteur et la revue.
+- les autres attendent votre validation : appuyez sur **Entrée**, ou cliquez sur **Chercher les N références**
+  (ou sur « Chercher », ligne par ligne). Passe-Partout cherche alors l'article dans **PubMed**, puis, à défaut,
+  dans **Crossref**, et compare l'année, la première page, le volume, le premier auteur et la revue.
 
 Chaque référence affiche le titre et la revue trouvés, avec un niveau de confiance :
 
@@ -142,8 +143,9 @@ Boutons : **Ouvrir**, **Ce n'est pas ça** (article suivant proposé) et **Cherc
 Rien n'est perdu en silence : ce qui n'est ni un identifiant ni une référence lisible apparaît sous la liste
 (« 2 lignes non reconnues »), avec le bouton **Chercher sur PubMed**.
 
-Le texte des références sans DOI est envoyé à PubMed (NCBI) et à Crossref, uniquement quand vous le collez vous-même :
-n'y mettez pas de texte confidentiel.
+Le texte des références sans DOI est envoyé à PubMed (NCBI) et à Crossref, seulement après cette validation
+(avec l'extension, « Ouvrir la sélection via Passe-Partout » en tient lieu). Tant que vous n'avez pas validé, rien ne part :
+ne validez pas la recherche d'un texte confidentiel.
 
 ### Exporter vers Zotero
 

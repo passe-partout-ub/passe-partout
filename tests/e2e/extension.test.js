@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { CHROME, ROOT, settingsFor, startSuite } from './harness.js';
+import { REFS } from '../fixtures-references.js';
 import { RECORDS } from './mocks.js';
 
 const skip = CHROME ? false : 'Chrome introuvable : tests de bout en bout sautés';
@@ -50,5 +51,31 @@ test('11. extension chargée non empaquetée : la fenêtre s’affiche et ouvre 
     assert.deepEqual(popup.errors, [], 'erreurs JavaScript dans la fenêtre');
   } finally {
     await popup.close();
+  }
+});
+
+test('extension : « Ouvrir la sélection » vaut validation, la référence sans DOI est cherchée aussitôt', { skip }, async () => {
+  const [NELSON] = REFS;
+  const calls = (popup) => popup.external.filter((r) => r.url.includes('ecitmatch.cgi')).length;
+  // Texte transmis par le clic droit : la recherche part sans autre validation.
+  const selected = await suite.extensionPopup({ settings: settingsFor('u-bordeaux'), path: 'popup.html?mode=window', pending: { text: NELSON.text, windowId: null, validated: true } });
+  try {
+    await selected.wait(`/Sûr/.test(document.querySelector('#result li.item-ref .item-status')?.textContent ?? '')`);
+    assert.equal(calls(selected), 1);
+    assert.deepEqual(selected.errors, []);
+  } finally {
+    await selected.close();
+  }
+  // Le même texte, simplement collé dans la fenêtre : il attend.
+  const pasted = await suite.extensionPopup({ settings: settingsFor('u-bordeaux') });
+  try {
+    await pasted.paste(NELSON.text);
+    await pasted.settled(1);
+    assert.equal((await pasted.rows())[0].status, 'Recherche non lancée');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    assert.equal(calls(pasted), 0);
+    assert.deepEqual(pasted.errors, []);
+  } finally {
+    await pasted.close();
   }
 });
