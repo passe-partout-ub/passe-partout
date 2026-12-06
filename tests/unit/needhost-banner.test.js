@@ -71,7 +71,8 @@ function run(pageUrl, reply) {
   return { box, link, sent, replaced };
 }
 
-const PAGE = 'https://docelec.u-bordeaux.fr/login?url=https://www.nature.com/articles/s41585-024-00901-1';
+// Article réel de Nature Reviews Urology (DOI 10.1038/s41585-025-01043-5, adresse donnée par doi.org le 6 décembre 2026).
+const PAGE = 'https://docelec.u-bordeaux.fr/login?url=https://www.nature.com/articles/s41585-025-01043-5';
 
 test('fin de liste : le bandeau propose « Ouvrir sans proxy » vers le lien d’origine', () => {
   const plan = planFallback({ pageUrl: PAGE, chain: [UB], known: KNOWN });
@@ -80,7 +81,7 @@ test('fin de liste : le bandeau propose « Ouvrir sans proxy » vers le lien d�
   assert.match(box.textContent, /Passe-Partout : Votre établissement ne couvre pas ce site\./);
   assert.doesNotMatch(box.textContent, /babord/i);
   assert.equal(link.textContent, 'Ouvrir sans proxy');
-  assert.equal(link.href, 'https://www.nature.com/articles/s41585-024-00901-1');
+  assert.equal(link.href, 'https://www.nature.com/articles/s41585-025-01043-5');
   assert.equal(link.rel, 'noopener noreferrer');
   assert.deepEqual(replaced, []); // rien ne s'ouvre tout seul
 });
@@ -95,7 +96,7 @@ test('fin de liste : pas de bouton sans lien d’origine en http ou https', () =
 });
 
 test('bascule : message, puis l’article est rouvert avec l’établissement suivant (aucun bouton)', () => {
-  const url = 'https://insb.bib.cnrs.fr/login?url=https://www.nature.com/articles/s41585-024-00901-1';
+  const url = 'https://insb.bib.cnrs.fr/login?url=https://www.nature.com/articles/s41585-025-01043-5';
   const { box, link, replaced } = run(PAGE, { action: 'fallback', text: 'Non couvert par UB → essai via INSB', note: null, url });
   assert.match(box.textContent, /Non couvert par UB → essai via INSB…/);
   assert.equal(link, null);
@@ -103,6 +104,6 @@ test('bascule : message, puis l’article est rouvert avec l’établissement su
 });
 
 test('le script ne fait rien ailleurs que sur une demande d’accès au proxy, ni sans réponse', () => {
-  assert.equal(run('https://www-nature-com.docelec.u-bordeaux.fr/articles/s41585-024-00901-1', { action: 'exhausted', text: 'x' }).sent.length, 0);
+  assert.equal(run('https://www-nature-com.docelec.u-bordeaux.fr/articles/s41585-025-01043-5', { action: 'exhausted', text: 'x' }).sent.length, 0);
   assert.equal(run(PAGE, null).box, null);
 });

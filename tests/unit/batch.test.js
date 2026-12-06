@@ -4,8 +4,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { batchConfirmLabel, batchLabel, OPEN_BATCH, planBatch } from '../../src/core/index.js';
+import { LONG_ARTICLES } from '../fixtures-long-list.js';
 
-const keys = (n) => Array.from({ length: n }, (_, i) => `pmid:${40000000 + i}`);
+// Clés d'éléments, comme les fabrique l'analyse : « pmid:<PMID> », pour des articles réels.
+const keys = (n) => LONG_ARTICLES.slice(0, n).map(([pmid]) => `pmid:${pmid}`);
 
 test('le lot fait 15 onglets au maximum', () => {
   assert.equal(OPEN_BATCH, 15);

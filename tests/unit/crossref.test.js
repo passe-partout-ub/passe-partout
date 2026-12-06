@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { analyzeInput, CONTACT_EMAIL, createCrossrefLimiter, createResolver, CROSSREF_LIMITS, makeEntry, parseInput, retryAfterMs, withTitle } from '../../src/core/index.js';
 import { ARTICLES } from '../fixtures.js';
+import { LONG_ARTICLES } from '../fixtures-long-list.js';
 import { REFS } from '../fixtures-references.js';
 
 const { bjui, bjuiPmc, wju } = ARTICLES;
@@ -129,7 +130,8 @@ function fakeFetch(crossref = (url) => ok(work(decodeURIComponent(url.split('/wo
 // Pas d'attente réelle dans les tests : les délais demandés sont notés.
 const quick = (waits = []) => ({ ncbiIntervalMs: 0, crossrefIntervalMs: 0, crossrefSearchIntervalMs: 0, titleTimeoutMs: 400, sleep: async (ms) => waits.push(ms) });
 const doiItem = (doi) => parseInput(doi, {}).items[0];
-const thirty = Array.from({ length: 30 }, (_, i) => `10.1111/bju.${16600 + i}`);
+// Trente DOI réels (tests/fixtures-long-list.js) : l'essai du brief, 30 appels d'affilée.
+const thirty = LONG_ARTICLES.slice(0, 30).map(([, doi]) => doi);
 
 test('sans adresse de contact : aucun « mailto », et jamais deux appels à Crossref en même temps', async () => {
   const fetch = fakeFetch();
@@ -152,7 +154,7 @@ test('avec adresse de contact : « mailto » sur tous les appels à Crossref, et
   const crossref = fetch.crossrefCalls();
   assert.equal(crossref.length, 32);
   assert.ok(crossref.every((u) => u.endsWith(`mailto=${encodeURIComponent(MAIL)}`)), crossref.find((u) => !u.includes('mailto')));
-  assert.ok(crossref.some((u) => /\/works\/10\.1111%2Fbju\.16600\?mailto=/.test(u) || /\/works\/10\.1111\/bju\.16600\?mailto=/.test(u)));
+  assert.ok(crossref.some((u) => u.includes(`/works/${thirty[0]}?mailto=`) || u.includes(`/works/${encodeURIComponent(thirty[0])}?mailto=`)));
   assert.ok(crossref.some((u) => u.includes('query.bibliographic=') && u.includes('&rows=3&') && u.includes('&mailto=')));
   assert.ok(!fetch.calls.some((u) => !u.startsWith('https://api.crossref.org/') && u.includes('mailto')));
   assert.equal(fetch.state.peak, 3);

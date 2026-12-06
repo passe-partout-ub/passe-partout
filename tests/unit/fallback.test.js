@@ -85,7 +85,7 @@ test('fin de liste : texte neutre et lien d’origine pour « Ouvrir sans proxy 
 });
 
 test('« Ouvrir sans proxy » : http ou https uniquement, jamais un lien qui passe encore par un proxy', () => {
-  assert.equal(directUrl('https://www.nature.com/articles/s41585-024-00901-1', KNOWN), 'https://www.nature.com/articles/s41585-024-00901-1');
+  assert.equal(directUrl('https://www.nature.com/articles/s41585-025-01043-5', KNOWN), 'https://www.nature.com/articles/s41585-025-01043-5');
   assert.equal(directUrl('http://www.revue-exemple.org/article/12', KNOWN), 'http://www.revue-exemple.org/article/12');
   for (const bad of ['javascript:alert(1)', 'data:text/html,<p>x</p>', 'ftp://exemple.org/a.pdf', 'file:///C:/a.html', 'www.nature.com/articles/x', '', null, undefined, 42]) {
     assert.equal(directUrl(bad, KNOWN), null, String(bad));
