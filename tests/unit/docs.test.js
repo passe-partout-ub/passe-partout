@@ -106,3 +106,12 @@ test('passages liés à l’adresse de contact de l’outil : publiés seulement
   // La règle de sécurité (CSP) de la version web autorise l'appel, qui n'a lieu qu'avec l'adresse de contact.
   assert.ok(read('src/web/index.html').match(/connect-src[^;]*/)[0].includes(' https://api.unpaywall.org'));
 });
+
+test('guide de publication : chaque version publiée reçoit une étiquette Git et une « release » avec son zip', () => {
+  assert.match(publication, /^## Étiqueter la version publiée$/m);
+  assert.ok(publication.includes('git tag -a v<version> -m "Passe-Partout <version>" <commit>'));
+  assert.ok(publication.includes('git push origin v<version>'));
+  assert.ok(publication.includes('gh release create v<version> dist\\passe-partout-<version>.zip'));
+  // L'étape vient après la publication sur le Store, pas avant.
+  assert.ok(publication.indexOf('## Étiqueter la version publiée') > publication.indexOf('## Publier une mise à jour'));
+});

@@ -8,7 +8,7 @@ L'extension est publiée : https://chromewebstore.google.com/detail/kdicpjbhephp
 « Non répertoriée » : l'extension n'apparaît pas dans les recherches du Store ; seules les personnes
 qui ont le lien peuvent l'installer.
 
-- **Publier une nouvelle version** : section « Publier une mise à jour ». C'est le cas habituel.
+- **Publier une nouvelle version** : section « Publier une mise à jour », puis « Étiqueter la version publiée ». C'est le cas habituel.
 - **Après un refus** : section « Resoumettre après un refus ».
 - **Première publication** (déjà faite, gardée pour mémoire) : étapes 1 à 7.
 
@@ -40,6 +40,36 @@ qui ont le lien peuvent l'installer.
 6. Une fois la version publiée, Chrome met l'extension à jour tout seul chez ceux qui l'ont installée.
 
 Si la version précédente est encore en cours d'examen, le tableau de bord peut demander d'attendre la fin de cet examen, ou de l'annuler.
+
+## Étiqueter la version publiée
+
+Une fois la version **publiée sur le Store**, on la marque dans Git par une étiquette (`v` suivi du numéro de version), et on joint
+le zip envoyé à une « release » GitHub. On retrouve ainsi, pour chaque version publiée, le code exact et le paquet.
+
+1. Repérez le commit à partir duquel le zip envoyé a été construit : c'est le dernier commit qui porte ce numéro de version,
+   juste avant celui qui passe au numéro suivant (`git log --oneline`). Le build est reproductible : relancé sur ce commit,
+   `node scripts\build.mjs` redonne exactement le même zip.
+2. Posez l'étiquette sur ce commit :
+
+   ```powershell
+   git tag -a v<version> -m "Passe-Partout <version>" <commit>
+   ```
+
+3. Envoyez-la sur GitHub :
+
+   ```powershell
+   git push origin v<version>
+   ```
+
+4. Créez la « release », avec le zip :
+
+   ```powershell
+   gh release create v<version> dist\passe-partout-<version>.zip --title "Passe-Partout <version>" --notes "Version publiée sur le Chrome Web Store."
+   ```
+
+   Sans l'outil `gh` : sur GitHub, onglet **Releases** → **Draft a new release**, choisissez l'étiquette, joignez le zip, publiez.
+
+Une étiquette ne se déplace pas : si le zip publié change, c'est une nouvelle version, avec un nouveau numéro.
 
 ## Resoumettre après un refus
 
