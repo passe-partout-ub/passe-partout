@@ -14,6 +14,7 @@ import {
   analyzeInput,
   batchConfirmLabel,
   batchLabel,
+  browserLabel,
   chosenProxies,
   cleanLink,
   createCatalog,
@@ -43,6 +44,7 @@ import {
   planEtabParam,
   pmcUrl,
   proposeIssueUrl,
+  proposeMailUrl,
   proxify,
   proxyChain,
   proxyForUrl,
@@ -53,6 +55,7 @@ import {
   reopenWith,
   REPO_URL,
   reportIssueUrl,
+  reportMailUrl,
   risFilename,
   sanitizeHistory,
   shorten,
@@ -253,6 +256,13 @@ function createApp(platform) {
   let choosePicker = null;
   let pendingShared = null; // contenu partagé reçu avant le choix de l'établissement
   let addPicker = null;
+
+  /** Ce qu'un signalement par courriel précise : version, extension ou version web, navigateur. */
+  const reportContext = () => ({
+    version: platform.version ?? '',
+    app: platform.kind === 'extension' ? 'extension' : 'version web',
+    browser: browserLabel({ brands: navigator.userAgentData?.brands, platform: navigator.userAgentData?.platform, userAgent: navigator.userAgent }),
+  });
 
   const primary = () => chain[0];
   const resOf = (item) => results.get(item.key) ?? null;
@@ -1279,12 +1289,23 @@ function createApp(platform) {
           ...attrs,
           oninput: (event) => {
             values[name] = event.target.value;
+            if (name === 'name') refreshProposal();
           },
         }),
         errors[name] ? h('p', { class: 'field-error', id: `${id}-error` }, errors[name]) : null,
       );
     };
+    // « Proposer cet établissement » : sur GitHub, ou par courriel (sans compte) quand l'adresse de contact existe.
+    const proposeGithub = h('a', { target: '_blank', rel: 'noopener', class: 'small' }, 'Proposer cet établissement pour la liste');
+    const proposeMail = h('a', { class: 'small' }, 'ou par e-mail');
+    const refreshProposal = () => {
+      proposeGithub.href = proposeIssueUrl(values.name);
+      const mail = proposeMailUrl(values.name, reportContext());
+      proposeMail.hidden = !mail;
+      if (mail) proposeMail.href = mail;
+    };
     const draw = (errors = {}) => {
+      refreshProposal();
       setChildren(form,
         field('name', 'Nom', errors, { placeholder: 'Université d’Exemple' }),
         field('template', "Modèle d'URL", errors, { placeholder: 'https://ezproxy.univ-exemple.fr/login?url={url}' }),
@@ -1295,7 +1316,8 @@ function createApp(platform) {
           'div',
           { class: 'row' },
           h('button', { type: 'submit', class: 'primary' }, submitLabel),
-          h('a', { href: proposeIssueUrl(values.name), target: '_blank', rel: 'noopener', class: 'small' }, 'Proposer cet établissement pour la liste'),
+          proposeGithub,
+          proposeMail,
         ),
       );
     };
@@ -1502,6 +1524,8 @@ function createApp(platform) {
           { class: 'prio-links' },
           h('button', { type: 'button', class: 'linklike small', disabled: count <= 1, onclick: () => saveSettings(removeProxy(settings, p.id), `${shortLabel(p)} retiré ✓`) }, 'Retirer'),
           entry ? h('a', { href: reportIssueUrl(entry), target: '_blank', rel: 'noopener', class: 'small' }, 'Signaler une erreur') : null,
+          // Sans compte GitHub : un courriel pré-rempli, quand l'adresse de contact de l'outil est renseignée.
+          entry && reportMailUrl(entry) ? h('a', { href: reportMailUrl(entry, reportContext()), class: 'small', title: 'Signaler cette erreur par e-mail, sans compte GitHub' }, 'ou par e-mail') : null,
         ),
       ),
       h(

@@ -93,7 +93,7 @@ const storeSheet = await readFile(join(root, 'store', 'fiche-chrome-web-store.md
 const sheetVersion = storeSheet.match(/\*\*version (\d+\.\d+\.\d+)\*\*/)?.[1];
 if (sheetVersion && sheetVersion !== version) console.warn(`ℹ La fiche du Store (store/fiche-chrome-web-store.md) est celle de la ${sheetVersion} : à mettre à jour avant d’envoyer la ${version}.`);
 for (const page of ['index.html', 'confidentialite.html', 'telephone.html', 'info.html']) {
-  await replaceTokens(join(docs, page), { '%VERSION%': version, '%REPO_URL%': repoUrl || 'https://github.com', '%STORE_URL%': STORE_URL });
+  await replaceTokens(join(docs, page), { '%VERSION%': version, '%REPO_URL%': repoUrl || 'https://github.com', '%STORE_URL%': STORE_URL, '%CONTACT_EMAIL%': CONTACT_EMAIL });
   // Passages qui ne valent que si l'adresse de contact de l'outil est renseignée (Unpaywall, signalement par e-mail).
   await writeFile(join(docs, page), applyContactBlocks(await readFile(join(docs, page), 'utf8'), !!CONTACT_EMAIL));
 }

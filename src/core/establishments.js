@@ -2,7 +2,7 @@
  * Établissements (liste src/core/data/proxys-france.json) : tri, recherche, pastilles, liens d'issue.
  * Les données sont passées en paramètre : ce module ne lit aucun fichier.
  */
-import { REPO_URL } from './project.js';
+import { CONTACT_EMAIL, REPO_URL } from './project.js';
 
 export const TYPE_LABELS = {
   university: 'Université',
@@ -108,4 +108,76 @@ export function reportIssueUrl(e) {
 /** Issue GitHub pré-remplie « Proposer un établissement ». */
 export function proposeIssueUrl(name = '') {
   return `${REPO_URL}/issues/new?template=proposer-etablissement.yml&title=${enc(`Proposer un établissement : ${name}`.trim())}`;
+}
+
+// ---------- Sans compte GitHub : un courriel pré-rempli, à l'adresse de contact de l'outil ----------
+
+const PLATFORMS = [
+  [/Windows/i, 'Windows'],
+  [/Android/i, 'Android'],
+  [/iPhone|iPad|iPod/i, 'iOS'],
+  [/Mac OS X|Macintosh/i, 'macOS'],
+  [/CrOS/i, 'ChromeOS'],
+  [/Linux/i, 'Linux'],
+];
+
+/**
+ * Navigateur en clair, pour un signalement : « Chrome 158 (Windows) ».
+ * brands et platform : navigator.userAgentData, quand le navigateur le fournit ; sinon on lit userAgent.
+ */
+export function browserLabel({ brands = null, platform = '', userAgent = '' } = {}) {
+  const ua = String(userAgent ?? '');
+  const system = platform || PLATFORMS.find(([re]) => re.test(ua))?.[1] || '';
+  const withSystem = (name) => (system ? `${name} (${system})` : name);
+  const real = (Array.isArray(brands) ? brands : []).filter((b) => b?.brand && !/not.?a.?brand/i.test(b.brand));
+  const brand = real.find((b) => !/^chromium$/i.test(b.brand)) ?? real[0];
+  if (brand) return withSystem(`${brand.brand.replace(/^Google /, '')} ${brand.version}`);
+  // L'ordre compte : Edge et Opera se présentent aussi comme Chrome, et Chrome comme Safari.
+  const names = { Edg: 'Edge', OPR: 'Opera', Firefox: 'Firefox', Chrome: 'Chrome' };
+  for (const [token, name] of Object.entries(names)) {
+    const m = ua.match(new RegExp(`${token}/(\\d+)`));
+    if (m) return withSystem(`${name} ${m[1]}`);
+  }
+  const safari = /Safari\//.test(ua) ? ua.match(/Version\/(\d+)/) : null;
+  return withSystem(safari ? `Safari ${safari[1]}` : 'Navigateur inconnu');
+}
+
+const isEmail = (value) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(value ?? ''));
+
+function mailUrl(email, subject, lines) {
+  if (!isEmail(email)) return null;
+  // Retours à la ligne au format des courriels (CRLF).
+  return `mailto:${email}?subject=${enc(subject)}&body=${enc(lines.join('\r\n'))}`;
+}
+
+/** Ce que tout signalement précise : la version de l'outil et le navigateur. */
+function contextLines({ version = '', app = '', browser = '' } = {}) {
+  return [`Passe-Partout : version ${version || 'inconnue'}${app ? ` (${app})` : ''}`, `Navigateur : ${browser || 'inconnu'}`];
+}
+
+/**
+ * « Signaler une erreur » par courriel, sans compte GitHub : lien « mailto: » pré-rempli (établissement, version,
+ * navigateur). Rend null tant que l'adresse de contact de l'outil n'est pas renseignée.
+ * Rien n'est envoyé par Passe-Partout : le lien ouvre la messagerie de l'utilisateur, qui relit puis envoie.
+ */
+export function reportMailUrl(e, { email = CONTACT_EMAIL, ...context } = {}) {
+  return mailUrl(email, `Passe-Partout : erreur de proxy, ${e.name}`, [
+    `Établissement : ${e.name} (${e.id})`,
+    ...contextLines(context),
+    '',
+    'Ce qui ne marche pas (adresse de l’article, message affiché) :',
+    '',
+  ]);
+}
+
+/** « Proposer un établissement » par courriel, sans compte GitHub. */
+export function proposeMailUrl(name = '', { email = CONTACT_EMAIL, ...context } = {}) {
+  const clean = String(name ?? '').trim();
+  return mailUrl(email, `Passe-Partout : proposer un établissement${clean ? `, ${clean}` : ''}`, [
+    `Établissement : ${clean}`,
+    'Adresse de son proxy, si vous la connaissez (lien d’un article ouvert via la bibliothèque) :',
+    'Page de la bibliothèque qui en parle :',
+    ...contextLines(context),
+    '',
+  ]);
 }

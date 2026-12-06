@@ -238,6 +238,9 @@ Votre établissement n'est pas dans la liste ? Dans l'écran de choix ou dans **
 - **Proposer un établissement** : lien dans l'écran de choix et dans les Réglages, ou
   [formulaire sur GitHub](https://github.com/passe-partout-ub/passe-partout/issues/new?template=proposer-etablissement.yml).
 - **Signaler une erreur** : dans les Réglages, lien « Signaler une erreur » sous chaque établissement (le formulaire est pré-rempli).
+  Il demande un compte GitHub. Quand l'adresse de contact de l'outil est renseignée (`CONTACT_EMAIL`), un lien « ou par e-mail »
+  s'ajoute à côté, ainsi qu'à côté de « Proposer cet établissement » : il ouvre votre messagerie sur un message déjà rempli
+  (établissement, version, navigateur), que vous relisez avant de l'envoyer.
 - Pour corriger la liste vous-même : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## FAQ
