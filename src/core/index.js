@@ -15,6 +15,7 @@ export * from './needhost.js';
 export * from './share.js';
 export * from './bibliography.js';
 export * from './parse.js';
+export * from './access.js';
 export * from './resolve.js';
 export * from './batch.js';
 export * from './history.js';

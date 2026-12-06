@@ -6,8 +6,37 @@ import { safeDecode, shorten } from './text.js';
 const BARE_HOSTS = /^(?:(?:pubmed|pmc)\.ncbi\.nlm\.nih\.gov|(?:www\.)?ncbi\.nlm\.nih\.gov|(?:dx\.|www\.)?doi\.org)\//i;
 const NCBI_HOST = /^(?:www\.)?ncbi\.nlm\.nih\.gov$/i;
 
-// Sites gratuits : on les ouvre sans proxy (le proxy afficherait « site non autorisé »).
-const FREE_HOSTS = ['ncbi.nlm.nih.gov', 'europepmc.org', 'arxiv.org', 'biorxiv.org', 'medrxiv.org'];
+/**
+ * Sites gratuits : on les ouvre sans proxy (le proxy afficherait « site non autorisé »).
+ * - archives ouvertes et serveurs de prépublications ;
+ * - éditeurs dont toutes les revues sont en accès libre. Liste courte : un hôte n'y entre que si tout ce qu'il
+ *   publie est libre (jamais l'hôte d'un éditeur qui a aussi des revues sur abonnement). Chaque hôte est vérifié
+ *   sur un article réel dans tests/unit/open-access.test.js.
+ */
+export const FREE_HOSTS = [
+  // PubMed, PubMed Central, Europe PMC
+  'ncbi.nlm.nih.gov',
+  'europepmc.org',
+  // Prépublications et archives ouvertes
+  'arxiv.org',
+  'biorxiv.org',
+  'medrxiv.org',
+  'hal.science',
+  'zenodo.org',
+  // Éditeurs entièrement en accès libre
+  'plos.org',
+  'biomedcentral.com',
+  'springeropen.com',
+  'frontiersin.org',
+  'mdpi.com',
+  'elifesciences.org',
+  'peerj.com',
+  'cureus.com',
+  'jmir.org',
+  'dovepress.com',
+  'f1000research.com',
+  'bmjopen.bmj.com',
+];
 
 const TRACKING_PARAMS = [
   /^utm_/i,

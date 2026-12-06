@@ -9,9 +9,10 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyContactBlocks } from './lib/blocks.mjs';
 import { trackingTraces } from './lib/no-tracking.mjs';
 import { createZip, readZip } from './lib/zip.mjs';
-import { createCatalog, establishmentProxy, proxyPermissionOrigins, STORE_URL } from '../src/core/index.js';
+import { CONTACT_EMAIL, createCatalog, establishmentProxy, proxyPermissionOrigins, STORE_URL } from '../src/core/index.js';
 import { renderHtml, updateReadme } from './liste-etablissements.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,6 +94,8 @@ const sheetVersion = storeSheet.match(/\*\*version (\d+\.\d+\.\d+)\*\*/)?.[1];
 if (sheetVersion && sheetVersion !== version) console.warn(`ℹ La fiche du Store (store/fiche-chrome-web-store.md) est celle de la ${sheetVersion} : à mettre à jour avant d’envoyer la ${version}.`);
 for (const page of ['index.html', 'confidentialite.html', 'telephone.html', 'info.html']) {
   await replaceTokens(join(docs, page), { '%VERSION%': version, '%REPO_URL%': repoUrl || 'https://github.com', '%STORE_URL%': STORE_URL });
+  // Passages qui ne valent que si l'adresse de contact de l'outil est renseignée (Unpaywall, signalement par e-mail).
+  await writeFile(join(docs, page), applyContactBlocks(await readFile(join(docs, page), 'utf8'), !!CONTACT_EMAIL));
 }
 
 // Le service worker met en cache la liste des fichiers ; son nom de cache change à chaque contenu différent.

@@ -101,7 +101,8 @@ test('résolution : le PMID et le PMCID de la citation suivent l’article jusqu
   const res = await createResolver({ fetch, ...quick }).resolveItem(item);
   assert.equal(res.url, WILEY);
   assert.deepEqual([res.doi, res.pmid, res.pmc], [bjuiPmc.doi, bjuiPmc.pmid, bjuiPmc.pmc]);
-  assert.ok(!fetch.calls.some((u) => u.includes('esummary'))); // même ligne : aucune vérification auprès de PubMed
+  // PubMed est interrogé une fois (existe-t-il une version libre dans PubMed Central ?) ; sans réponse, la citation fait foi.
+  assert.equal(fetch.calls.filter((u) => u.includes('esummary')).length, 1);
   const entry = makeEntry(item, res);
   assert.deepEqual([entry.doi, entry.pmid, entry.pmc], [bjuiPmc.doi, bjuiPmc.pmid, bjuiPmc.pmc]);
 });

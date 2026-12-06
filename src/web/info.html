@@ -115,7 +115,7 @@
         <li>
           <h3>Ajouter le proxy</h3>
           <p>Il place devant l'adresse de l'article le modèle de lien de votre établissement, choisi une fois pour toutes. Les sites en
-            accès libre (PubMed Central, Europe PMC, arXiv, bioRxiv, medRxiv) s'ouvrent sans proxy.</p>
+            accès libre (PubMed Central, archives ouvertes, éditeurs entièrement en accès libre) s'ouvrent sans proxy.</p>
         </li>
         <li>
           <h3>Ouvrir</h3>
@@ -137,6 +137,7 @@
             <tr><td>Une citation copiée de PubMed<br><code>… doi: 10.… PMID: … PMCID: …</code></td><td>Voit que le DOI, le PMID et le PMCID désignent le même article</td><td>Une seule ligne : la page de l'article, via le proxy</td></tr>
             <tr><td>Un lien Google ou Google Scholar</td><td>Extrait la vraie adresse de l'article</td><td>La page de l'article, via le proxy</td></tr>
             <tr><td>Un lien PubMed Central, arXiv, bioRxiv…</td><td>Reconnaît un site en accès libre</td><td>L'article tel quel, sans proxy</td></tr>
+            <tr><td>Un article qui existe aussi en accès libre</td><td>Le signale : « Accès libre », ou le bouton « Accès libre (PMC) »</td><td>La version libre, sans connexion</td></tr>
             <tr><td>Un lien déjà proxifié par votre établissement</td><td>Le reconnaît : jamais de double proxy</td><td>Le lien tel quel</td></tr>
             <tr><td>Un lien proxifié par un autre établissement</td><td>Retrouve l'article d'origine ; ne l'ouvre jamais tel quel</td><td>L'article, via votre proxy à vous</td></tr>
             <tr><td>Une liste de références</td><td>Reconnaît chaque élément</td><td>La liste, avec « Ouvrir » sur chaque ligne, et « Tout ouvrir » sur ordinateur</td></tr>
@@ -192,7 +193,9 @@
           L'extension ouvre les articles dans une fenêtre de navigation privée ; pour la version web, ouvrez-la vous-même en navigation privée
           avec votre lien prêt à l'emploi.</dd></div>
         <div><dt>Lien propre</dt><dd>Le lien d'origine, sans le proxy, et le lien doi.org, à envoyer à un collègue d'un autre établissement.</dd></div>
-        <div><dt>Sans proxy</dt><dd>Pour un article en accès libre, l'ouvrir directement chez l'éditeur.</dd></div>
+        <div><dt>Accès libre d'abord</dt><dd>Quand l'article existe en accès libre, Passe-Partout le signale et vous évite une connexion
+          inutile : il l'ouvre sans proxy, ou propose à côté le bouton « Accès libre (PMC) ». Le bouton « Sans proxy » ouvre
+          directement la page de l'éditeur.</dd></div>
         <div><dt>Téléphone</dt><dd>La version web s'installe sur l'écran d'accueil. Sur Android, on partage un lien vers Passe-Partout ;
           sur iPhone, on passe par un raccourci. Voir la page <a href="telephone.html">Téléphone</a>.</dd></div>
       </dl>
@@ -209,8 +212,8 @@
         </div>
         <div class="info-card">
           <h3>Quittent votre ordinateur</h3>
-          <p>Les identifiants d'articles (DOI, PMID), envoyés à des services publics, PubMed (NCBI), doi.org et Crossref,
-            pour retrouver l'adresse et le titre de l'article. Pour une référence sans DOI que vous collez, son texte est envoyé
+          <p>Les identifiants d'articles (DOI, PMID), envoyés à des services publics, <!-- contact:oui -->PubMed (NCBI), doi.org, Crossref et Unpaywall,<!-- contact:non -->PubMed (NCBI), doi.org et Crossref,<!-- contact:fin -->
+            pour retrouver l'adresse et le titre de l'article, et savoir s'il existe en accès libre. Pour une référence sans DOI que vous collez, son texte est envoyé
             à PubMed et à Crossref pour retrouver l'article.</p>
         </div>
       </div>

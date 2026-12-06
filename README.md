@@ -79,6 +79,18 @@ L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir », « 
 
 Le bouton **Info**, en haut de la fenêtre, ouvre « Comment ça marche, en détail » : le PDF sur ordinateur, la page web sur téléphone.
 
+### L'accès libre d'abord
+
+Un article en accès libre n'a pas besoin du proxy : y passer coûte une connexion inutile, et parfois une page « site non autorisé ».
+
+- Les sites gratuits s'ouvrent sans proxy : PubMed Central, les archives ouvertes (HAL, Zenodo, arXiv, bioRxiv, medRxiv) et une courte
+  liste d'éditeurs dont toutes les revues sont en accès libre. La ligne indique alors « Accès libre : sans proxy ».
+- Quand PubMed signale une version libre dans PubMed Central, la ligne propose le bouton **Accès libre (PMC)**, à côté de « Ouvrir »
+  (qui passe toujours par le proxy). Le bouton est aussi dans l'historique. Il n'apparaît pas tant qu'un embargo court.
+- Quand l'adresse de contact de l'outil est renseignée (`CONTACT_EMAIL`), le DOI est aussi demandé à Unpaywall. Si la version publiée
+  est libre, « Ouvrir » l'ouvre sans proxy et « Via le proxy » reste proposé ; si seul un manuscrit est déposé dans une archive,
+  le bouton **Version libre** s'ajoute. La recherche ne retarde jamais l'ouverture.
+
 ### Mode fantôme
 
 Pour ne rien laisser derrière vous (PC partagé, recherche confidentielle) : **Réglages** → **Mode fantôme**.
@@ -266,7 +278,8 @@ Ce PC efface les données du navigateur. Mettez en favori votre **lien prêt à 
 **Passe-Partout voit-il mes identifiants ou ce que je lis ?**
 Non. Vous vous connectez sur la page de votre établissement. Votre établissement, vos réglages et votre historique restent sur votre ordinateur.
 Les DOI et PMID sont envoyés à PubMed (NCBI), doi.org et Crossref ; le texte d'une référence sans DOI que vous collez est envoyé
-à PubMed et à Crossref pour retrouver l'article. L'adresse de contact que Crossref demande aux outils est celle de Passe-Partout,
+à PubMed et à Crossref pour retrouver l'article. Quand l'adresse de contact de l'outil est renseignée, le DOI est aussi envoyé à
+Unpaywall, pour savoir si l'article existe en accès libre. Cette adresse, que demandent Crossref et Unpaywall, est celle de Passe-Partout,
 jamais la vôtre. Détails :
 [politique de confidentialité](https://passe-partout-ub.github.io/passe-partout/confidentialite.html).
 

@@ -138,7 +138,7 @@ export function classifyUrl(input, proxies = [], own = []) {
     const item = doiItem(doiFromUrl(u));
     if (item) return item;
   }
-  if (isFreeHost(u.hostname)) return { kind: 'free', key: `url:${u.href}`, url: u.href, label: shortUrl(u) };
+  if (isFreeHost(u.hostname)) return { kind: 'free', key: `url:${u.href}`, url: u.href, doi: doiFromUrl(u), label: shortUrl(u) };
   return { kind: 'url', key: `url:${u.href}`, url: u.href, doi: doiFromUrl(u), label: shortUrl(u) };
 }
 

@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { STORE_URL } from '../../src/core/index.js';
+import { applyContactBlocks } from '../../scripts/lib/blocks.mjs';
+import { CONTACT_EMAIL, STORE_URL } from '../../src/core/index.js';
 import { DATA } from '../catalog.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -86,4 +87,22 @@ test('guide de publication : aucun numéro de version, une marche à suivre pour
   assert.match(publication, /^## Publier une mise à jour$/m);
   assert.match(publication, /^## Resoumettre après un refus$/m);
   assert.match(publication, /dist\\passe-partout-<version>\.zip/);
+});
+
+test('passages liés à l’adresse de contact de l’outil : publiés seulement si elle est renseignée', () => {
+  const sample = 'A<!-- contact:oui -->, avec<!-- contact:non -->, sans<!-- contact:fin -->. B<!-- contact:oui --> plus<!-- contact:fin -->.';
+  assert.equal(applyContactBlocks(sample, true), 'A, avec. B plus.');
+  assert.equal(applyContactBlocks(sample, false), 'A, sans. B.');
+  for (const page of ['confidentialite.html', 'info.html']) {
+    const source = read('src/web/' + page);
+    // Marques équilibrées : aucune ne reste après le build, dans un cas comme dans l'autre.
+    for (const has of [true, false]) assert.doesNotMatch(applyContactBlocks(source, has), /contact:(?:oui|non|fin)/, page);
+    // Unpaywall n'est nommé que dans un passage conditionnel : rien n'est annoncé qui ne soit pas envoyé.
+    assert.match(applyContactBlocks(source, true), /Unpaywall/, page);
+    assert.doesNotMatch(applyContactBlocks(source, false), /Unpaywall/i, page);
+    // Page publiée : conforme à l'état de l'adresse de contact.
+    assert.equal(/Unpaywall/.test(read('docs/' + page)), !!CONTACT_EMAIL, page);
+  }
+  // La règle de sécurité (CSP) de la version web autorise l'appel, qui n'a lieu qu'avec l'adresse de contact.
+  assert.ok(read('src/web/index.html').match(/connect-src[^;]*/)[0].includes(' https://api.unpaywall.org'));
 });

@@ -356,6 +356,16 @@ et recommence une fois après un refus. Collez ces 17 DOI (les articles de la se
 | 104 | Page Info | Bouton « Info », partie 7 « Limites et bon usage » : cliquez sur « Chrome Web Store » | La même page du Store s'ouvre | ☐ |
 | 105 | Téléphone et extension | Ouvrez la version web sur téléphone, puis la fenêtre de l'extension | Ni l'une ni l'autre n'affiche « Installer l'extension » | ☐ |
 
+## 27. L'accès libre d'abord (version 1.4.0)
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 106 | Version libre dans PubMed Central | Collez `PMID: 36424894` | Ligne « Prêt », avec le bouton « Accès libre (PMC) » à côté de « Ouvrir » ; un clic dessus ouvre l'article sur `pmc.ncbi.nlm.nih.gov`, sans connexion | ☐ |
+| 107 | Même bouton dans l'historique | Ouvrez l'onglet « Historique » | La ligne de cet article propose aussi « Accès libre (PMC) » | ☐ |
+| 108 | Embargo | Collez `PMID: 41724391` | Pas de bouton « Accès libre (PMC) » : cet article est sous embargo dans PubMed Central jusqu'au 20 février 2027 | ☐ |
+| 109 | Éditeur entièrement en accès libre | Collez `10.1371/journal.pone.0353181`, puis Entrée | Statut « Accès libre : sans proxy » ; l'article s'ouvre chez l'éditeur, sans passer par docelec | ☐ |
+| 110 | Version publiée libre (quand l'adresse de contact de l'outil sera renseignée) | Collez `10.1186/s12894-026-02075-8` | Statut « Accès libre : sans proxy », boutons « Ouvrir » (sans proxy) et « Via le proxy » | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell

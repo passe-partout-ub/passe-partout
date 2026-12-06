@@ -9,6 +9,7 @@
  */
 import DATA from './core/data/proxys-france.js';
 import {
+  accessPlan,
   addToHistory,
   analyzeInput,
   chosenProxies,
@@ -249,21 +250,25 @@ async function copyText(text, tab) {
 
 // ---------- Actions ----------
 
-async function openItem(item, tab, state, where, proxy = state.chain[0]) {
+/** chosen : établissement choisi dans « Rouvrir avec… » ; sinon le premier, et l'accès libre d'abord. */
+async function openItem(item, tab, state, where, chosen = null) {
+  const proxy = chosen ?? state.chain[0];
   await flash(tab, '…', 'Passe-Partout : recherche de l’article…', 0);
   const [res] = await Promise.all(resolver.resolveItems([item]));
   // Lien d'un autre site dont l'article est introuvable : jamais ouvert d'ici. La fenêtre le montre, avec « Ouvrir quand même ».
   if (res.status === 'foreign') {
     return showInWindow(item.url, tab, `Passe-Partout : ce lien passe par ${item.host} et l’article d’origine est introuvable. Rien n’a été ouvert.`);
   }
+  // L'accès libre d'abord, comme dans la fenêtre : la version publiée libre s'ouvre sans proxy.
+  const free = chosen ? null : (accessPlan(res).openFree?.url ?? null);
   // Même règle que dans la fenêtre : seul un lien proxifié par l'un de vos établissements s'ouvre tel quel.
-  const url = openUrl(item, res, proxy, state.chain[0], state.known);
+  const url = free ?? openUrl(item, res, proxy, state.chain[0], state.known);
   if (where === 'same' && url === tab?.url) {
     await flash(tab, '!', `Passe-Partout : ${res.message || 'rien à faire sur cette page.'}`);
     return;
   }
-  const firstUse = res.proxy || item.kind === 'proxied' ? await noteProxyUse(state.settings, proxy) : false;
-  await recordHistory([makeEntry(item, res)]);
+  const firstUse = !free && (res.proxy || item.kind === 'proxied') ? await noteProxyUse(state.settings, proxy) : false;
+  await recordHistory([makeEntry(item, free ? { ...res, url: free, proxy: false } : res)]);
   if ((await store.isGhost()) && !tab?.incognito) {
     // Mode fantôme : fenêtre de navigation privée, rien dans l'historique de Chrome.
     if ((await openPrivate([url])) === 'private-blocked') return privateBlocked(url, tab);
@@ -273,6 +278,7 @@ async function openItem(item, tab, state, where, proxy = state.chain[0]) {
     await chrome.tabs.create({ url, active: true, ...position });
   }
   if (firstUse) await flash(tab, '1', `Première utilisation de ${label(proxy)} : identifiez-vous avec vos identifiants de cet établissement.`, 8000);
+  else if (free) await flash(tab, '✓', 'Passe-Partout : article en accès libre, ouvert sans proxy.', 6000);
   else if (item.foreign) await flash(tab, '↻', `Passe-Partout : lien d’un autre établissement, rouvert via ${label(proxy)}.`, 6000);
   else clearBadge(tab);
 }

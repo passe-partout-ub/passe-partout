@@ -6,6 +6,7 @@
  */
 import DATA from '../core/data/proxys-france.js';
 import {
+  accessPlan,
   addCustomProxy,
   addEstablishment,
   addFromLink,
@@ -33,12 +34,14 @@ import {
   nextProxy,
   normalizeSettings,
   OPEN_BATCH,
+  opensFree,
   openUrl,
   PAGES_URL,
   parseInput,
   placeProxy,
   planBatch,
   planEtabParam,
+  pmcUrl,
   proposeIssueUrl,
   proxify,
   proxyChain,
@@ -223,7 +226,8 @@ function createApp(platform) {
   };
 
   const catalog = createCatalog(DATA);
-  // Crossref n'accepte que peu d'appels à la fois : un titre peut arriver après l'affichage de la ligne (onLateTitle).
+  // Un titre (Crossref n'accepte que peu d'appels à la fois) ou une version libre (Unpaywall) peut arriver après
+  // l'affichage de la ligne : elle est alors complétée (onLateTitle), sans que l'ouverture ait attendu.
   const resolver = createResolver({ onUpdate: onLateTitle });
   const results = new Map(); // clé d'élément → résolution reçue
   const opened = new Set(); // clés ouvertes pendant cette session
@@ -276,7 +280,7 @@ function createApp(platform) {
     );
   }
 
-  /** Titre reçu après coup : la ligne est complétée, et l'historique aussi si l'article a déjà été ouvert. */
+  /** Titre ou version libre reçus après coup : la ligne est complétée, et l'historique aussi si l'article a déjà été ouvert. */
   function onLateTitle(item, res) {
     results.set(item.key, res);
     queueRender();
@@ -437,6 +441,34 @@ function createApp(platform) {
     refocus(next.status === 'notfound' ? `pubmed:${item.key}` : `open:${item.key}`);
   }
 
+  /**
+   * L'accès libre d'abord : boutons ajoutés à une ligne.
+   * - version publiée libre : « Ouvrir » l'ouvre sans proxy, et « Via le proxy » reste proposé ;
+   * - sinon : « Accès libre (PMC) » ou « Version libre », à côté du bouton principal qui passe par le proxy.
+   */
+  function accessButtons(item, res) {
+    const plan = accessPlan(res);
+    const buttons = [];
+    if (plan.openFree) {
+      buttons.push(
+        h(
+          'button',
+          { type: 'button', class: 'small ghost', 'data-focus-id': `proxy:${item.key}`, title: 'Ouvrir quand même via le proxy de votre établissement', onclick: () => openItems([item], { single: true, forceProxy: true }) },
+          'Via le proxy',
+        ),
+      );
+    }
+    if (plan.extra) {
+      buttons.push(
+        h('button', { type: 'button', class: 'small ghost', 'data-focus-id': `free:${item.key}`, title: plan.extra.title, onclick: () => openItems([item], { single: true, extra: true }) }, plan.extra.label),
+      );
+    }
+    return buttons;
+  }
+
+  /** Statut affiché : un article résolu qui s'ouvre sans proxy parce qu'il est libre est annoncé « Accès libre ». */
+  const shownStatus = (status, res) => ((status === 'ok' || status === 'fallback') && opensFree(res) ? 'free' : status);
+
   function refRow(item, status, { single = false } = {}) {
     const res = resOf(item);
     const found = !!res && res.status !== 'notfound' && res.status !== 'error';
@@ -454,6 +486,7 @@ function createApp(platform) {
         h('button', { type: 'button', class: single && sure ? 'primary' : 'small', 'data-focus-id': `open:${item.key}`, onclick: () => openItems([item], { single: true }) }, 'Ouvrir'),
       );
       if (canChooseProxy(item, res)) actions.push(withMenu('Ouvrir avec un autre établissement', `with:${item.key}`, (p) => openItems([item], { single: true, proxy: p })));
+      actions.push(...accessButtons(item, res));
     }
     if (found) {
       actions.push(
@@ -503,7 +536,8 @@ function createApp(platform) {
     const res = resOf(item);
     const unknown = res?.status === 'foreign'; // lien d'un autre site, article d'origine introuvable
     const title = unknown ? `Lien qui passe par ${item.host}` : res?.title || item.label;
-    const label = item.foreign && status !== 'opened' && status !== 'duplicate' ? foreignLabel(status) : (STATUS_LABELS[status] ?? status);
+    const shown = shownStatus(status, res);
+    const label = item.foreign && status !== 'opened' && status !== 'duplicate' ? foreignLabel(shown) : (STATUS_LABELS[shown] ?? shown);
     const statusText = [label, status === 'opened' ? null : res?.message].filter(Boolean).join(' — ');
     const actions = [];
     if (status !== 'duplicate') {
@@ -517,8 +551,10 @@ function createApp(platform) {
       if (canChooseProxy(item, res)) {
         actions.push(withMenu('Ouvrir avec un autre établissement', `with:${item.key}`, (p) => openItems([item], { single: true, proxy: p })));
       }
+      actions.push(...accessButtons(item, res));
     }
-    if (single && res?.proxy) {
+    // « Sans proxy » : inutile quand le bouton principal ouvre déjà la version libre.
+    if (single && res?.proxy && !accessPlan(res).openFree) {
       actions.push(
         h(
           'button',
@@ -535,7 +571,7 @@ function createApp(platform) {
     }
     return h(
       'li',
-      { class: `item status-${status}` },
+      { class: `item status-${shown}` },
       h('span', { class: `badge kind-${item.kind}` }, KIND_LABELS[item.kind] ?? item.kind),
       h(
         'div',
@@ -730,7 +766,12 @@ function createApp(platform) {
 
   // ---------- Ouverture ----------
 
-  async function openItems(list, { single = false, direct = false, fromEnter = false, proxy = null } = {}) {
+  /**
+   * Ouvre des éléments. Par défaut, l'accès libre d'abord : la version publiée libre s'ouvre sans proxy.
+   * proxy : établissement choisi (« Avec… ») ; forceProxy : « Via le proxy » ; direct : « Sans proxy » ;
+   * extra : la version libre proposée à côté (PubMed Central, manuscrit déposé).
+   */
+  async function openItems(list, { single = false, direct = false, fromEnter = false, proxy = null, forceProxy = false, extra = false } = {}) {
     clearNotice();
     const resolutions = await Promise.all(resolveAll(list));
     if (fromEnter && list[0]?.kind === 'ref' && resolutions[0]?.confidence !== 'sûr') {
@@ -750,11 +791,15 @@ function createApp(platform) {
     const seen = new Set();
     list.forEach((item, i) => {
       const res = resolutions[i];
-      const url = direct ? (item.kind === 'proxied' ? item.cleanUrl || res.url : res.url) : urlFor(item, res, via);
+      const plan = accessPlan(res);
+      const free = extra ? plan.extra?.url : !direct && !proxy && !forceProxy ? plan.openFree?.url : null;
+      if (extra && !free) return;
+      const url = free ?? (direct ? (item.kind === 'proxied' ? item.cleanUrl || res.url : res.url) : urlFor(item, res, via));
       if (!url || seen.has(url)) return;
       seen.add(url);
-      const usesProxy = !direct && canChooseProxy(item, res) && (item.kind !== 'proxied' || via !== primary());
-      jobs.push({ item, res, url, title: res.title || item.label, viaProxy: usesProxy ? via : null });
+      const usesProxy = !free && !direct && canChooseProxy(item, res) && (item.kind !== 'proxied' || via !== primary());
+      // Version publiée ouverte en accès libre : l'historique garde cette adresse, qui se rouvre sans proxy.
+      jobs.push({ item, res: free && !extra ? { ...res, url: free, proxy: false } : res, url, title: res.title || item.label, viaProxy: usesProxy ? via : null });
     });
     await runJobs(jobs, { single });
   }
@@ -871,12 +916,14 @@ function createApp(platform) {
       showNotice(`${res.message} Vérifiez-le, ou touchez « Ouvrir quand même ».`, 'warn');
       return;
     }
-    await noteProxyUse(res.proxy ? [primary()] : []);
-    await saveHistory(addToHistory(history, [makeEntry(item, res)]));
+    // L'accès libre d'abord, ici aussi : la version publiée libre s'ouvre sans proxy.
+    const free = accessPlan(res).openFree?.url ?? null;
+    await noteProxyUse(res.proxy && !free ? [primary()] : []);
+    await saveHistory(addToHistory(history, [makeEntry(item, free ? { ...res, url: free, proxy: false } : res)]));
     opened.add(item.key);
     render();
     platform.track?.('article-ouvert');
-    platform.navigate(urlFor(item, res));
+    platform.navigate(free ?? urlFor(item, res));
   }
 
   // ---------- Page actuelle (extension uniquement) ----------
@@ -1001,6 +1048,13 @@ function createApp(platform) {
             { class: 'item-actions' },
             h('button', { type: 'button', class: 'small', 'data-focus-id': `reopen:${i}`, onclick: () => reopen(entry) }, 'Rouvrir'),
             entry.proxy ? withMenu('Rouvrir avec un autre établissement', `rewith:${i}`, (p) => reopen(entry, p)) : null,
+            entry.pmc && entry.proxy
+              ? h(
+                  'button',
+                  { type: 'button', class: 'small ghost', 'data-focus-id': `history-pmc:${i}`, title: 'Texte intégral en accès libre dans PubMed Central', onclick: () => reopen(entry, null, pmcUrl(entry.pmc)) },
+                  'Accès libre (PMC)',
+                )
+              : null,
             copyButton('Copier le lien propre', () => cleanLink(entry), `history-copy:${i}`),
           ),
         );
@@ -1099,10 +1153,11 @@ function createApp(platform) {
     }
   }
 
-  async function reopen(entry, proxy = primary()) {
-    const url = entry.proxy && proxy ? proxify(entry.url, proxy, known) : entry.url;
+  /** Rouvre un article de l'historique : via le proxy (le premier, ou celui choisi), ou à l'adresse libre donnée (PubMed Central). */
+  async function reopen(entry, proxy = primary(), freeUrl = null) {
+    const url = freeUrl ?? (entry.proxy && proxy ? proxify(entry.url, proxy, known) : entry.url);
     const updated = { ...entry, at: new Date().toISOString() };
-    const firstUses = entry.proxy ? await noteProxyUse([proxy]) : [];
+    const firstUses = entry.proxy && !freeUrl ? await noteProxyUse([proxy]) : [];
     if (platform.historyBeforeOpen) await saveHistory(addToHistory(history, [updated]));
     const ok = await platform.open(url, { active: true });
     if (ok === PRIVATE_BLOCKED) {

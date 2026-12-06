@@ -3,11 +3,13 @@
  * - PMID → DOI : NCBI E-utilities (esummary, par lots), puis elink prlinks s'il n'y a pas de DOI ;
  * - DOI → URL de l'éditeur : API de doi.org, puis Crossref, puis https://doi.org/<DOI> ;
  * - référence sans DOI : ECitMatch (PubMed), puis recherche bibliographique Crossref (3 candidats notés) ;
- * - notices pour l'export RIS : Crossref (DOI), sinon esummary (PMID).
+ * - notices pour l'export RIS : Crossref (DOI), sinon esummary (PMID) ;
+ * - accès libre : PMCID du résumé PubMed (hors embargo), et Unpaywall si l'adresse de contact est renseignée.
  * Sont envoyés des identifiants d'articles, et le texte des références sans DOI collées par l'utilisateur
  * (aucun cookie, aucun référent). Les appels à Crossref portent l'adresse de contact de l'outil quand elle
  * est renseignée (CONTACT_EMAIL) : jamais une donnée de l'utilisateur.
  */
+import { freePmc, parseUnpaywall } from './access.js';
 import { candidateFromCrossref, CONFIDENCE_ORDER, pubmedSearchUrl, scoreCandidate } from './bibliography.js';
 import { doiUrl, encodeDoi, normalizeDoi } from './doi.js';
 import { CONTACT_EMAIL } from './project.js';
@@ -162,11 +164,16 @@ export function parsePubmedSummary(response, pmid) {
     const m = String(r.elocationid || '').match(/doi:\s*(10\.\S+)/i);
     if (m) doi = normalizeDoi(m[1]);
   }
+  // « pmc-id: PMC…;manuscript-id: NIHMS…;embargo-date: 2027/02/20; » : manuscrit d'auteur, et embargo éventuel.
+  const pmcInfo = String(ids.find((a) => a.idtype === 'pmcid')?.value ?? '');
+  const embargo = pmcInfo.match(/embargo-date:\s*(\d{4})\/(\d{2})\/(\d{2})/i);
   return {
     pmid,
     title: cleanTitle(r.title),
     doi,
     pmc: ids.find((a) => a.idtype === 'pmc')?.value ?? null,
+    pmcEmbargo: embargo ? `${embargo[1]}-${embargo[2]}-${embargo[3]}` : null,
+    pmcManuscript: /manuscript-id:/i.test(pmcInfo),
     journal: r.source || null,
     year: String(r.pubdate || '').slice(0, 4) || null,
     fullJournal: r.fulljournalname || null,
@@ -189,10 +196,12 @@ export function createResolver(options = {}) {
     ncbiRetryMs = 1500,
     crossrefRetryMs = 2000, // attente avant la nouvelle tentative quand Crossref refuse sans dire combien attendre
     crossrefRetryMaxMs = 10000, // au-delà, on n'attend pas : l'appel échoue comme avant
-    onUpdate = null, // (élément, résolution) : un titre est arrivé après coup
+    unpaywallTimeoutMs = 1500, // Unpaywall : délai court, on fait sans au-delà
+    onUpdate = null, // (élément, résolution) : un titre ou une version libre est arrivé après coup
     now,
     sleep,
   } = options;
+  const nowMs = () => (now ?? Date.now)();
   const crossrefDefaults = contactEmail ? CROSSREF_LIMITS.polite : CROSSREF_LIMITS.anonymous;
   const {
     crossrefConcurrency = crossrefDefaults.concurrency,
@@ -216,6 +225,8 @@ export function createResolver(options = {}) {
   const titles = new Map(); // doi → Promise<titre | null>
   const resolutions = new Map(); // clé d'élément → Promise<résolution>
   const citMatches = new Map(); // clé d'une référence → Promise<PMID | null> (ECitMatch)
+  const oas = new Map(); // doi → Promise<version libre | null> (Unpaywall)
+  const unpaywallLimit = createConcurrencyLimit(4);
   const crossrefLimiter = createCrossrefLimiter({ concurrency: crossrefConcurrency, intervalMs: crossrefIntervalMs, searchIntervalMs: crossrefSearchIntervalMs, now, sleep });
 
   async function getJson(url, ms = timeoutMs) {
@@ -264,6 +275,29 @@ export function createResolver(options = {}) {
       works.set(key, p);
     }
     return works.get(key);
+  }
+
+  // ---------- Unpaywall ----------
+
+  /**
+   * Version libre d'un article d'après Unpaywall, ou null. Rien n'est demandé tant que l'adresse de contact de l'outil
+   * n'est pas renseignée (Unpaywall l'exige). Seul le DOI est envoyé. Délai court : au-delà, on fait sans.
+   */
+  function oaFor(doi) {
+    if (!contactEmail) return Promise.resolve(null);
+    const key = doi.toLowerCase();
+    if (!oas.has(key)) {
+      const url = `https://api.unpaywall.org/v2/${encodeDoi(doi)}?email=${encodeURIComponent(contactEmail)}`;
+      const p = unpaywallLimit(() => getJson(url, unpaywallTimeoutMs)).then(
+        (r) => parseUnpaywall(r.data),
+        () => {
+          oas.delete(key); // pas de réponse à temps : un prochain essai pourra réussir
+          return null;
+        },
+      );
+      oas.set(key, p);
+    }
+    return oas.get(key);
   }
 
   async function getText(url, ms = timeoutMs) {
@@ -361,6 +395,8 @@ export function createResolver(options = {}) {
     if (r.notFound) {
       return { status: 'notfound', url: doiUrl(doi), proxy: false, doi, title: knownTitle, message: 'Ce DOI est inconnu de doi.org.' };
     }
+    // Unpaywall n'est interrogé que si l'article passe par le proxy : un site gratuit n'en a pas besoin.
+    const oaPromise = contactEmail && needsProxy(r.url) ? oaFor(used) : null;
     const title = await withTimeout(titlePromise, titleTimeoutMs, undefined);
     const result = {
       status: r.via === 'fallback' ? 'fallback' : 'ok',
@@ -373,11 +409,21 @@ export function createResolver(options = {}) {
     };
     // Le titre n'est pas encore arrivé (Crossref n'accepte que peu d'appels à la fois) : il complétera le résultat.
     if (title === undefined) result.titlePending = true;
+    // Version libre : prise si elle est déjà arrivée ; sinon elle complétera le résultat, sans jamais retarder l'ouverture.
+    if (oaPromise) {
+      const oa = await Promise.race([oaPromise, Promise.resolve(undefined)]);
+      if (oa === undefined) result.oaPending = true;
+      else if (oa) result.oa = oa;
+    }
     return result;
   }
 
-  /** DOI d'une citation qui donne aussi un PMID (ou un PMCID) : ils sont conservés, et le PMID sert de secours. */
+  /**
+   * DOI d'une citation qui donne aussi un PMID (ou un PMCID) : ils sont conservés, et le PMID sert de secours.
+   * Avec un PMID, PubMed est interrogé en parallèle : il dit s'il existe une version libre dans PubMed Central.
+   */
   async function resolveCitedDoi(item) {
+    const summaryPromise = item.pmid ? Promise.resolve(summaryFor(item.pmid)).catch(() => null) : null;
     const r = await resolveDoi(item.doi, item.altDoi);
     if (!item.pmid && !item.pmc) return r;
     const known = { pmid: item.pmid ?? null, pmc: item.pmc ?? null };
@@ -387,15 +433,16 @@ export function createResolver(options = {}) {
       const viaPmid = await resolvePmid(item.pmid);
       return viaPmid.status === 'notfound' ? { ...r, ...known } : { ...viaPmid, pmc: viaPmid.pmc ?? known.pmc };
     }
-    // Identifiants venus de lignes voisines : le PMID et le PMCID ne sont gardés que si PubMed confirme
-    // qu'ils désignent le même article que le DOI.
+    const summary = await withTimeout(summaryPromise, titleTimeoutMs, null);
+    const same = !!summary?.doi && summary.doi.toLowerCase() === String(r.doi).toLowerCase();
+    // PubMed confirme que le PMID désigne le même article : c'est lui qui dit ce qui est libre dans PubMed Central.
+    if (same) return { ...r, pmid: item.pmid, ...(summary.pmc ? freePmc(summary, nowMs()) : { pmc: known.pmc }) };
+    // Identifiants venus de lignes voisines : le PMID et le PMCID ne sont gardés que si PubMed les confirme.
     if (item.checkPmid) {
-      const summary = await withTimeout(Promise.resolve(summaryFor(item.pmid)).catch(() => null), titleTimeoutMs, null);
-      const same = !!summary?.doi && summary.doi.toLowerCase() === String(r.doi).toLowerCase();
-      if (same) return { ...r, pmid: item.pmid, pmc: summary.pmc ?? known.pmc };
       const message = summary?.doi ? `Le PMID ${item.pmid}, collé sur la ligne voisine, désigne un autre article : collez-le seul pour l’ouvrir.` : r.message;
       return { ...r, pmid: null, pmc: null, message };
     }
+    // Même ligne, sans confirmation de PubMed (pas de réponse à temps) : on garde ce que dit la citation.
     return { ...r, ...known };
   }
 
@@ -411,7 +458,7 @@ export function createResolver(options = {}) {
     }
     if (summary.doi) {
       const r = await resolveDoi(summary.doi, null, summary.title);
-      if (r.status !== 'notfound') return { ...r, pmid, pmc: summary.pmc ?? null, journal: summary.journal, year: summary.year };
+      if (r.status !== 'notfound') return { ...r, pmid, ...freePmc(summary, nowMs()), journal: summary.journal, year: summary.year };
     }
     let link = null;
     try {
@@ -420,14 +467,14 @@ export function createResolver(options = {}) {
       link = null;
     }
     if (link) {
-      return { status: 'ok', url: link, proxy: needsProxy(link), pmid, pmc: summary.pmc ?? null, doi: summary.doi, title: summary.title, journal: summary.journal, year: summary.year, via: 'pubmed', message: null };
+      return { status: 'ok', url: link, proxy: needsProxy(link), pmid, ...freePmc(summary, nowMs()), doi: summary.doi, title: summary.title, journal: summary.journal, year: summary.year, via: 'pubmed', message: null };
     }
     return {
       status: 'pubmed',
       url: pubmedUrl(pmid),
       proxy: false,
       pmid,
-      pmc: summary.pmc ?? null,
+      ...freePmc(summary, nowMs()),
       doi: summary.doi,
       title: summary.title,
       message: "Pas de lien vers l'éditeur : ouverture de la page PubMed.",
@@ -444,7 +491,7 @@ export function createResolver(options = {}) {
         // Lien proxifié par un autre site, article d'origine introuvable : seulement après « Ouvrir quand même ».
         return { status: 'foreign', url: item.url, proxy: false, host: item.host, message: 'Article d’origine introuvable : rien n’est ouvert automatiquement.' };
       case 'free':
-        return { status: 'free', url: item.url, proxy: false, pmc: item.pmc ?? null };
+        return { status: 'free', url: item.url, proxy: false, pmc: item.pmc ?? null, doi: item.doi ?? null };
       case 'doi':
         return resolveCitedDoi(item);
       case 'pmid':
@@ -473,28 +520,38 @@ export function createResolver(options = {}) {
       }));
       p.then((res) => {
         if (res.status === 'error') resolutions.delete(item.key);
-        else if (res.titlePending) completeTitle(item, p, res);
+        else completeLater(item, p, res);
       });
       resolutions.set(item.key, p);
     }
     return resolutions.get(item.key);
   }
 
-  /** Le titre arrive après le délai d'attente : le résultat gardé en mémoire est complété, et l'interface prévenue. */
-  function completeTitle(item, promise, res) {
-    titleFor(res.doi).then((title) => {
-      if (resolutions.get(item.key) !== promise) return; // remplacé entre-temps (nouvelle recherche)
-      const { titlePending, ...rest } = res;
-      const updated = title ? { ...rest, title } : rest;
-      resolutions.set(item.key, Promise.resolve(updated));
-      if (title) onUpdate?.(item, updated);
-    });
+  /**
+   * Ce qui arrive après le résultat (titre demandé à Crossref, version libre demandée à Unpaywall) le complète :
+   * le résultat gardé en mémoire est mis à jour, et l'interface prévenue. L'ouverture n'attend jamais.
+   */
+  function completeLater(item, promise, res) {
+    if (!res.titlePending && !res.oaPending) return;
+    let current = promise;
+    let value = res;
+    const apply = (flag, patch) => {
+      if (resolutions.get(item.key) !== current) return; // remplacé entre-temps (nouvelle recherche)
+      const next = { ...value, ...patch };
+      delete next[flag];
+      value = next;
+      current = Promise.resolve(next);
+      resolutions.set(item.key, current);
+      if (Object.keys(patch).length) onUpdate?.(item, next);
+    };
+    if (res.titlePending) titleFor(res.doi).then((title) => apply('titlePending', title ? { title } : {}));
+    if (res.oaPending) oaFor(res.doi).then((oa) => apply('oaPending', oa ? { oa } : {}));
   }
 
   /** Résout plusieurs éléments ; les PMID sont regroupés en une seule requête esummary. */
   function resolveItems(items) {
-    // PMID à demander à PubMed en une seule requête : les PMID seuls, et ceux à vérifier (identifiants de lignes voisines).
-    const wanted = (i) => i.kind === 'pmid' || (i.kind === 'doi' && i.checkPmid);
+    // PMID à demander à PubMed en une seule requête : les PMID seuls, et ceux des citations (version libre dans PubMed Central).
+    const wanted = (i) => i.kind === 'pmid' || (i.kind === 'doi' && i.pmid);
     const pending = [...new Set(items.filter((i) => wanted(i) && !resolutions.has(i.key) && !summaries.has(i.pmid)).map((i) => i.pmid))];
     if (pending.length) fetchSummaries(pending);
     const refs = items.filter((i) => i.kind === 'ref' && !resolutions.has(i.key) && !citMatches.has(i.key));
@@ -607,6 +664,7 @@ export function createResolver(options = {}) {
       return resolveCandidate(item, current?.candidates ?? [], (current?.index ?? 0) + 1, 'crossref');
     })().catch(() => ({ ...fallbackFor(item), status: 'error', message: 'Crossref n’a pas répondu.' }));
     resolutions.set(item.key, promise);
+    promise.then((res) => completeLater(item, promise, res));
     return promise;
   }
 
@@ -640,7 +698,7 @@ export function createResolver(options = {}) {
     return Promise.all(entries.map((e) => metadataFor(e).catch(() => null)));
   }
 
-  return { resolveItem, resolveItems, summaryFor, lookupDoi, prlink, titleFor, nextCandidate, crossrefCandidates, metadataFor, metadataForAll };
+  return { resolveItem, resolveItems, summaryFor, lookupDoi, prlink, titleFor, oaFor, nextCandidate, crossrefCandidates, metadataFor, metadataForAll };
 }
 
 /** Adresse à ouvrir : avec le proxy actif si nécessaire. */

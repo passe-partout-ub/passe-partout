@@ -21,7 +21,7 @@
       <li>L'<strong>extension Chrome</strong> n'a <strong>aucune mesure d'audience</strong>. La <strong>version web</strong> compte ses visites de façon anonyme et sans cookie, avec GoatCounter ; vous pouvez la désactiver dans les Réglages (voir plus bas).</li>
       <li>L'<strong>établissement choisi</strong>, vos réglages et votre historique restent <strong>sur votre ordinateur</strong>.</li>
       <li>En <strong>mode fantôme</strong>, rien n'est enregistré, pas même l'historique, et l'extension ouvre les articles en navigation privée (voir plus bas).</li>
-      <li>Des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref, pour trouver l'adresse du texte intégral.</li>
+      <li>Des <strong>identifiants d'articles</strong> (PMID, DOI) sont envoyés à NCBI, doi.org et Crossref<!-- contact:oui -->, ainsi qu'à Unpaywall<!-- contact:fin -->, pour trouver l'adresse du texte intégral et savoir s'il existe en accès libre.</li>
       <li>Si vous collez une <strong>bibliographie</strong>, le texte des références sans DOI ni PMID est envoyé à NCBI et à Crossref pour retrouver les articles.</li>
       <li>Passe-Partout ne voit, ne stocke ni ne transmet <strong>jamais vos identifiants</strong> : vous vous connectez sur la page de votre établissement.</li>
     </ul>
@@ -66,6 +66,10 @@
     <p>Crossref demande aux outils qui utilisent son service de s'identifier par une adresse de contact (paramètre <code>mailto</code>).
       Quand les appels à Crossref en portent une, c'est <strong>l'adresse de l'outil Passe-Partout</strong>, la même pour tout le monde :
       jamais la vôtre, ni aucune information sur vous.</p>
+    <p><strong>Accès libre.</strong> Pour un PMID, la réponse de PubMed indique s'il existe une version libre dans PubMed Central : rien de plus
+      n'est envoyé.<!-- contact:oui --> Pour un DOI, celui-ci est aussi envoyé à <code>api.unpaywall.org</code> (Unpaywall, un service de l'organisation
+      à but non lucratif OurResearch), qui dit si l'article existe en accès libre. Unpaywall exige une adresse de contact : c'est celle
+      de l'outil, la même pour tout le monde, jamais la vôtre.<!-- contact:fin --></p>
     <h3>Références sans DOI (bibliographie collée)</h3>
     <p>Quand vous collez une liste de références, celles qui contiennent un DOI, un PMID ou un lien suivent le circuit ci-dessus.
       Pour les autres, le texte que vous avez collé est envoyé pour retrouver l'article :</p>
@@ -116,7 +120,7 @@
       <code>?url=…</code>, le contenu partagé est analysé dans votre navigateur, comme s'il avait été collé. Une fois la page déjà
       visitée, ces paramètres ne sont pas transmis au serveur qui héberge Passe-Partout (GitHub Pages) : la page est servie depuis
       votre appareil. Lors d'une toute première visite par ce type de lien, l'adresse complète est demandée à GitHub Pages,
-      comme pour n'importe quelle page web. Ensuite, seuls le DOI ou le PMID sont envoyés à NCBI, doi.org ou Crossref
+      comme pour n'importe quelle page web. Ensuite, seuls le DOI ou le PMID sont envoyés à NCBI, doi.org<!-- contact:oui -->, Crossref ou Unpaywall<!-- contact:non --> ou Crossref<!-- contact:fin -->
       (ou, pour une référence sans DOI, son texte, comme décrit plus haut).</p>
 
     <h2>Presse-papiers</h2>
