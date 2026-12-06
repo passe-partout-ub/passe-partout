@@ -70,9 +70,11 @@ test('fiche du Store : une seule version des textes', () => {
   assert.ok(description.endsWith('Dev by Alex B'));
   assert.ok(description.length < 16000, String(description.length));
   for (const e of DATA.establishments) assert.ok(!description.includes(e.name), `nom d’établissement dans la description : ${e.name}`);
-  assert.doesNotMatch(description, /Bordeaux|Babord|Zotero|EndNote|Mendeley|Elsevier|Wiley|Springer/i);
-  // Ce que la version envoie vraiment : le texte des références sans DOI aussi.
-  assert.match(description, /pour une référence sans DOI que vous collez, son texte est envoyé/);
+  // Générique : aucun nom d'établissement, d'éditeur, de logiciel ni de service.
+  assert.doesNotMatch(description, /Bordeaux|Babord|Zotero|EndNote|Mendeley|Elsevier|Wiley|Springer|Crossref|NCBI|Unpaywall|GoatCounter/i);
+  // Ce que la version envoie vraiment : des identifiants, et le texte des références sans DOI après validation.
+  assert.ok(description.includes('Des identifiants d\'articles (DOI, PMID) sont envoyés à des services publics de référencement d\'articles'));
+  assert.ok(description.includes('le texte d\'une référence sans DOI ne leur est envoyé qu\'après votre validation'));
 });
 
 test('fiche du Store : une justification par autorisation du manifeste', () => {

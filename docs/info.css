@@ -370,5 +370,8 @@ body.doc.info .info-card h3 {
   .info-features div,
   .info-faq dd { break-inside: avoid; }
 
+  /* Une question n'est jamais séparée de sa réponse. */
+  .info-faq dt { break-after: avoid; }
+
   .info-keep { break-inside: avoid; }
 }

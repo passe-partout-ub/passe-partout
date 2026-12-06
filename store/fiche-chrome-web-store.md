@@ -1,19 +1,19 @@
 # Fiche Chrome Web Store : textes à copier-coller
 
-Tout ce qu'il faut saisir dans le tableau de bord développeur du Chrome Web Store, pour la **version 1.3.1**.
+Tout ce qu'il faut saisir dans le tableau de bord développeur du Chrome Web Store, pour la **version 1.4.0**.
 Ce fichier ne contient qu'une version des textes, celle de la version en cours : à chaque mise à jour,
 recollez la description et les justifications en entier.
 La marche à suivre pas à pas est dans [PUBLICATION.md](../PUBLICATION.md).
 
 Page publique de l'extension : https://chromewebstore.google.com/detail/kdicpjbhephpmpbnmnkkelglbidlmcjf
 
-Aucun nom d'éditeur, de revue, d'établissement ni de logiciel tiers dans ces textes : une liste de noms fait refuser la fiche.
+Aucun nom d'éditeur, de revue, d'établissement ni de logiciel tiers dans la description : une liste de noms fait refuser la fiche.
 
 ## Fichiers à envoyer
 
 | Élément | Fichier |
 |---------|---------|
-| Paquet de l'extension | `dist/passe-partout-1.3.1.zip` (produit par `node scripts/build.mjs`) |
+| Paquet de l'extension | `dist/passe-partout-1.4.0.zip` (produit par `node scripts/build.mjs`) |
 | Icône de la fiche (128 × 128) | `store/icone-128.png` |
 | Captures d'écran (1280 × 800) | `store/capture-1-liste.png`, `store/capture-2-choix.png`, `store/capture-3-priorite.png`, `store/capture-4-lien-propre.png`, `store/capture-5-historique.png` |
 | Petite vignette promotionnelle (440 × 280) | `store/vignette-440x280.png` |
@@ -49,8 +49,11 @@ CHOISISSEZ VOTRE ÉTABLISSEMENT
 CE QUE VOUS POUVEZ COLLER
 • un lien vers la page d'un article chez son éditeur : le proxy est ajouté devant ;
 • un DOI, un lien PubMed ou un PMID : Passe-Partout retrouve l'article chez l'éditeur ;
-• une bibliographie copiée d'un article ou d'un PDF, même sans DOI : chaque référence est retrouvée et affichée avec un niveau de confiance (sûr, à vérifier, introuvable) ; « Tout ouvrir » n'ouvre que les références sûres, 15 onglets au plus à la fois ;
+• une bibliographie copiée d'un article ou d'un PDF, numérotée ou non, même sans DOI : après votre validation, chaque référence est retrouvée et affichée avec un niveau de confiance (sûr, à vérifier, introuvable) ; « Tout ouvrir » n'ouvre que les références sûres, 15 onglets au plus à la fois ;
 • un lien qui passe déjà par le proxy d'un autre établissement : l'article est rouvert via le vôtre, jamais via un site que vous n'avez pas choisi.
+
+L'ACCÈS LIBRE D'ABORD
+Quand un article existe en accès libre, Passe-Partout le signale et l'ouvre sans passer par le proxy : pas de connexion inutile.
 
 AU CLIC DROIT
 • « Ouvrir via Passe-Partout » sur un lien, la page ou le texte sélectionné ;
@@ -67,7 +70,7 @@ MODE FANTÔME
 Rien n'est enregistré, pas même l'historique, et les articles s'ouvrent dans une fenêtre de navigation privée. À activer dans les Réglages.
 
 VIE PRIVÉE
-Aucune donnée collectée : pas de compte, pas de statistiques, pas de publicité. Votre établissement, vos réglages et votre historique restent dans votre navigateur. Des identifiants d'articles (DOI, PMID) sont envoyés à NCBI (PubMed), doi.org et Crossref ; pour une référence sans DOI que vous collez, son texte est envoyé à NCBI et Crossref pour retrouver l'article. Passe-Partout ne voit jamais vos identifiants : vous vous connectez sur la page de votre établissement. Le bouton « Info » ouvre une page qui explique en détail comment fonctionne l'outil et ce que deviennent vos données.
+Aucune donnée collectée : pas de compte, pas de statistiques, pas de publicité. Votre établissement, vos réglages et votre historique restent dans votre navigateur. Des identifiants d'articles (DOI, PMID) sont envoyés à des services publics de référencement d'articles, pour retrouver l'adresse du texte intégral et savoir s'il existe en accès libre ; le texte d'une référence sans DOI ne leur est envoyé qu'après votre validation. Passe-Partout ne voit jamais vos identifiants : vous vous connectez sur la page de votre établissement. Le bouton « Info » ouvre une page qui explique en détail comment fonctionne l'outil et ce que deviennent vos données.
 
 Dev by Alex B
 ```
@@ -95,14 +98,15 @@ Ouvrir des articles scientifiques (liens d'éditeurs, DOI, PMID) via le proxy do
 | `scripting` | Deux usages, tous deux limités : (1) copier le lien sans proxy dans l'onglet où l'utilisateur a fait le clic droit (accès donné par activeTab), quand le service worker ne peut pas écrire dans le presse-papiers ; (2) installer, sur les seuls hôtes des proxys accordés par l'utilisateur, le script qui reconnaît la page « site non autorisé » pour la bascule automatique. |
 | Autorisations d'hôte facultatives (`optional_host_permissions`) | La liste ne contient que les hôtes des proxys documentaires des établissements pris en charge (par exemple `*://*.ezproxy.univ-exemple.fr/*`). Rien n'est demandé à l'installation : l'extension demande l'accès aux seuls proxys des établissements que l'utilisateur choisit, au moment de ce choix, et l'utilisateur peut le refuser ou le retirer. Sur ces pages, un script lit le titre et le texte d'une demande d'accès pour reconnaître le message « site non autorisé » d'EZproxy, et rouvrir l'article avec l'établissement suivant ou proposer de l'ouvrir sans proxy. Ce texte est analysé localement et n'est transmis nulle part. |
 
-Aucune autre autorisation : la fenêtre de navigation privée du mode fantôme n'en demande pas.
+Aucune autre autorisation : ni la fenêtre de navigation privée du mode fantôme, ni la recherche d'une version en accès libre n'en demandent.
 
 **Code distant** : « Non, je n'utilise pas de code distant. » Tout le code JavaScript est dans le paquet ;
-la liste des établissements est intégrée ; les seules requêtes réseau récupèrent des données JSON (NCBI, doi.org, Crossref).
+la liste des établissements est intégrée ; les seules requêtes réseau récupèrent des données (NCBI, doi.org, Crossref et,
+quand l'adresse de contact de l'outil est renseignée, Unpaywall).
 
 **Utilisation des données** (recommandation prudente) :
 
-- cochez **Contenu du site Web** : le DOI, le PMID ou le texte d'une référence collée ou sélectionnée par l'utilisateur est envoyé à NCBI, doi.org ou Crossref, uniquement pour retrouver l'article (le texte des pages d'erreur des proxys, lui, reste sur l'ordinateur) ;
+- cochez **Contenu du site Web** : le DOI ou le PMID d'un article collé ou sélectionné par l'utilisateur est envoyé à ces services, uniquement pour retrouver l'article et savoir s'il existe en accès libre ; le texte d'une référence sans DOI ne leur est envoyé qu'après une validation de l'utilisateur (le texte des pages d'erreur des proxys, lui, reste sur l'ordinateur) ;
 - ne cochez rien d'autre ;
 - cochez les trois certifications : les données ne sont pas vendues à des tiers, ne sont pas utilisées à des fins sans rapport avec l'objectif unique, ne servent pas à évaluer la solvabilité.
 
