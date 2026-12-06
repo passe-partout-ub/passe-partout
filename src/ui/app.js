@@ -11,6 +11,8 @@ import {
   addFromLink,
   addToHistory,
   analyzeInput,
+  batchConfirmLabel,
+  batchLabel,
   chosenProxies,
   cleanLink,
   createCatalog,
@@ -30,10 +32,12 @@ import {
   needsExplicitOpen,
   nextProxy,
   normalizeSettings,
+  OPEN_BATCH,
   openUrl,
   PAGES_URL,
   parseInput,
   placeProxy,
+  planBatch,
   planEtabParam,
   proposeIssueUrl,
   proxify,
@@ -557,11 +561,16 @@ function createApp(platform) {
   }
 
   function renderList(duplicates) {
-    const n = items.filter((it) => {
+    // Ce que « Tout ouvrir » peut ouvrir : ni doublon, ni introuvable, ni référence à vérifier. Au plus 15 onglets par clic.
+    const openable = items.filter((it) => {
       const res = resOf(it);
       return !duplicates.has(it.key) && (res ? isOpenable(res) : it.kind !== 'ref');
-    }).length;
-    const head = h('div', { class: 'list-head' }, h('span', { class: 'count' }, `${items.length} éléments reconnus`));
+    });
+    const plan = planBatch(openable.map((it) => it.key), opened);
+    const n = plan.total;
+    const progress = plan.done ? ` · ${plan.done} ${plan.done > 1 ? 'ouverts' : 'ouvert'}` : '';
+    const head = h('div', { class: 'list-head' }, h('span', { class: 'count' }, `${items.length} éléments reconnus${progress}`));
+    const batchTip = n > OPEN_BATCH ? h('p', { class: 'tip' }, `Les articles s’ouvrent par lots de ${OPEN_BATCH}, pour ne pas surcharger le proxy de votre établissement.`) : null;
     const refTip = items.some((it) => it.kind === 'ref') ? h('p', { class: 'tip' }, '« Tout ouvrir » n’ouvre que les références sûres. Vérifiez les autres une par une.') : null;
     if (platform.mobile) {
       // Un téléphone n'ouvre qu'un onglet à la fois : un bouton « Ouvrir » par article.
@@ -572,7 +581,7 @@ function createApp(platform) {
         h(
           'div',
           { class: 'confirm' },
-          h('button', { type: 'button', class: 'primary', 'data-focus-id': 'confirm-open-all', onclick: () => openAll(true) }, `Oui, ouvrir ${n} onglets`),
+          h('button', { type: 'button', class: 'primary', 'data-focus-id': 'confirm-open-all', onclick: () => openAll(true) }, batchConfirmLabel(plan)),
           h(
             'button',
             {
@@ -589,11 +598,12 @@ function createApp(platform) {
         ),
       );
     } else {
-      head.append(h('button', { type: 'button', class: 'primary', 'data-focus-id': 'open-all', disabled: n === 0, onclick: () => openAll(false) }, `Tout ouvrir (${n})`));
+      head.append(h('button', { type: 'button', class: 'primary', 'data-focus-id': 'open-all', disabled: n === 0, onclick: () => openAll(false) }, batchLabel(plan)));
     }
     return [
       head,
       h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))),
+      batchTip,
       refTip,
       h('p', { class: 'tip' }, "Astuce : connectez-vous d'abord (« Se connecter », en bas), sinon chaque onglet demandera vos identifiants."),
     ];
@@ -791,14 +801,22 @@ function createApp(platform) {
     const resolutions = await Promise.all(resolveAll(items));
     const duplicates = findDuplicates(items.map((it, i) => ({ key: it.key, res: resolutions[i] })));
     const list = items.filter((it, i) => !duplicates.has(it.key) && isOpenable(resolutions[i]));
-    if (list.length > CONFIRM_ABOVE && !confirmed) {
+    // Par lots : au plus 15 onglets par clic, en sautant ce qui est déjà ouvert.
+    const plan = planBatch(list.map((it) => it.key), opened);
+    // Confirmation au premier clic seulement : les lots suivants sont annoncés par le bouton lui-même.
+    const firstClick = plan.done === 0 || plan.restart;
+    if (firstClick && plan.batch.length > CONFIRM_ABOVE && !confirmed) {
       confirmOpenAll = true;
       render();
       refocus('confirm-open-all');
       return;
     }
     confirmOpenAll = false;
-    await openItems(list, { single: false });
+    // Tout avait déjà été ouvert (« Tout rouvrir ») : on repart du début.
+    if (plan.restart) list.forEach((it) => opened.delete(it.key));
+    const batch = new Set(plan.batch);
+    await openItems(list.filter((it) => batch.has(it.key)), { single: false });
+    refocus('open-all');
   }
 
   async function openLogin(proxy) {

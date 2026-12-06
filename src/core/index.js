@@ -16,6 +16,7 @@ export * from './share.js';
 export * from './bibliography.js';
 export * from './parse.js';
 export * from './resolve.js';
+export * from './batch.js';
 export * from './history.js';
 export * from './storage.js';
 export * from './ris.js';

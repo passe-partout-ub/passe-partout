@@ -271,6 +271,37 @@ Sur PubMed, le bouton « Cite » puis « Copy » donne une citation qui contient
 | 91 | Bloc d'identifiants de la page PubMed | Collez `PMID: 36424894 PMCID: PMC10205912 DOI: 10.1111/bju.15935` | Une seule ligne : le DOI `10.1111/bju.15935` | ☐ |
 | 92 | Deux articles différents | Collez `PMID: 39740108` et, sur la ligne suivante, `PMID: 36424894` | Deux lignes : rien n'est regroupé | ☐ |
 
+## 22. « Tout ouvrir » par lots (version 1.3.1)
+
+Sur ordinateur. Jamais plus de 15 onglets par clic. Collez cette liste de 17 PMID (articles réels de BJU International, 2025) :
+
+```
+40119550
+40047306
+40038779
+40047292
+40135788
+40052346
+40123518
+40094160
+40051024
+40130639
+40078036
+40071572
+40071535
+40070078
+40066829
+40051061
+39801376
+```
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 93 | Longue liste | Collez les 17 PMID | « 17 éléments reconnus », le bouton « Tout ouvrir (17) » et la mention « Les articles s'ouvrent par lots de 15… » | ☐ |
+| 94 | Premier lot | Cliquez sur « Tout ouvrir (17) », puis sur « Oui, ouvrir les 15 premiers » | 15 onglets s'ouvrent, pas un de plus ; l'en-tête indique « 17 éléments reconnus · 15 ouverts » et le bouton devient « Ouvrir les 2 derniers » | ☐ |
+| 95 | Lot suivant | Cliquez sur « Ouvrir les 2 derniers » | 2 onglets s'ouvrent, sans confirmation ; le bouton devient « Tout rouvrir (17) » | ☐ |
+| 96 | Petite liste | Collez la liste de 5 références de la section 4, puis « Tout ouvrir (5) » | 5 onglets, sans confirmation, comme avant | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell

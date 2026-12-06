@@ -56,6 +56,7 @@ Chaque établissement a son lien sur la page [Établissements pris en charge](ht
    vos identifiants sur sa page. Passe-Partout ne voit jamais vos identifiants.
 2. Copiez un lien, un DOI ou un PMID, puis cliquez sur l'icône Passe-Partout : la zone est déjà remplie. Appuyez sur **Entrée**.
 3. Pour plusieurs références à la fois (liste copiée d'un article ou d'un PDF), collez tout le bloc, puis cliquez sur **Tout ouvrir**.
+   Les articles s'ouvrent par lots de 15 onglets au plus : pour une longue liste, le bouton devient « Ouvrir les 15 suivants ».
 
 Passe-Partout reconnaît :
 - les liens d'éditeurs (ScienceDirect, Wiley, Springer, AUA Journals, Nature, NEJM…) ;
