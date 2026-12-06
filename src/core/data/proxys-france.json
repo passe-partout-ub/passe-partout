@@ -1413,7 +1413,7 @@
       "system": "EZproxy",
       "needsCheck": false,
       "httpOnly": true,
-      "note": "Ce proxy n’existe qu’en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ».",
+      "note": "Ce proxy n’existe qu’en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ».",
       "sources": [
         "ophirofox"
       ],
@@ -2421,7 +2421,7 @@
       "system": "EZproxy",
       "needsCheck": false,
       "httpOnly": true,
-      "note": "Ce proxy n’existe qu’en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ».",
+      "note": "Ce proxy n’existe qu’en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ».",
       "sources": [
         "ezproxy-db",
         "page-officielle-ou-pro"

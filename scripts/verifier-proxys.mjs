@@ -31,7 +31,7 @@ const CONCURRENCY = 4;
 const HEADERS = { 'User-Agent': 'passe-partout-verifier (+https://github.com/passe-partout-ub/passe-partout)' };
 
 /** Note affichée sous le nom d'un établissement dont le proxy n'existe qu'en http. */
-export const HTTP_ONLY_NOTE = 'Ce proxy n’existe qu’en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ».';
+export const HTTP_ONLY_NOTE = 'Ce proxy n’existe qu’en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ».';
 
 /** Adresse à appeler : la page de connexion (avant le paramètre), ou le redirecteur OpenAthens avec une adresse inoffensive. */
 export function probeUrl(entry) {

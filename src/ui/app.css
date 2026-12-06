@@ -1340,6 +1340,12 @@ body.popup.welcome .picker-list {
     justify-content: flex-start;
   }
 
+  /* Réglages : la liste des établissements garde sa propre grille, et non les deux colonnes des résultats :
+     poignée, pastille et nom sur la même ligne, flèches à droite. */
+  body.web .prio-item {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+
   body.web .item-title {
     -webkit-line-clamp: 3;
   }
@@ -1383,6 +1389,13 @@ body.popup.welcome .picker-list {
 
   body.web .footer-links #btn-install {
     display: none; /* sur téléphone, l'installation est proposée dans l'aide en haut de la page */
+  }
+}
+
+/* Petit écran tactile : la poignée est masquée (les flèches la remplacent), donc pastille, nom, flèches. */
+@media (max-width: 600px) and (pointer: coarse) {
+  body.web .prio-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 }
 

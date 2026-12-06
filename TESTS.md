@@ -302,6 +302,15 @@ Sur ordinateur. Jamais plus de 15 onglets par clic. Collez cette liste de 17 PMI
 | 95 | Lot suivant | Cliquez sur « Ouvrir les 2 derniers » | 2 onglets s'ouvrent, sans confirmation ; le bouton devient « Tout rouvrir (17) » | ☐ |
 | 96 | Petite liste | Collez la liste de 5 références de la section 4, puis « Tout ouvrir (5) » | 5 onglets, sans confirmation, comme avant | ☐ |
 
+## 23. Réglages sur petit écran (version web, version 1.3.1)
+
+Avec au moins deux établissements dans « Mes établissements ».
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 97 | Téléphone | Sur téléphone, ouvrez la version web, puis l'onglet « Réglages » | Sur chaque ligne : la pastille à gauche du nom, les flèches ↑ ↓ à droite ; rien ne passe sous le nom | ☐ |
+| 98 | Petite fenêtre | Sur ordinateur, réduisez la fenêtre de la version web à moins de 600 px de large (ou ouvrez l'application installée), puis « Réglages » | Poignée ⋮⋮, pastille et nom sur la même ligne ; flèches ↑ ↓ à droite | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell
