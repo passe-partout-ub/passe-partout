@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-03",
+  "version": "2026-12-06",
   "defaultEstablishment": "u-bordeaux",
   "description": "Liste communautaire et non officielle des proxys documentaires d'établissements français (EZproxy ou OpenAthens). Modèle : {url} = URL brute, {qurl} = URL encodée. Aucun lien avec les établissements cités.",
   "sources": {
@@ -36,7 +36,7 @@
       ],
       "pinned": true,
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -58,7 +58,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -79,7 +79,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -101,7 +101,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -126,7 +126,7 @@
         "https://docs.openathens.net/libraries/about-the-openathens-link-generator"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -138,7 +138,7 @@
       "city": "Besançon",
       "type": "university",
       "medicalSchool": true,
-      "template": "http://scd1.univ-fcomte.fr/login?url={url}",
+      "template": "https://scd1.univ-fcomte.fr/login?url={url}",
       "proxiedHostSuffix": "scd1.univ-fcomte.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -151,7 +151,7 @@
         "https://lmb.univ-fcomte.fr/Tips-how-to-configure-my-computer"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -163,7 +163,7 @@
       "city": "Brest",
       "type": "university",
       "medicalSchool": true,
-      "template": "http://scd-proxy.univ-brest.fr/login?url={url}",
+      "template": "https://scd-proxy.univ-brest.fr/login?url={url}",
       "proxiedHostSuffix": "scd-proxy.univ-brest.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -172,7 +172,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -184,7 +184,7 @@
       "city": "Caen",
       "type": "university",
       "medicalSchool": true,
-      "template": "http://ezproxy.normandie-univ.fr/login?url={url}",
+      "template": "https://ezproxy.normandie-univ.fr/login?url={url}",
       "proxiedHostSuffix": "ezproxy.normandie-univ.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -193,7 +193,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -214,7 +214,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -236,7 +236,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -257,7 +257,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -279,7 +279,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -300,7 +300,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -322,7 +322,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -334,7 +334,7 @@
       "city": "Lyon",
       "type": "university",
       "medicalSchool": true,
-      "template": "http://docelec.univ-lyon1.fr/login?url={url}",
+      "template": "https://docelec.univ-lyon1.fr/login?url={url}",
       "proxiedHostSuffix": "docelec.univ-lyon1.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -343,7 +343,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -364,7 +364,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -385,7 +385,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -406,7 +406,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -418,7 +418,7 @@
       "city": "Nice",
       "type": "university",
       "medicalSchool": true,
-      "template": "http://proxy.unice.fr/login?url={url}",
+      "template": "https://proxy.unice.fr/login?url={url}",
       "proxiedHostSuffix": "proxy.unice.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -428,9 +428,9 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
-        "code": 200
+        "code": null
       }
     },
     {
@@ -449,7 +449,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -471,7 +471,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -493,7 +493,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -515,7 +515,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -537,7 +537,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -558,7 +558,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -579,7 +579,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -591,7 +591,7 @@
       "city": "Poitiers",
       "type": "university",
       "medicalSchool": true,
-      "template": "http://ressources.univ-poitiers.fr/login?url={url}",
+      "template": "https://ressources.univ-poitiers.fr/login?url={url}",
       "proxiedHostSuffix": "ressources.univ-poitiers.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -600,9 +600,9 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
-        "code": 302
+        "code": null
       }
     },
     {
@@ -621,7 +621,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -643,7 +643,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -665,7 +665,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -677,7 +677,7 @@
       "city": "Rouen",
       "type": "university",
       "medicalSchool": true,
-      "template": "http://ezproxy.normandie-univ.fr/login?url={url}",
+      "template": "https://ezproxy.normandie-univ.fr/login?url={url}",
       "proxiedHostSuffix": "ezproxy.normandie-univ.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -686,7 +686,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -707,7 +707,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -719,7 +719,7 @@
       "city": "Strasbourg",
       "type": "university",
       "medicalSchool": true,
-      "template": "http://scd-rproxy.u-strasbg.fr/login?url={url}",
+      "template": "https://scd-rproxy.u-strasbg.fr/login?url={url}",
       "proxiedHostSuffix": "scd-rproxy.u-strasbg.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -732,7 +732,7 @@
         "https://www.rnbm.org/wp-content/uploads/2025/04/Atelier-Proxys-ANF-Doc-Math-V.4.pdf"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -758,7 +758,7 @@
         "https://www.univ-tlse3.fr/bibliotheque/acces-a-la-documentation-a-distance-docadis-modifie"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -779,7 +779,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -791,7 +791,7 @@
       "city": "Arras",
       "type": "university",
       "medicalSchool": false,
-      "template": "http://ezproxy.univ-artois.fr/login?url={url}",
+      "template": "https://ezproxy.univ-artois.fr/login?url={url}",
       "proxiedHostSuffix": "ezproxy.univ-artois.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -801,9 +801,9 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
-        "code": 302
+        "code": 200
       }
     },
     {
@@ -822,7 +822,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -843,7 +843,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -855,7 +855,7 @@
       "city": "Lorient / Vannes",
       "type": "university",
       "medicalSchool": false,
-      "template": "http://ezproxy.univ-ubs.fr/login?url={url}",
+      "template": "https://ezproxy.univ-ubs.fr/login?url={url}",
       "proxiedHostSuffix": "ezproxy.univ-ubs.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -865,7 +865,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -886,7 +886,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -907,7 +907,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -929,7 +929,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -951,7 +951,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -972,7 +972,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -984,7 +984,7 @@
       "city": "Le Havre",
       "type": "university",
       "medicalSchool": false,
-      "template": "http://ezproxy.normandie-univ.fr/login?url={url}",
+      "template": "https://ezproxy.normandie-univ.fr/login?url={url}",
       "proxiedHostSuffix": "ezproxy.normandie-univ.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -993,7 +993,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1015,7 +1015,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1036,7 +1036,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -1048,7 +1048,7 @@
       "city": "Lyon",
       "type": "university",
       "medicalSchool": false,
-      "template": "http://bibelec.univ-lyon2.fr/login?url={url}",
+      "template": "https://bibelec.univ-lyon2.fr/login?url={url}",
       "proxiedHostSuffix": "bibelec.univ-lyon2.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -1061,9 +1061,9 @@
         "https://bu.univ-lyon2.fr/medias/fichier/guide-problemes-courants-bib-elec-1-_1741969480028-pdf"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
-        "code": 302
+        "code": null
       }
     },
     {
@@ -1073,7 +1073,7 @@
       "city": "Lyon",
       "type": "university",
       "medicalSchool": false,
-      "template": "http://ezscd.univ-lyon3.fr/login?url={url}",
+      "template": "https://ezscd.univ-lyon3.fr/login?url={url}",
       "proxiedHostSuffix": "ezscd.univ-lyon3.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -1082,7 +1082,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1103,7 +1103,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1124,7 +1124,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1145,7 +1145,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -1166,7 +1166,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -1187,7 +1187,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1199,7 +1199,7 @@
       "city": "Paris",
       "type": "university",
       "medicalSchool": false,
-      "template": "http://ezproxy.univ-paris3.fr/login?url={url}",
+      "template": "https://ezproxy.univ-paris3.fr/login?url={url}",
       "proxiedHostSuffix": "ezproxy.univ-paris3.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -1208,7 +1208,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1229,7 +1229,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1241,7 +1241,7 @@
       "city": "Nanterre",
       "type": "university",
       "medicalSchool": false,
-      "template": "http://faraway.parisnanterre.fr/login?url={url}",
+      "template": "https://faraway.parisnanterre.fr/login?url={url}",
       "proxiedHostSuffix": "faraway.parisnanterre.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -1250,7 +1250,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1271,7 +1271,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1292,7 +1292,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1311,7 +1311,7 @@
       "note": null,
       "sources": [],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1332,7 +1332,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -1354,7 +1354,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -1375,7 +1375,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1396,7 +1396,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1412,12 +1412,13 @@
       "proxiedHostSuffix": "ezproxy.univ-tln.fr",
       "system": "EZproxy",
       "needsCheck": false,
-      "note": null,
+      "httpOnly": true,
+      "note": "Ce proxy n’existe qu’en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ».",
       "sources": [
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1439,7 +1440,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1461,7 +1462,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1483,7 +1484,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1495,7 +1496,7 @@
       "city": "Valenciennes",
       "type": "university",
       "medicalSchool": false,
-      "template": "http://ezproxy.uphf.fr/login?url={url}",
+      "template": "https://ezproxy.uphf.fr/login?url={url}",
       "proxiedHostSuffix": "ezproxy.uphf.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -1504,7 +1505,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1525,7 +1526,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -1546,7 +1547,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1568,7 +1569,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1590,7 +1591,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1611,7 +1612,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -1632,7 +1633,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1654,7 +1655,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": null
       }
@@ -1675,7 +1676,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -1696,7 +1697,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -1717,7 +1718,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -1739,7 +1740,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -1760,7 +1761,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1781,7 +1782,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1802,7 +1803,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "injoignable",
         "code": null
       }
@@ -1814,7 +1815,7 @@
       "city": "Rennes",
       "type": "school",
       "medicalSchool": false,
-      "template": "http://rproxy.insa-rennes.fr/login?url={url}",
+      "template": "https://rproxy.insa-rennes.fr/login?url={url}",
       "proxiedHostSuffix": "rproxy.insa-rennes.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -1824,7 +1825,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1846,7 +1847,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1868,7 +1869,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1890,7 +1891,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1912,7 +1913,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1938,7 +1939,7 @@
         "https://doc.mines-albi.fr/en/ressources?page=2"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1960,7 +1961,7 @@
         "ezproxy-db"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1972,7 +1973,7 @@
       "city": "Évry / Palaiseau",
       "type": "school",
       "medicalSchool": false,
-      "template": "http://mediaproxy.imtbs-tsp.eu/login?url={url}",
+      "template": "https://mediaproxy.imtbs-tsp.eu/login?url={url}",
       "proxiedHostSuffix": "mediaproxy.imtbs-tsp.eu",
       "system": "EZproxy",
       "needsCheck": false,
@@ -1981,7 +1982,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -1993,7 +1994,7 @@
       "city": "Pessac",
       "type": "school",
       "medicalSchool": false,
-      "template": "http://proxy.sciencespobordeaux.fr/login?url={url}",
+      "template": "https://proxy.sciencespobordeaux.fr/login?url={url}",
       "proxiedHostSuffix": "proxy.sciencespobordeaux.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2002,7 +2003,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2014,7 +2015,7 @@
       "city": "Lyon",
       "type": "school",
       "medicalSchool": false,
-      "template": "http://ressources.sciencespo-lyon.fr/login?url={url}",
+      "template": "https://ressources.sciencespo-lyon.fr/login?url={url}",
       "proxiedHostSuffix": "ressources.sciencespo-lyon.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2023,7 +2024,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2035,7 +2036,7 @@
       "city": "Grenoble",
       "type": "school",
       "medicalSchool": false,
-      "template": "http://iepnomade.grenet.fr/login?url={url}",
+      "template": "https://iepnomade.grenet.fr/login?url={url}",
       "proxiedHostSuffix": "iepnomade-2.grenet.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2044,7 +2045,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2063,7 +2064,7 @@
       "note": null,
       "sources": [],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -2075,7 +2076,7 @@
       "city": "Jouy-en-Josas",
       "type": "school",
       "medicalSchool": false,
-      "template": "http://login.ezproxy.hec.fr/login?url={url}",
+      "template": "https://login.ezproxy.hec.fr/login?url={url}",
       "proxiedHostSuffix": "ezproxy.hec.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2084,7 +2085,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -2105,7 +2106,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2126,7 +2127,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -2147,7 +2148,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2168,7 +2169,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -2189,7 +2190,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -2210,7 +2211,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -2231,7 +2232,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -2243,7 +2244,7 @@
       "city": null,
       "type": "research",
       "medicalSchool": false,
-      "template": "http://insb.bib.cnrs.fr/login?url={url}",
+      "template": "https://insb.bib.cnrs.fr/login?url={url}",
       "proxiedHostSuffix": "insb.bib.cnrs.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2256,7 +2257,7 @@
         "https://bib.cnrs.fr/?p=5092"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2268,7 +2269,7 @@
       "city": null,
       "type": "research",
       "medicalSchool": false,
-      "template": "http://inshs.bib.cnrs.fr/login?url={url}",
+      "template": "https://inshs.bib.cnrs.fr/login?url={url}",
       "proxiedHostSuffix": "inshs.bib.cnrs.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2280,7 +2281,7 @@
         "https://bib.cnrs.fr/?p=5092"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2292,7 +2293,7 @@
       "city": null,
       "type": "research",
       "medicalSchool": false,
-      "template": "http://inee.bib.cnrs.fr/login?url={url}",
+      "template": "https://inee.bib.cnrs.fr/login?url={url}",
       "proxiedHostSuffix": "inee.bib.cnrs.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2305,7 +2306,7 @@
         "https://bib.cnrs.fr/?p=5092"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2317,7 +2318,7 @@
       "city": null,
       "type": "research",
       "medicalSchool": false,
-      "template": "http://inp.bib.cnrs.fr/login?url={url}",
+      "template": "https://inp.bib.cnrs.fr/login?url={url}",
       "proxiedHostSuffix": "inp.bib.cnrs.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2329,7 +2330,7 @@
         "https://bib.cnrs.fr/?p=5092"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2341,7 +2342,7 @@
       "city": null,
       "type": "research",
       "medicalSchool": false,
-      "template": "http://insis.bib.cnrs.fr/login?url={url}",
+      "template": "https://insis.bib.cnrs.fr/login?url={url}",
       "proxiedHostSuffix": "insis.bib.cnrs.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2353,7 +2354,7 @@
         "https://bib.cnrs.fr/?p=5092"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2365,7 +2366,7 @@
       "city": null,
       "type": "research",
       "medicalSchool": false,
-      "template": "http://insu.bib.cnrs.fr/login?url={url}",
+      "template": "https://insu.bib.cnrs.fr/login?url={url}",
       "proxiedHostSuffix": "insu.bib.cnrs.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2378,7 +2379,7 @@
         "https://bib.cnrs.fr/?p=5092"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2390,7 +2391,7 @@
       "city": null,
       "type": "research",
       "medicalSchool": false,
-      "template": "http://in2p3.bib.cnrs.fr/login?url={url}",
+      "template": "https://in2p3.bib.cnrs.fr/login?url={url}",
       "proxiedHostSuffix": "in2p3.bib.cnrs.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2403,7 +2404,7 @@
         "https://bib.cnrs.fr/?p=5092"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2419,7 +2420,8 @@
       "proxiedHostSuffix": "ezproxy.obspm.fr",
       "system": "EZproxy",
       "needsCheck": false,
-      "note": null,
+      "httpOnly": true,
+      "note": "Ce proxy n’existe qu’en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ».",
       "sources": [
         "ezproxy-db",
         "page-officielle-ou-pro"
@@ -2428,7 +2430,7 @@
         "https://observatoiredeparis.psl.eu/access-to-the-on-line.html"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2449,7 +2451,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -2470,7 +2472,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 200
       }
@@ -2491,7 +2493,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }
@@ -2503,7 +2505,7 @@
       "city": "Paris",
       "type": "library",
       "medicalSchool": false,
-      "template": "http://bsg-ezproxy.univ-paris3.fr/login?url={url}",
+      "template": "https://bsg-ezproxy.univ-paris3.fr/login?url={url}",
       "proxiedHostSuffix": "bsg-ezproxy.univ-paris3.fr",
       "system": "EZproxy",
       "needsCheck": false,
@@ -2512,7 +2514,7 @@
         "ophirofox"
       ],
       "lastCheck": {
-        "date": "2026-12-03",
+        "date": "2026-12-06",
         "status": "répond",
         "code": 302
       }

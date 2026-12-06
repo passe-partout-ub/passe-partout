@@ -26,10 +26,11 @@ Chaque établissement est un objet :
 | `city` | oui | Ville (ou villes, séparées par « / »). |
 | `type` | oui | `university`, `school`, `research` ou `library`. |
 | `medicalSchool` | oui | `true` si l'université a une faculté de médecine. |
-| `template` | oui | Modèle d'URL du proxy, avec **exactement un** `{url}` (adresse brute, toujours **à la fin**) ou `{qurl}` (adresse encodée, par exemple pour `login?qurl=` ou OpenAthens). Gardez le schéma (`http` ou `https`) qui fonctionne. |
+| `template` | oui | Modèle d'URL du proxy, avec **exactement un** `{url}` (adresse brute, toujours **à la fin**) ou `{qurl}` (adresse encodée, par exemple pour `login?qurl=` ou OpenAthens). Préférez `https` : Chrome affiche un avertissement pleine page pour un site qui n'existe qu'en `http`. |
 | `proxiedHostSuffix` | oui pour EZproxy | Fin du nom d'hôte des pages proxifiées (`docelec.u-bordeaux.fr`). Sert à reconnaître les liens déjà proxifiés et à les nettoyer. |
 | `system` | oui | `EZproxy` ou `OpenAthens`. |
 | `needsCheck` | oui | `true` si l'adresse n'est pas confirmée : un badge « à vérifier » s'affiche. |
+| `httpOnly` | pour un modèle en `http` | `true` quand le proxy n'existe qu'en `http`, avec la note qui prévient l'utilisateur. Écrit par `node scripts/verifier-proxys.mjs --https` ; un modèle en `http` sans ce champ fait échouer les tests. |
 | `note` | non | Remarque affichée sous le nom (ou `null`). |
 | `sources` | oui | Clés de l'objet `sources` en tête de fichier. |
 | `references` | non | Liens vers les pages qui documentent l'adresse. |
@@ -55,6 +56,13 @@ Pour vérifier que les proxys répondent (sans jamais se connecter) :
 
 ```powershell
 node scripts/verifier-proxys.mjs
+```
+
+Avec `--https`, le script passe aussi en https les modèles en `http` dont la version https répond avec un certificat valide,
+et marque les autres `httpOnly` :
+
+```powershell
+node scripts/verifier-proxys.mjs --https
 ```
 
 Le rapport est écrit dans [`docs/etat-des-proxys.md`](docs/etat-des-proxys.md). Un proxy « injoignable » peut n'être accessible que depuis le réseau de l'établissement : vérifiez avant de le retirer.

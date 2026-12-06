@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { renderHtml, renderMarkdown } from '../../scripts/liste-etablissements.mjs';
-import { classify, probeUrl } from '../../scripts/verifier-proxys.mjs';
+import { applyHttps, classify, HTTP_ONLY_NOTE, httpsState, probeUrl } from '../../scripts/verifier-proxys.mjs';
 import { CATALOG, DATA } from '../catalog.js';
 
 test('vérification : page de connexion appelée, sans le paramètre', () => {
@@ -21,6 +21,45 @@ test('vérification : « répond » ou « injoignable »', () => {
   assert.equal(classify(null, 'adresse inconnue (DNS)'), 'injoignable');
   assert.equal(classify(null, 'délai dépassé'), 'injoignable');
   assert.equal(classify(null, null, 'chaîne de certificat incomplète'), 'répond');
+});
+
+test('--https : la version https d’un proxy en http est-elle utilisable ?', () => {
+  assert.equal(httpsState({ code: 302, error: null, tls: null }), 'valide');
+  assert.equal(httpsState({ code: 200, error: null, tls: null }), 'valide');
+  assert.equal(httpsState({ code: null, error: null, tls: 'chaîne de certificat incomplète' }), 'chaîne incomplète'); // Chrome tranche
+  assert.equal(httpsState({ code: null, error: null, tls: 'certificat expiré' }), 'non');
+  assert.equal(httpsState({ code: null, error: null, tls: 'certificat pour un autre nom' }), 'non');
+  assert.equal(httpsState({ code: null, error: 'délai dépassé', tls: null }), 'non');
+  assert.equal(httpsState({ code: 404, error: null, tls: null }), 'non');
+  assert.equal(httpsState(null), 'non');
+});
+
+test('--https : certificat valide → le modèle passe en https', () => {
+  const entry = { id: 'exemple', template: 'http://proxy.exemple.fr/login?url={url}', system: 'EZproxy', needsCheck: false, note: null, sources: [] };
+  const next = applyHttps(entry, true);
+  assert.equal(next.template, 'https://proxy.exemple.fr/login?url={url}');
+  assert.equal('httpOnly' in next, false);
+  assert.equal(next.note, null);
+  assert.equal(entry.template, 'http://proxy.exemple.fr/login?url={url}'); // l'entrée d'origine n'est pas modifiée
+});
+
+test('--https : sinon « httpOnly: true » et la note, sans perdre une note existante', () => {
+  const janus = 'Réservé aux membres des unités CNRS (connexion Janus).';
+  const entry = { id: 'exemple', template: 'http://proxy.exemple.fr/login?url={url}', system: 'EZproxy', needsCheck: false, note: janus, sources: [] };
+  const next = applyHttps(entry, false);
+  assert.equal(next.template, entry.template);
+  assert.equal(next.httpOnly, true);
+  assert.equal(next.note, `${janus} ${HTTP_ONLY_NOTE}`);
+  assert.deepEqual(Object.keys(next), ['id', 'template', 'system', 'needsCheck', 'httpOnly', 'note', 'sources']); // juste après needsCheck
+  assert.deepEqual(applyHttps(next, false), next); // relancer le script ne change rien
+  assert.equal(applyHttps({ ...entry, note: null }, false).note, HTTP_ONLY_NOTE);
+  // Le jour où le proxy passe en https : la marque et sa note disparaissent, l'autre note reste.
+  const later = applyHttps(next, true);
+  assert.equal(later.template, 'https://proxy.exemple.fr/login?url={url}');
+  assert.equal('httpOnly' in later, false);
+  assert.equal(later.note, janus);
+  // Un modèle déjà en https n'est jamais marqué.
+  assert.equal('httpOnly' in applyHttps({ ...entry, template: 'https://proxy.exemple.fr/login?url={url}' }, false), false);
 });
 
 test('liste lisible : README et page web', () => {

@@ -44,7 +44,7 @@ for (const f of files.filter((x) => x.startsWith('piege-'))) {
 
 test('seules les demandes d’accès au proxy sont examinées', () => {
   assert.equal(isProxyAccessRequest('https://login.docelec.u-bordeaux.fr/login?qurl=ezp.2aHR0cHM6Ly93d3cuc2NpZW5jZWRpcmVjdC5jb20v'), true);
-  assert.equal(isProxyAccessRequest('http://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/'), true);
+  assert.equal(isProxyAccessRequest('https://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/'), true);
   assert.equal(isProxyAccessRequest('https://www-sciencedirect-com.docelec.u-bordeaux.fr/science/article/pii/S0302283816307126'), false);
   assert.equal(isProxyAccessRequest('https://docelec.u-bordeaux.fr/login'), false);
 });

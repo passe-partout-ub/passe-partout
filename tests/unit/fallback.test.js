@@ -24,7 +24,7 @@ test('chaîne de proxys : ordre conservé, modèles identiques fusionnés', () =
 test('identification du proxy d’une page', () => {
   const chain = [UB, INSB];
   assert.equal(proxyForUrl(NEEDHOST_UB, chain)?.id, 'u-bordeaux');
-  assert.equal(proxyForUrl('http://insb.bib.cnrs.fr/login?url=https://example.org/', chain)?.id, 'cnrs-insb');
+  assert.equal(proxyForUrl('https://insb.bib.cnrs.fr/login?url=https://example.org/', chain)?.id, 'cnrs-insb');
   assert.equal(proxyForUrl('https://www.sciencedirect.com/', chain), null);
 });
 
@@ -34,7 +34,7 @@ test('passage au proxy suivant : UB → CNRS INSB → Lorraine, puis fin', () =>
   assert.equal(first.from.id, 'u-bordeaux');
   assert.equal(first.to.id, 'cnrs-insb');
   assert.equal(first.article, 'https://www.sciencedirect.com/');
-  assert.equal(first.url, 'http://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/');
+  assert.equal(first.url, 'https://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/');
 
   const second = planFallback({ pageUrl: first.url, chain, known: KNOWN, tried: ['u-bordeaux'] });
   assert.equal(second.to.id, 'univ-lorraine');
@@ -48,7 +48,7 @@ test('un seul passage : un proxy déjà essayé n’est jamais repris', () => {
   const chain = [UB, INSB];
   assert.equal(nextProxy(chain, ['u-bordeaux', 'cnrs-insb']), null);
   // Démarré avec le 2e (« Rouvrir avec… »), la bascule revient au 1er, puis s'arrête.
-  const plan = planFallback({ pageUrl: 'http://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/', chain, known: KNOWN });
+  const plan = planFallback({ pageUrl: 'https://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/', chain, known: KNOWN });
   assert.equal(plan.to.id, 'u-bordeaux');
 });
 
@@ -58,6 +58,6 @@ test('page sans rapport avec la chaîne : aucune bascule', () => {
 
 test('Rouvrir avec… : lien d’origine nettoyé, puis le proxy choisi', () => {
   const proxied = 'https://www-sciencedirect-com.docelec.u-bordeaux.fr/science/article/pii/S0302283816307126?utm_source=x';
-  assert.equal(reopenWith(proxied, INSB, KNOWN), `http://insb.bib.cnrs.fr/login?url=${SCIENCEDIRECT_URL}`);
+  assert.equal(reopenWith(proxied, INSB, KNOWN), `https://insb.bib.cnrs.fr/login?url=${SCIENCEDIRECT_URL}`);
   assert.equal(reopenWith(SCIENCEDIRECT_URL, UB, KNOWN), `https://docelec.u-bordeaux.fr/login?url=${SCIENCEDIRECT_URL}`);
 });

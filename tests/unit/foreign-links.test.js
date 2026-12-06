@@ -73,7 +73,7 @@ test('lien proxifié par un proxy de la chaîne : ouvert tel quel', async () => 
   assert.equal(first.item.foreign, undefined);
   assert.equal(first.url, own);
   // Second établissement de la liste (UB puis INSB) : son lien reste ouvert tel quel.
-  const viaInsb = `http://insb.bib.cnrs.fr/login?url=${SD}`;
+  const viaInsb = `https://insb.bib.cnrs.fr/login?url=${SD}`;
   const second = await opened(viaInsb, [UB, INSB]);
   assert.equal(second.item.kind, 'proxied');
   assert.equal(second.url, viaInsb);
@@ -87,7 +87,7 @@ test('« Avec… » un autre de ses établissements : le lien d’origine passe 
   const own = `https://www-sciencedirect-com.docelec.u-bordeaux.fr${new URL(SD).pathname}`;
   const [item] = parse(own, [UB, INSB]);
   const res = await resolver.resolveItem(item);
-  assert.equal(openUrl(item, res, INSB, UB, KNOWN), `http://insb.bib.cnrs.fr/login?url=${SD}`);
+  assert.equal(openUrl(item, res, INSB, UB, KNOWN), `https://insb.bib.cnrs.fr/login?url=${SD}`);
   assert.equal(openUrl(item, res, UB, UB, KNOWN), own);
 });
 

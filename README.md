@@ -299,6 +299,7 @@ node --test --test-concurrency=1 "tests/integration/*.test.js"  # tests d'intég
 node scripts\build.mjs                                          # docs/, dist/extension/, zip du Store, liste du README
 node scripts\serve.mjs                                          # version web sur http://localhost:8080
 node scripts\verifier-proxys.mjs                                # les proxys répondent-ils ? (rapport docs/etat-des-proxys.md)
+node scripts\verifier-proxys.mjs --https                        # idem, et passe en https les proxys qui le permettent
 node scripts\screenshots.mjs                                    # visuels du Store (après un build)
 ```
 
@@ -316,7 +317,7 @@ Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). Licence : [MIT](LICENSE) © 202
 
 <!-- etablissements:debut -->
 
-115 établissements (liste du 2026-12-03). « à vérifier » : adresse du proxy non confirmée.
+115 établissements (liste du 2026-12-06). « à vérifier » : adresse du proxy non confirmée.
 
 <details><summary><strong>Universités avec faculté de médecine</strong> (35)</summary>
 

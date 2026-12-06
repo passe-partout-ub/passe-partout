@@ -238,7 +238,7 @@ Avec l'UB seule dans « Mes établissements ». Un lien proxifié ne s'ouvre tel
 | 77 | Lien d'un collègue d'un autre établissement | Collez `https://www-sciencedirect-com.ressources-electroniques.univ-lille.fr/science/article/pii/S0302283816307126` | Statut « Lien d'un autre établissement : rouvert via UB » et bloc « Lien propre à partager » ; Entrée ouvre l'article **via docelec**, jamais via Lille | ☐ |
 | 78 | Lien reçu qui passe par un site inconnu (version web) | Ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux&url=https%3A%2F%2Fsite-quelconque.example%2Flogin%3Furl%3Dhttps%3A%2F%2Fwww.sciencedirect.com%2Fscience%2Farticle%2Fpii%2FS0302283816307126` | Vous arrivez sur la page de connexion de l'UB ; à aucun moment sur `site-quelconque.example` | ☐ |
 | 79 | Article introuvable | Collez `https://site-quelconque.example/login?url=pas-une-adresse`, puis Entrée | Rien ne s'ouvre ; la ligne indique « Lien qui passe par site-quelconque.example », avec le bouton « Ouvrir quand même » ; « Tout ouvrir » ne le compte pas | ☐ |
-| 80 | Second établissement | Ajoutez CNRS INSB, puis collez `http://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/science/article/pii/S0302283816307126` | « Déjà proxifié : ouvert tel quel » (c'est l'un des vôtres). Retirez l'INSB : le même lien devient « Lien d'un autre établissement : rouvert via UB » | ☐ |
+| 80 | Second établissement | Ajoutez CNRS INSB, puis collez `https://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/science/article/pii/S0302283816307126` | « Déjà proxifié : ouvert tel quel » (c'est l'un des vôtres). Retirez l'INSB : le même lien devient « Lien d'un autre établissement : rouvert via UB » | ☐ |
 | 81 | Clic droit (extension) | Sur une page qui contient le lien du test 77, clic droit sur ce lien → « Ouvrir via Passe-Partout » | L'article s'ouvre via docelec ; la bulle de l'icône indique « lien d'un autre établissement, rouvert via UB » | ☐ |
 
 ## 19. Lien prêt à l'emploi et réglages existants (version 1.3.1)
@@ -252,6 +252,13 @@ Dans la version web. Le lien `?etab=` ne remplace jamais des réglages déjà en
 | 84 | « Ajouter » | Cliquez sur « Ajouter » | AMU est ajouté après l'UB ; l'UB reste en premier | ☐ |
 | 85 | « Garder mes réglages » | Retirez AMU dans les Réglages, rouvrez le lien du test 83, cliquez sur « Garder mes réglages », puis rouvrez encore le lien | Rien ne change, et le bandeau ne revient pas pour ce lien ; l'adresse contient toujours `?etab=amu` | ☐ |
 | 86 | « Remplacer mes réglages » | Ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=univ-lille`, cliquez sur « Remplacer mes réglages » | La pastille indique l'Université de Lille ; remettez ensuite l'UB dans les Réglages | ☐ |
+
+## 20. Proxys en https (version 1.3.1)
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 87 | Proxy passé en https | Avec CNRS INSB dans vos établissements, collez `10.1111/bju.16637`, puis « Avec… » → INSB | L'adresse ouverte commence par `https://insb.bib.cnrs.fr/` ; Chrome n'affiche aucun avertissement | ☐ |
+| 88 | Proxy resté en http | Réglages → « Ajouter un établissement » → cherchez « Toulon » | Sous le nom, la note « Ce proxy n'existe qu'en http : Chrome affiche un avertissement, choisissez « Continuer vers le site ». » | ☐ |
 
 ## Tests automatiques (pour information)
 

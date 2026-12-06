@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { KNOWN_SYSTEMS, KNOWN_TYPES, templateHost } from '../../src/core/index.js';
+import { HTTP_ONLY_NOTE } from '../../scripts/verifier-proxys.mjs';
 import { DATA } from '../catalog.js';
 
 const E = DATA.establishments;
@@ -61,6 +62,19 @@ test('types, systèmes et champs connus', () => {
     for (const s of e.sources ?? []) assert.ok(DATA.sources[s], `${e.id} : source inconnue ${s}`);
     if (e.logo != null) assert.match(e.logo, /^[a-z0-9-]+\.(png|svg|webp)$/, `${e.id} : logo = nom de fichier local`);
     if (e.lastCheck != null) assert.ok(['répond', 'injoignable'].includes(e.lastCheck.status), `${e.id} : lastCheck.status`);
+  }
+});
+
+test('un proxy en http est marqué « httpOnly: true », avec la note pour l’utilisateur ; un proxy en https ne l’est pas', () => {
+  for (const e of E) {
+    const http = e.template.startsWith('http://');
+    if (http) {
+      assert.equal(e.httpOnly, true, `${e.id} : modèle en http sans « httpOnly: true » (lancez node scripts/verifier-proxys.mjs --https)`);
+      assert.ok(String(e.note).includes(HTTP_ONLY_NOTE), `${e.id} : la note sur l’avertissement de Chrome manque`);
+    } else {
+      assert.equal('httpOnly' in e, false, `${e.id} : « httpOnly » sur un modèle en https`);
+      assert.ok(!String(e.note ?? '').includes(HTTP_ONLY_NOTE), `${e.id} : note « http » sur un modèle en https`);
+    }
   }
 });
 

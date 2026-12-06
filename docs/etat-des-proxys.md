@@ -1,6 +1,6 @@
 # État des proxys
 
-Vérification du 2026-12-03 avec `node scripts/verifier-proxys.mjs` : 114 établissements répondent, 1 injoignables (sur 115).
+Vérification du 2026-12-06 avec `node scripts/verifier-proxys.mjs --https` : 114 établissements répondent, 1 injoignables (sur 115).
 
 Le script appelle seulement la page de connexion de chaque proxy, sans suivre les redirections et sans jamais se connecter.
 « Répond » : 200, 30x, 401, 403 (ou un autre code 4xx) ; « injoignable » : erreur DNS, refus, délai dépassé, 404 ou 5xx.
@@ -19,31 +19,36 @@ Le serveur répond, mais Node.js refuse son certificat. Chrome complète en gén
 | Établissement | Adresse appelée | Détail |
 |---|---|---|
 | Université de Picardie Jules Verne (`upjv`) | https://merlin.u-picardie.fr/login | chaîne de certificat incomplète |
+| Université Côte d'Azur (`univ-cotedazur`) | https://proxy.unice.fr/login | chaîne de certificat incomplète |
 | Université d'Orléans (`univ-orleans`) | https://ezproxy.univ-orleans.fr/login | chaîne de certificat incomplète |
+| Université de Poitiers (`univ-poitiers`) | https://ressources.univ-poitiers.fr/login | chaîne de certificat incomplète |
 | Avignon Université (`univ-avignon`) | https://buproxy2.univ-avignon.fr/login | chaîne de certificat incomplète |
 | Université Bordeaux Montaigne (`u-bordeaux-montaigne`) | https://ezproxy.u-bordeaux-montaigne.fr/login | chaîne de certificat incomplète |
 | Université Catholique de l'Ouest (`uco`) | https://srvext.uco.fr/login | chaîne de certificat incomplète |
 | CY Cergy Paris Université (`cyu`) | https://bibdocs.u-cergy.fr/login | chaîne de certificat incomplète |
 | Université de Haute-Alsace (`uha`) | https://scd-proxy.uha.fr/login | chaîne de certificat incomplète |
 | Université du Littoral Côte d'Opale (`univ-littoral`) | https://ezproxy.univ-littoral.fr/login | chaîne de certificat incomplète |
+| Université Lumière Lyon 2 (`lyon2`) | https://bibelec.univ-lyon2.fr/login | chaîne de certificat incomplète |
 | Université de la Nouvelle-Calédonie (`univ-nc`) | https://proxy.univ-nc.nc/login | chaîne de certificat incomplète |
 | Université PSL (`psl`) | https://portail.psl.eu/login | chaîne de certificat incomplète |
 | École normale supérieure (Ulm) (`ens-ulm`) | https://proxy.rubens.ens.fr/login | chaîne de certificat incomplète |
 
-## Proxys en http qui répondent aussi en https
+## Passés en https lors de cette vérification
 
-Information seulement : la liste garde le schéma indiqué. Passer en https éviterait les avertissements de Chrome.
+La version https répond avec un certificat valide : le modèle a été réécrit dans la liste.
 
 - Université Marie et Louis Pasteur (ex-Franche-Comté) (`umlp`)
 - Université de Bretagne Occidentale (`ubo`)
 - Université de Caen Normandie (`unicaen`)
-- Université Bourgogne Europe (ex-Université de Bourgogne) (`ube`)
 - Université Claude Bernard Lyon 1 (`lyon1`)
+- Université Côte d'Azur (`univ-cotedazur`) — certificat accepté par Chrome (chaîne incomplète pour Node.js)
+- Université de Poitiers (`univ-poitiers`) — certificat accepté par Chrome (chaîne incomplète pour Node.js)
 - Université de Rouen Normandie (`univ-rouen`)
 - Université de Strasbourg (`unistra`)
 - Université d'Artois (`univ-artois`)
 - Université Bretagne Sud (`univ-ubs`)
 - Université Le Havre Normandie (`univ-lehavre`)
+- Université Lumière Lyon 2 (`lyon2`) — certificat accepté par Chrome (chaîne incomplète pour Node.js)
 - Université Jean Moulin Lyon 3 (`lyon3`)
 - Université Sorbonne Nouvelle (`paris3`)
 - Université Paris Nanterre (`parisnanterre`)
@@ -62,6 +67,16 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 - CNRS – Sciences de l’Univers (BibCnrs INSU) (`cnrs-insu`)
 - CNRS – Physique nucléaire et des particules (BibCnrs IN2P3) (`cnrs-in2p3`)
 - Bibliothèque Sainte-Geneviève (`bsg`)
+
+## Proxys restés en http
+
+Chrome essaie d’abord https et affiche un avertissement pleine page quand un site n’existe qu’en http.
+Ces établissements portent `httpOnly: true` et une note pour l’utilisateur.
+
+| Établissement | Version https |
+|---|---|
+| Université de Toulon (`univ-tln`) | ERR_SSL_WRONG_VERSION_NUMBER |
+| Observatoire de Paris – PSL (`obspm`) | certificat expiré |
 
 ## Tous les établissements
 
@@ -85,7 +100,7 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 | Université de Montpellier | EZproxy | répond | 200 |
 | Université de Lorraine | EZproxy | répond | 302 |
 | Nantes Université | EZproxy | répond | 200 |
-| Université Côte d'Azur | EZproxy | répond | 200 |
+| Université Côte d'Azur | EZproxy | répond | chaîne de certificat incomplète |
 | Université d'Orléans | EZproxy | répond | chaîne de certificat incomplète |
 | Université Paris Cité | EZproxy | répond | 302 |
 | Sorbonne Université | EZproxy | répond | 302 |
@@ -93,7 +108,7 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 | Université de Versailles Saint-Quentin-en-Yvelines | EZproxy | répond | 302 |
 | Université Paris-Est Créteil | EZproxy | répond | 200 |
 | Université Sorbonne Paris Nord | EZproxy | répond | 302 |
-| Université de Poitiers | EZproxy | répond | 302 |
+| Université de Poitiers | EZproxy | répond | chaîne de certificat incomplète |
 | Université de Reims Champagne-Ardenne | EZproxy | répond | 302 |
 | Université de Rennes | EZproxy | répond | 302 |
 | Université de La Réunion | EZproxy | répond | 302 |
@@ -102,7 +117,7 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 | Université de Strasbourg | EZproxy | répond | 200 |
 | Université de Toulouse (ex-Toulouse III Paul Sabatier) | EZproxy | répond | 302 |
 | Université de Tours | EZproxy | répond | 302 |
-| Université d'Artois | EZproxy | répond | 302 |
+| Université d'Artois | EZproxy | répond | 200 |
 | Avignon Université | EZproxy | répond | chaîne de certificat incomplète |
 | Université Bordeaux Montaigne | EZproxy | répond | chaîne de certificat incomplète |
 | Université Bretagne Sud | EZproxy | répond | 302 |
@@ -114,7 +129,7 @@ Information seulement : la liste garde le schéma indiqué. Passer en https évi
 | Université Le Havre Normandie | EZproxy | répond | 302 |
 | Le Mans Université | EZproxy | répond | 302 |
 | Université du Littoral Côte d'Opale | EZproxy | répond | chaîne de certificat incomplète |
-| Université Lumière Lyon 2 | EZproxy | répond | 302 |
+| Université Lumière Lyon 2 | EZproxy | répond | chaîne de certificat incomplète |
 | Université Jean Moulin Lyon 3 | EZproxy | répond | 302 |
 | Université Paul-Valéry Montpellier 3 | EZproxy | répond | 302 |
 | Université de Nîmes | EZproxy | répond | 302 |
