@@ -34,13 +34,16 @@ test('jamais de double proxy', () => {
     'https://login.docelec.u-bordeaux.fr/login?qurl=ezp.2aHR0cHM6Ly93d3cuc2NpZW5jZWRpcmVjdC5jb20v',
     'https://www-sciencedirect-com.docelec.u-bordeaux.fr/science/article/pii/S0302283816307126',
     'https://www.sciencedirect.com.docelec.u-bordeaux.fr/science/article/pii/S0302283816307126',
-    `https://proxy.example.org/login?url=${WILEY}`,
   ];
   for (const url of already) {
     assert.equal(isProxiedUrl(new URL(url), PROXIES), true, url);
     assert.equal(proxify(url, UB, PROXIES), new URL(url).href, url);
   }
   assert.equal(isProxiedUrl(new URL(WILEY), PROXIES), false);
+  // Lien proxifié par un autre site : reconnu, mais ramené à l'article, qui passe par CE proxy (pas de double proxy).
+  const elsewhere = `https://proxy.example.org/login?url=${WILEY}`;
+  assert.equal(isProxiedUrl(new URL(elsewhere), PROXIES), true);
+  assert.equal(proxify(elsewhere, UB, PROXIES), `https://docelec.u-bordeaux.fr/login?url=${WILEY}`);
 });
 
 test('nom d’hôte proxifié : « - » vaut « . » et « -- » vaut « - »', () => {

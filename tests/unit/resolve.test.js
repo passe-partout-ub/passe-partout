@@ -165,7 +165,7 @@ test('PMC, liens gratuits et liens déjà proxifiés : jamais de proxy ajouté',
   const pmc = await resolver.resolveItem(parseInput(`https://pmc.ncbi.nlm.nih.gov/articles/${bjuiPmc.pmc}/`).items[0]);
   assert.equal(targetUrl(pmc, UB), `https://pmc.ncbi.nlm.nih.gov/articles/${bjuiPmc.pmc}/`);
   const proxied = `https://docelec.u-bordeaux.fr/login?url=https://onlinelibrary.wiley.com/doi/${bjui.doi}`;
-  const res = await resolver.resolveItem(parseInput(proxied, { proxies: [UB] }).items[0]);
+  const res = await resolver.resolveItem(parseInput(proxied, { proxies: [UB], own: [UB] }).items[0]);
   assert.equal(targetUrl(res, UB, [UB]), proxied);
 });
 

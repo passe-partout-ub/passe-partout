@@ -37,7 +37,7 @@ test('Toulon : proxy http avec port (:2048)', () => {
     cleanProxiedUrl('http://www.sciencedirect.com.ezproxy.univ-tln.fr:2048/science/article/pii/S0302283816307126', KNOWN)?.href,
     SCIENCEDIRECT_URL.replace('https:', 'http:'),
   );
-  // Adressage par port : reconnu comme proxifié (ouvert tel quel), mais impossible à nettoyer.
+  // Adressage par port : reconnu comme proxifié, mais impossible à nettoyer (ouvert tel quel par un usager de Toulon seulement).
   const byPort = new URL('http://ezproxy.univ-tln.fr:2051/science/article/pii/S0302283816307126');
   assert.equal(isProxiedUrl(byPort, KNOWN), true);
   assert.equal(unproxify(byPort, KNOWN), null);
@@ -57,12 +57,19 @@ test('nettoyage par nom d’hôte pour plusieurs proxys de la liste', () => {
   }
 });
 
-test('lien proxifié par un établissement que l’utilisateur n’a pas choisi : ouvert tel quel', () => {
+test('lien proxifié par un établissement que l’utilisateur n’a pas choisi : rouvert via le sien', () => {
   const proxied = 'https://onlinelibrary-wiley-com.gorgone.univ-toulouse.fr/doi/10.1111/bju.16637';
-  const [item] = parseInput(proxied, { proxies: KNOWN }).items;
-  assert.equal(item.kind, 'proxied');
+  const ub = proxyOf('u-bordeaux');
+  const [item] = parseInput(proxied, { proxies: KNOWN, own: [ub] }).items;
+  assert.equal(item.kind, 'url');
+  assert.equal(item.url, WILEY);
   assert.equal(item.cleanUrl, WILEY);
-  assert.equal(proxify(proxied, proxyOf('u-bordeaux'), KNOWN), proxied);
+  assert.equal(item.foreign.host, 'onlinelibrary-wiley-com.gorgone.univ-toulouse.fr');
+  assert.equal(proxify(proxied, ub, KNOWN), `https://docelec.u-bordeaux.fr/login?url=${WILEY}`);
+  // Les onze établissements toulousains partagent ce proxy : pour chacun d'eux, le lien est « à lui ».
+  const [mine] = parseInput(proxied, { proxies: KNOWN, own: [proxyOf('ut-capitole')] }).items;
+  assert.equal(mine.kind, 'proxied');
+  assert.equal(mine.url, proxied);
 });
 
 test('Sciences Po Grenoble : serveur de connexion hors du suffixe des liens proxifiés', () => {

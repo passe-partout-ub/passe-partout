@@ -3,7 +3,7 @@
  * (par exemple une liste de références copiée d'un article ou d'un PDF).
  */
 import { doiFromUrl, isDoiHost, normalizeDoi } from './doi.js';
-import { cleanProxiedUrl, isProxiedUrl } from './proxy.js';
+import { cleanProxiedUrl, isProxiedUrl, ownerOf } from './proxy.js';
 import { trimTrailing } from './text.js';
 import {
   isFreeHost,
@@ -96,24 +96,38 @@ function pmcItem(pmcid) {
 
 /**
  * Classe une URL :
- * - proxied : déjà proxifiée → ouverte telle quelle ; cleanUrl = lien d'origine ;
+ * - proxied : déjà proxifiée par l'un des proxys de l'utilisateur (own) → ouverte telle quelle ; cleanUrl = lien d'origine ;
+ * - foreign : proxifiée par un autre proxy (autre établissement, hôte inconnu) et lien d'origine introuvable
+ *             → jamais ouverte automatiquement ;
  * - pmid    : page PubMed → on cherchera le texte intégral chez l'éditeur ;
  * - doi     : lien doi.org ;
  * - free    : PMC et autres sites gratuits → sans proxy ;
  * - url     : lien d'éditeur → on ajoute le proxy.
+ * Un lien proxifié par un autre proxy dont on retrouve le lien d'origine est classé comme ce lien d'origine
+ * (url, doi, pmid, free), avec « foreign » = { url, host } du lien reçu : il sera rouvert via le proxy de l'utilisateur.
+ *
+ * proxies : tous les proxys connus (pour reconnaître et nettoyer) ; own : ceux que l'utilisateur a choisis.
  */
-export function classifyUrl(input, proxies = []) {
+export function classifyUrl(input, proxies = [], own = []) {
   let u = unwrapRedirects(input);
   if (isProxiedUrl(u, proxies)) {
     const clean = cleanProxiedUrl(u, proxies);
-    return {
-      kind: 'proxied',
-      key: `url:${u.href}`,
-      url: u.href,
-      cleanUrl: clean ? clean.href : null,
-      doi: clean ? doiFromUrl(clean) : null,
-      label: shortUrl(clean || u),
-    };
+    if (ownerOf(u, own)) {
+      return {
+        kind: 'proxied',
+        // Clé propre à ce classement : un résultat gardé en mémoire ne sert jamais à un lien classé autrement
+        // (par exemple après le retrait d'un établissement dans les Réglages).
+        key: `proxied:${u.href}`,
+        url: u.href,
+        cleanUrl: clean ? clean.href : null,
+        doi: clean ? doiFromUrl(clean) : null,
+        label: shortUrl(clean || u),
+      };
+    }
+    // Ce lien passe par un proxy qui n'est pas à l'utilisateur : il ne s'ouvre jamais tel quel.
+    const foreign = { url: u.href, host: u.hostname.toLowerCase() };
+    if (clean && !isProxiedUrl(clean, proxies)) return { ...classifyUrl(clean, proxies, own), cleanUrl: clean.href, foreign };
+    return { kind: 'foreign', key: `foreign:${u.href}`, url: u.href, host: foreign.host, cleanUrl: null, label: shortUrl(u) };
   }
   u = stripTracking(u);
   const pmid = pmidFromUrl(u);
@@ -128,10 +142,10 @@ export function classifyUrl(input, proxies = []) {
   return { kind: 'url', key: `url:${u.href}`, url: u.href, doi: doiFromUrl(u), label: shortUrl(u) };
 }
 
-function itemFromUrlText(raw, proxies) {
+function itemFromUrlText(raw, proxies, own) {
   const u = toUrl(trimTrailing(raw.replace(JOIN_MARK_RE, '')));
   if (!u) return null;
-  const item = classifyUrl(u, proxies);
+  const item = classifyUrl(u, proxies, own);
   if (item.kind === 'doi' && raw.includes(JOIN_MARK)) {
     const before = toUrl(trimTrailing(raw.split(JOIN_MARK)[0]));
     const alt = before && isDoiHost(before.hostname) ? doiFromUrl(before) : null;
@@ -150,8 +164,9 @@ function itemFromDoiText(raw) {
 /**
  * Analyse un texte et retourne les éléments reconnus, sans doublons, dans l'ordre du texte.
  * Un nombre seul n'est pris pour un PMID que si le texte ne contient que des nombres.
+ * proxies : tous les proxys connus ; own : les proxys choisis par l'utilisateur (voir classifyUrl).
  */
-export function parseInput(text, { proxies = [] } = {}) {
+export function parseInput(text, { proxies = [], own = [] } = {}) {
   if (typeof text !== 'string' || !text.trim()) return { items: [] };
   const items = [];
   const seen = new Set();
@@ -163,7 +178,7 @@ export function parseInput(text, { proxies = [] } = {}) {
 
   for (const m of joinBrokenLines(text).matchAll(SCAN)) {
     const g = m.groups;
-    if (g.url || g.bare) push(itemFromUrlText(g.url || g.bare, proxies));
+    if (g.url || g.bare) push(itemFromUrlText(g.url || g.bare, proxies, own));
     else if (g.doi) push(itemFromDoiText(g.doi));
     else if (g.pmid) push(pmidItem(g.pmidNum));
     else if (g.pmc) push(pmcItem(g.pmc.toUpperCase()));

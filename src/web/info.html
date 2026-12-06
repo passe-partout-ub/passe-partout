@@ -136,7 +136,8 @@
             <tr><td>Un PMID ou un lien PubMed<br><code>PMID 39725555</code></td><td>Retrouve le DOI dans PubMed, puis procède comme pour un DOI</td><td>La page de l'article, via le proxy</td></tr>
             <tr><td>Un lien Google ou Google Scholar</td><td>Extrait la vraie adresse de l'article</td><td>La page de l'article, via le proxy</td></tr>
             <tr><td>Un lien PubMed Central, arXiv, bioRxiv…</td><td>Reconnaît un site en accès libre</td><td>L'article tel quel, sans proxy</td></tr>
-            <tr><td>Un lien déjà proxifié</td><td>Le reconnaît : jamais de double proxy</td><td>Le lien tel quel</td></tr>
+            <tr><td>Un lien déjà proxifié par votre établissement</td><td>Le reconnaît : jamais de double proxy</td><td>Le lien tel quel</td></tr>
+            <tr><td>Un lien proxifié par un autre établissement</td><td>Retrouve l'article d'origine ; ne l'ouvre jamais tel quel</td><td>L'article, via votre proxy à vous</td></tr>
             <tr><td>Une liste de références</td><td>Reconnaît chaque élément</td><td>La liste, avec « Ouvrir » sur chaque ligne, et « Tout ouvrir » sur ordinateur</td></tr>
             <tr><td>Une référence sans DOI<br><code>Nelson JB… J Urol. 1994;152(6 Pt 2):2341-3.</code></td><td>La cherche dans PubMed, puis dans Crossref, et vérifie l'année, les pages, le volume, l'auteur et la revue</td><td>L'article, via le proxy, avec un niveau de confiance (sûr, à vérifier, introuvable)</td></tr>
           </tbody>
@@ -248,6 +249,9 @@
         <dd>Non. C'est un outil indépendant, sans lien avec les établissements cités. Pour une question sur vos accès, adressez-vous à votre bibliothèque.</dd>
         <dt>Une page « site non autorisé » s'affiche. Que faire ?</dt>
         <dd>La ressource n'est pas couverte par cet établissement. Essayez « Avec… » un autre établissement, ou passez par le catalogue de votre bibliothèque.</dd>
+        <dt>Sur quelle page dois-je saisir mes identifiants ?</dt>
+        <dd>Uniquement sur la page de connexion de votre établissement. Un lien qui passe par le proxy d'un autre site n'est jamais
+          ouvert tel quel : Passe-Partout retrouve l'article et l'ouvre via votre établissement, ou ne l'ouvre pas.</dd>
         <dt>Pourquoi dois-je me reconnecter ?</dt>
         <dd>La session du proxy expire au bout d'un moment, et chaque établissement a sa propre connexion.</dd>
         <dt>Est-ce que ça marche à l'étranger ?</dt>

@@ -307,6 +307,9 @@ export function createResolver(options = {}) {
         return { status: 'ok', url: item.url, proxy: true, doi: item.doi ?? null };
       case 'proxied':
         return { status: 'proxied', url: item.url, proxy: false, cleanUrl: item.cleanUrl ?? null, doi: item.doi ?? null };
+      case 'foreign':
+        // Lien proxifié par un autre site, article d'origine introuvable : seulement après « Ouvrir quand même ».
+        return { status: 'foreign', url: item.url, proxy: false, host: item.host, message: 'Article d’origine introuvable : rien n’est ouvert automatiquement.' };
       case 'free':
         return { status: 'free', url: item.url, proxy: false };
       case 'doi':
@@ -499,10 +502,28 @@ export function targetUrl(resolution, proxy, proxies = proxy ? [proxy] : []) {
   return proxify(resolution.url, proxy, proxies);
 }
 
-/** Un élément introuvable n'est pas ouvert par « Tout ouvrir ». */
+/**
+ * Adresse à ouvrir pour un élément résolu, avec le proxy choisi (fenêtre et clic droit : même règle).
+ * Un lien déjà proxifié par l'un des établissements de l'utilisateur s'ouvre tel quel ;
+ * avec un autre de ses établissements, c'est son lien d'origine qui est rouvert.
+ */
+export function openUrl(item, resolution, proxy, primary, proxies = []) {
+  if (item.kind === 'proxied') {
+    const other = proxy && primary && proxy.id !== primary.id;
+    return other && item.cleanUrl ? proxify(item.cleanUrl, proxy, proxies) : resolution.url;
+  }
+  return targetUrl(resolution, proxy, proxies);
+}
+
+/** Élément qui ne s'ouvre qu'après un clic sur « Ouvrir quand même » : identifiant inconnu, ou lien d'un autre site sans article retrouvé. */
+export function needsExplicitOpen(resolution) {
+  return !!resolution && (resolution.status === 'notfound' || resolution.status === 'foreign');
+}
+
+/** Un élément introuvable, ou le lien d'un autre site, n'est pas ouvert par « Tout ouvrir ». */
 export function isOpenable(resolution) {
   // Références sans DOI : seules les « sûres » s'ouvrent avec « Tout ouvrir ».
-  return !!resolution && resolution.status !== 'notfound' && (resolution.confidence == null || resolution.confidence === 'sûr');
+  return !!resolution && !needsExplicitOpen(resolution) && (resolution.confidence == null || resolution.confidence === 'sûr');
 }
 
 /** Repère les doublons (même DOI, ou même adresse) une fois les éléments résolus. */

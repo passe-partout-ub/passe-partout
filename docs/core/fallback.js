@@ -3,7 +3,7 @@
  * Un article s'ouvre d'abord avec le premier proxy ; si le site n'est pas couvert, on essaie les suivants,
  * en un seul passage, sans jamais réessayer un proxy (ni un modèle identique partagé par plusieurs établissements).
  */
-import { belongsToProxy, cleanProxiedUrl, proxify } from './proxy.js';
+import { cleanProxiedUrl, ownerOf, proxify } from './proxy.js';
 import { toUrl } from './urls.js';
 
 function templateKey(template) {
@@ -24,7 +24,7 @@ export function proxyChain(proxies) {
 /** Proxy de la chaîne auquel appartient une URL proxifiée, ou null. */
 export function proxyForUrl(url, chain) {
   const u = toUrl(url);
-  return u ? (chain.find((p) => belongsToProxy(u, p)) ?? null) : null;
+  return u ? ownerOf(u, chain) : null;
 }
 
 /** Premier proxy de la chaîne qui n'a pas encore été essayé, ou null. */

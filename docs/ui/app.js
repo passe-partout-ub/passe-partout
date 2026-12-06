@@ -25,8 +25,10 @@ import {
   makeEntry,
   markProxyUsed,
   moveProxy,
+  needsExplicitOpen,
   nextProxy,
   normalizeSettings,
+  openUrl,
   PAGES_URL,
   parseInput,
   placeProxy,
@@ -45,7 +47,6 @@ import {
   settingsFromEtabParam,
   SIGNATURE,
   suggestHostSuffix,
-  targetUrl,
   toRis,
   TYPE_LABELS,
   validateProxy,
@@ -61,7 +62,7 @@ const CONFIRM_ABOVE = 10;
 const PRIVATE_BLOCKED = 'private-blocked';
 const TABS = ['open', 'history', 'settings'];
 
-const KIND_LABELS = { doi: 'DOI', pmid: 'PMID', url: 'Lien', proxied: 'Proxifié', free: 'Gratuit', ref: 'Réf.' };
+const KIND_LABELS = { doi: 'DOI', pmid: 'PMID', url: 'Lien', proxied: 'Proxifié', foreign: 'Proxifié', free: 'Gratuit', ref: 'Réf.' };
 // Références sans DOI : niveau de confiance du rapprochement avec un article.
 const CONFIDENCE = {
   sûr: { label: 'Sûr', cls: 'conf-sure', hint: 'Année, pages, volume, premier auteur et revue concordent.' },
@@ -74,6 +75,7 @@ const STATUS_LABELS = {
   fallback: 'Via doi.org',
   free: 'Accès libre : sans proxy',
   proxied: 'Déjà proxifié : ouvert tel quel',
+  foreign: 'Lien d’un autre site',
   pubmed: 'Page PubMed',
   notfound: 'Introuvable',
   error: 'Erreur',
@@ -245,9 +247,11 @@ function createApp(platform) {
 
   /** Adresse à ouvrir pour un élément : premier proxy, ou un proxy choisi (« Avec… »). */
   function urlFor(item, res, proxy = primary()) {
-    if (item.kind === 'proxied') return proxy !== primary() && item.cleanUrl ? proxify(item.cleanUrl, proxy, known) : res.url;
-    return targetUrl(res, proxy, known);
+    return openUrl(item, res, proxy, primary(), known);
   }
+
+  /** Analyse d'un texte : « known » pour reconnaître les liens proxifiés, « chain » pour savoir lesquels sont à l'utilisateur. */
+  const analyze = (text) => analyzeInput(text, { proxies: known, own: chain });
 
   // ---------- Saisie et analyse ----------
 
@@ -268,7 +272,7 @@ function createApp(platform) {
     lastText = text;
     confirmOpenAll = false;
     clearNotice();
-    items = text.trim() ? analyzeInput(text, { proxies: known }).items : [];
+    items = text.trim() ? analyze(text).items : [];
     // La recherche démarre tout de suite : quand on appuie sur Entrée, l'adresse est souvent déjà prête.
     resolveAll(items.filter((it) => !results.has(it.key) || results.get(it.key).status === 'error'));
     render();
@@ -298,7 +302,7 @@ function createApp(platform) {
     if (dirty && ui.input.value.trim()) return;
     // Seulement des liens et identifiants : une référence sans DOI (texte libre) n'est jamais envoyée
     // à PubMed ou Crossref sans que l'utilisateur l'ait collée lui-même.
-    const found = analyzeInput(text, { proxies: known }).items;
+    const found = analyze(text).items;
     if (!found.length || found.some((it) => it.kind === 'ref')) return;
     setInput(text, !$('main-ui').hidden);
   }
@@ -460,18 +464,35 @@ function createApp(platform) {
     );
   }
 
+  /** Lien proxifié par un autre établissement, dont l'article a été retrouvé : il passe par le proxy de l'utilisateur. */
+  function foreignLabel(status) {
+    const lead = 'Lien d’un autre établissement';
+    if (status === 'ok' || status === 'fallback') return `${lead} : rouvert via ${shortLabel(primary())}`;
+    if (status === 'free') return `${lead} : accès libre, ouvert sans proxy`;
+    if (status === 'pubmed') return `${lead} : page PubMed`;
+    if (status === 'pending') return `${lead} : recherche…`;
+    return `${lead} — ${STATUS_LABELS[status] ?? status}`;
+  }
+
+  /** Lien d'un autre site dont l'article est introuvable : rien ne s'ouvre sans « Ouvrir quand même ». */
+  function foreignWarning(item) {
+    return `Ce lien passe par ${item.host}, et l’article d’origine est introuvable : rien n’a été ouvert. Vérifiez d’où il vient avant de cliquer sur « Ouvrir quand même ».`;
+  }
+
   function itemRow(item, status, { single = false } = {}) {
     if (item.kind === 'ref') return refRow(item, status, { single });
     const res = resOf(item);
-    const title = res?.title || item.label;
-    const statusText = [STATUS_LABELS[status] ?? status, status === 'opened' ? null : res?.message].filter(Boolean).join(' — ');
+    const unknown = res?.status === 'foreign'; // lien d'un autre site, article d'origine introuvable
+    const title = unknown ? `Lien qui passe par ${item.host}` : res?.title || item.label;
+    const label = item.foreign && status !== 'opened' && status !== 'duplicate' ? foreignLabel(status) : (STATUS_LABELS[status] ?? status);
+    const statusText = [label, status === 'opened' ? null : res?.message].filter(Boolean).join(' — ');
     const actions = [];
     if (status !== 'duplicate') {
       actions.push(
         h(
           'button',
-          { type: 'button', class: single ? 'primary' : 'small', 'data-focus-id': `open:${item.key}`, onclick: () => openItems([item], { single: true }) },
-          res?.status === 'notfound' ? 'Ouvrir quand même' : 'Ouvrir',
+          { type: 'button', class: single && !unknown ? 'primary' : 'small', 'data-focus-id': `open:${item.key}`, onclick: () => openItems([item], { single: true }) },
+          needsExplicitOpen(res) ? 'Ouvrir quand même' : 'Ouvrir',
         ),
       );
       if (canChooseProxy(item, res)) {
@@ -501,7 +522,7 @@ function createApp(platform) {
         'div',
         { class: 'item-main' },
         h('div', { class: 'item-title', title }, title),
-        res?.title && title !== item.label ? h('div', { class: 'item-sub' }, item.label) : null,
+        (res?.title || unknown) && title !== item.label ? h('div', { class: 'item-sub' }, item.label) : null,
         h('div', { class: 'item-status' }, statusText),
       ),
       h('div', { class: 'item-actions' }, actions),
@@ -510,7 +531,8 @@ function createApp(platform) {
 
   function renderSingle(item) {
     const nodes = [h('ul', { class: 'items single' }, itemRow(item, statusOf(item), { single: true }))];
-    if (item.kind === 'proxied') nodes.push(cleanLinkBox(item));
+    // Lien proxifié (le vôtre, ou celui d'un autre établissement) : le lien propre à partager.
+    if (item.kind === 'proxied' || item.foreign) nodes.push(cleanLinkBox(item));
     return nodes;
   }
 
@@ -690,6 +712,10 @@ function createApp(platform) {
       showNotice(refWarning(resolutions[0]), 'warn');
       return;
     }
+    if (fromEnter && resolutions[0]?.status === 'foreign') {
+      showNotice(foreignWarning(list[0]), 'warn');
+      return;
+    }
     if (fromEnter && resolutions[0]?.status === 'notfound') {
       showNotice(`${resolutions[0].message} Vérifiez-le, ou cliquez sur « Ouvrir quand même ».`, 'warn');
       return;
@@ -800,6 +826,13 @@ function createApp(platform) {
       showNotice(refWarning(res), 'warn');
       return;
     }
+    if (res.status === 'foreign') {
+      // Lien reçu (?url=, partage) qui passe par un autre site, sans article retrouvé : aucun départ automatique.
+      platform.forgetShared?.();
+      render();
+      showNotice(foreignWarning(item), 'warn');
+      return;
+    }
     if (res.status === 'notfound') {
       platform.forgetShared?.();
       showNotice(`${res.message} Vérifiez-le, ou touchez « Ouvrir quand même ».`, 'warn');
@@ -821,14 +854,17 @@ function createApp(platform) {
     if (!platform.currentTab) return;
     const tab = await platform.currentTab();
     if (!tab?.url || !/^https?:/i.test(tab.url)) return;
-    const [item] = parseInput(tab.url, { proxies: known }).items;
-    if (!item || item.kind === 'free') return;
+    const [item] = parseInput(tab.url, { proxies: known, own: chain }).items;
+    if (!item || item.kind === 'free' || item.kind === 'foreign') return;
     const buttons = [];
+    const copyClean = () => {
+      const copy = h('button', { type: 'button' }, 'Copier le lien propre');
+      copy.addEventListener('click', async () => flashButton(copy, (await platform.clipboard.write(item.cleanUrl)) ? 'Lien propre copié ✓' : 'Copie impossible'));
+      return copy;
+    };
     if (item.kind === 'proxied') {
       if (item.cleanUrl) {
-        const copy = h('button', { type: 'button' }, 'Copier le lien propre');
-        copy.addEventListener('click', async () => flashButton(copy, (await platform.clipboard.write(item.cleanUrl)) ? 'Lien propre copié ✓' : 'Copie impossible'));
-        buttons.push(copy);
+        buttons.push(copyClean());
         const current = proxyForUrl(tab.url, chain);
         const next = nextProxy(chain, current ? chain.slice(0, chain.indexOf(current) + 1).map((p) => p.id) : []);
         if (next && next !== current) {
@@ -866,6 +902,7 @@ function createApp(platform) {
         } else platform.close();
       });
       buttons.push(current);
+      if (item.foreign && item.cleanUrl) buttons.push(copyClean());
     }
     if (!buttons.length) return;
     setChildren(ui.pageActions, ...buttons);

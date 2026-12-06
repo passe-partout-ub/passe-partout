@@ -47,27 +47,53 @@ function isOpenAthensRedirect(u) {
   return u.hostname.toLowerCase() === OPENATHENS_HOST && /^\/redirector\//i.test(u.pathname) && u.searchParams.has('url');
 }
 
-/** Vrai si l'URL appartient à ce proxy (hôte, hôte supplémentaire ou préfixe du modèle). */
+/**
+ * Vrai si l'URL appartient à ce proxy (hôte, hôte supplémentaire ou préfixe du modèle).
+ * Le redirecteur OpenAthens est commun à tous ses clients : sur cet hôte, seul le préfixe du modèle
+ * (« …/redirector/<domaine de l'établissement>?url= ») prouve l'appartenance.
+ */
 export function belongsToProxy(u, p) {
-  if (p.hostSuffix && matchesSuffix(u.hostname, p.hostSuffix)) return true;
-  if ((p.extraHosts ?? []).some((h) => u.hostname.toLowerCase() === String(h).toLowerCase())) return true;
+  const host = u.hostname.toLowerCase();
+  if (p.hostSuffix && matchesSuffix(host, p.hostSuffix)) return true;
+  if (host !== OPENATHENS_HOST && (p.extraHosts ?? []).some((h) => host === String(h).toLowerCase())) return true;
   const parts = templateParts(p.template);
   return !!parts && withoutScheme(u.href).toLowerCase().startsWith(parts.prefix.toLowerCase());
 }
 
-/** Vrai si l'URL passe déjà par un proxy : un proxy connu, ou une forme générique (login?url=, redirecteur OpenAthens). */
+/** Proxy de la liste donnée auquel appartient l'URL, ou null. */
+export function ownerOf(u, proxies = []) {
+  return proxies.find((p) => belongsToProxy(u, p)) ?? null;
+}
+
+/**
+ * Vrai si l'URL a la forme d'un lien proxifié : par un proxy connu, ou par une forme générique
+ * (login?url=, redirecteur OpenAthens) sur n'importe quel hôte. Cela ne dit pas à qui est ce proxy :
+ * seul ownerOf(url, proxys choisis) permet d'ouvrir un tel lien tel quel.
+ */
 export function isProxiedUrl(u, proxies = []) {
   if (LOGIN_PATH.test(u.pathname) && hasLoginParam(u)) return true;
   if (isOpenAthensRedirect(u)) return true;
   return proxies.some((p) => belongsToProxy(u, p));
 }
 
-/** Ajoute le proxy devant l'URL. Un lien déjà proxifié est rendu tel quel : jamais de double proxy. */
+/**
+ * Fait passer l'URL par ce proxy, sans jamais de double proxy :
+ * - un lien qui passe déjà par CE proxy est rendu tel quel ;
+ * - un lien qui passe par un autre proxy (de la liste, ou une forme « login?url= » sur un hôte inconnu)
+ *   est d'abord ramené à son lien d'origine. S'il est introuvable, le lien entier est confié à ce proxy,
+ *   qui refuse les sites qu'il ne connaît pas.
+ * Dans tous les cas, l'adresse rendue commence chez ce proxy : jamais chez un hôte tiers.
+ */
 export function proxify(url, proxy, proxies = [proxy]) {
   const u = toUrl(url);
   if (!u) return String(url);
-  if (isProxiedUrl(u, proxies)) return u.href;
-  return proxy.template.split('{qurl}').join(encodeURIComponent(u.href)).split('{url}').join(u.href);
+  if (belongsToProxy(u, proxy)) return u.href;
+  let target = u;
+  if (isProxiedUrl(u, proxies)) {
+    const original = unproxify(u, proxies);
+    if (original && !isProxiedUrl(original, proxies)) target = original;
+  }
+  return proxy.template.split('{qurl}').join(encodeURIComponent(target.href)).split('{url}').join(target.href);
 }
 
 /** « www-sciencedirect-com » → « www.sciencedirect.com » ; « -- » correspond à un « - » d'origine. */

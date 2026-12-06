@@ -539,8 +539,14 @@ body.web #result .items:not(.single) {
 }
 
 .status-notfound .item-status,
-.status-error .item-status {
+.status-error .item-status,
+.status-foreign .item-status {
   color: var(--err);
+}
+
+/* Lien d'un autre site, article introuvable : l'avertissement se lit en entier, même dans une liste. */
+.status-foreign .item-status {
+  white-space: normal;
 }
 
 .status-duplicate {

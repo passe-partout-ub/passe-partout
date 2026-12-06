@@ -241,8 +241,15 @@ La référence est incomplète, abrégée autrement, ou l'article n'est pas inde
 (« Auteur AB, … Titre. Revue. Année;Volume(Numéro):Pages. ») sont les mieux reconnues.
 
 **Le lien que j'ai envoyé à un collègue ne marche pas chez lui.**
-Vous avez sans doute envoyé un lien proxifié. Envoyez plutôt le **lien propre** : clic droit « Copier le lien sans proxy »,
-ou « Copier le lien propre » dans la fenêtre ou l'historique.
+Vous avez sans doute envoyé un lien proxifié : il passe par votre établissement et demande vos identifiants.
+Envoyez plutôt le **lien propre** : clic droit « Copier le lien sans proxy », ou « Copier le lien propre » dans la fenêtre ou l'historique.
+Si votre collègue utilise Passe-Partout, il peut aussi coller votre lien tel quel : l'article est rouvert via son établissement à lui.
+
+**J'ai collé un lien qui passe par le proxy d'un autre établissement.**
+Passe-Partout ne l'ouvre jamais tel quel. Il retrouve l'article et l'ouvre via votre établissement
+(« Lien d'un autre établissement : rouvert via UB »). S'il ne retrouve pas l'article, rien ne s'ouvre tout seul :
+la ligne indique par quel site passe le lien, avec un bouton « Ouvrir quand même ».
+Vous ne saisissez donc vos identifiants que sur la page de connexion de votre établissement.
 
 **Mon établissement a disparu après la fermeture de session (PC de l'hôpital).**
 Ce PC efface les données du navigateur. Mettez en favori votre **lien prêt à l'emploi** (`?etab=…`) : il règle l'outil à chaque ouverture.

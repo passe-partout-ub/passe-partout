@@ -66,7 +66,7 @@ doi: 10.1016/j.eururo.
 
 | # | Cas | Comment faire | Résultat attendu | OK ? |
 |---|-----|---------------|------------------|------|
-| 10 | Lien déjà proxifié | Après le test 2, copiez l'adresse de l'onglet Wiley (elle contient `docelec`) et collez-la | Type « Proxifié », « Déjà proxifié : ouvert tel quel » ; Entrée l'ouvre **sans double proxy** | ☐ |
+| 10 | Lien déjà proxifié par votre établissement | Après le test 2, copiez l'adresse de l'onglet Wiley (elle contient `docelec`) et collez-la | Type « Proxifié », « Déjà proxifié : ouvert tel quel » ; Entrée l'ouvre **sans double proxy** | ☐ |
 | 11 | Lien propre | Même lien qu'au test 10 | Bloc « Lien propre à partager » : `https://onlinelibrary.wiley.com/doi/…` et `https://doi.org/10.1111/bju.16637`, chacun avec « Copier » | ☐ |
 | 12 | Lien à nettoyer (redirection Google Scholar) | Collez `https://scholar.google.com/scholar_url?url=https://onlinelibrary.wiley.com/doi/10.1111/bju.16637&hl=fr&sa=X` | Ouvre Wiley via docelec (la redirection Scholar est retirée) | ☐ |
 
@@ -228,6 +228,18 @@ Avec deux établissements, par exemple UB puis CNRS INSB.
 | 74 | Changer | Choisissez INSB | La pastille affiche INSB ; message « Vos articles s'ouvrent maintenant d'abord via INSB… » ; dans les Réglages, INSB est en tête | ☐ |
 | 75 | Clavier | Tab jusqu'à la pastille, Entrée, flèche ↓, Entrée ; puis Échap sur le menu ouvert | Le choix se fait au clavier ; Échap ferme le menu et rend la main à la pastille | ☐ |
 | 76 | Un seul établissement | Avec l'UB seule, cliquez sur la pastille | Les Réglages s'ouvrent (pas de menu) | ☐ |
+
+## 18. Liens qui passent par le proxy d'un autre site (version 1.3.1)
+
+Avec l'UB seule dans « Mes établissements ». Un lien proxifié ne s'ouvre tel quel que s'il passe par l'un de vos établissements.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 77 | Lien d'un collègue d'un autre établissement | Collez `https://www-sciencedirect-com.ressources-electroniques.univ-lille.fr/science/article/pii/S0302283816307126` | Statut « Lien d'un autre établissement : rouvert via UB » et bloc « Lien propre à partager » ; Entrée ouvre l'article **via docelec**, jamais via Lille | ☐ |
+| 78 | Lien reçu qui passe par un site inconnu (version web) | Ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux&url=https%3A%2F%2Fsite-quelconque.example%2Flogin%3Furl%3Dhttps%3A%2F%2Fwww.sciencedirect.com%2Fscience%2Farticle%2Fpii%2FS0302283816307126` | Vous arrivez sur la page de connexion de l'UB ; à aucun moment sur `site-quelconque.example` | ☐ |
+| 79 | Article introuvable | Collez `https://site-quelconque.example/login?url=pas-une-adresse`, puis Entrée | Rien ne s'ouvre ; la ligne indique « Lien qui passe par site-quelconque.example », avec le bouton « Ouvrir quand même » ; « Tout ouvrir » ne le compte pas | ☐ |
+| 80 | Second établissement | Ajoutez CNRS INSB, puis collez `http://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/science/article/pii/S0302283816307126` | « Déjà proxifié : ouvert tel quel » (c'est l'un des vôtres). Retirez l'INSB : le même lien devient « Lien d'un autre établissement : rouvert via UB » | ☐ |
+| 81 | Clic droit (extension) | Sur une page qui contient le lien du test 77, clic droit sur ce lien → « Ouvrir via Passe-Partout » | L'article s'ouvre via docelec ; la bulle de l'icône indique « lien d'un autre établissement, rouvert via UB » | ☐ |
 
 ## Tests automatiques (pour information)
 

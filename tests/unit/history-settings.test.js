@@ -48,7 +48,7 @@ test('historique : rouvrir un article le remonte sans doublon', () => {
 });
 
 test('historique : entrée d’un lien proxifié = lien d’origine, rouvert via le premier proxy', () => {
-  const [item] = parseInput('https://www-sciencedirect-com.docelec.u-bordeaux.fr/science/article/pii/S0302283816307126', { proxies: [UB] }).items;
+  const [item] = parseInput('https://www-sciencedirect-com.docelec.u-bordeaux.fr/science/article/pii/S0302283816307126', { proxies: [UB], own: [UB] }).items;
   const e = makeEntry(item, { status: 'proxied', url: item.url, proxy: false });
   assert.equal(e.url, SCIENCEDIRECT_URL);
   assert.equal(e.proxy, true);

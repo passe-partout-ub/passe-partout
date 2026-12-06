@@ -7,7 +7,8 @@ import { ARTICLES, SCIENCEDIRECT_URL } from '../fixtures.js';
 const PROXIES = [UB];
 const { eurUrol, bjui, wju, jUrol, jUrolOld, bjuiPmc } = ARTICLES;
 
-const parse = (text) => parseInput(text, { proxies: PROXIES }).items;
+// L'UB est le proxy choisi par l'utilisateur : ses liens proxifiés sont « à lui ».
+const parse = (text) => parseInput(text, { proxies: PROXIES, own: PROXIES }).items;
 const summary = (text) => parse(text).map((i) => [i.kind, i.doi ?? i.pmid ?? i.url]);
 
 test('un DOI seul, sous toutes ses formes', () => {
