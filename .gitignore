@@ -8,5 +8,5 @@ node_modules/
 Thumbs.db
 .DS_Store
 
-# Brief personnel (ne pas publier)
-PROMPT-passe-partout.md
+# Briefs personnels (ne jamais publier)
+PROMPT-*.md
