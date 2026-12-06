@@ -44,6 +44,10 @@ par exemple https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux. C
 - pour partager l'outil avec des collègues.
 
 Plusieurs établissements : séparez-les par des virgules (`?etab=u-bordeaux,cnrs-insb`).
+
+Un lien prêt à l'emploi ne remplace jamais des réglages déjà enregistrés. Si les vôtres sont différents, un bandeau
+vous laisse le choix : **Ajouter** l'établissement du lien après les vôtres, **Remplacer mes réglages**, ou **Garder mes réglages**
+(la question n'est alors plus posée pour ce lien).
 Chaque établissement a son lien sur la page [Établissements pris en charge](https://passe-partout-ub.github.io/passe-partout/etablissements.html).
 
 ## Utiliser Passe-Partout

@@ -241,6 +241,18 @@ Avec l'UB seule dans « Mes établissements ». Un lien proxifié ne s'ouvre tel
 | 80 | Second établissement | Ajoutez CNRS INSB, puis collez `http://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/science/article/pii/S0302283816307126` | « Déjà proxifié : ouvert tel quel » (c'est l'un des vôtres). Retirez l'INSB : le même lien devient « Lien d'un autre établissement : rouvert via UB » | ☐ |
 | 81 | Clic droit (extension) | Sur une page qui contient le lien du test 77, clic droit sur ce lien → « Ouvrir via Passe-Partout » | L'article s'ouvre via docelec ; la bulle de l'icône indique « lien d'un autre établissement, rouvert via UB » | ☐ |
 
+## 19. Lien prêt à l'emploi et réglages existants (version 1.3.1)
+
+Dans la version web. Le lien `?etab=` ne remplace jamais des réglages déjà enregistrés.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 82 | Favori habituel | Avec « UB puis CNRS INSB » dans vos établissements, ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux` | Aucun bandeau ; Réglages : toujours UB puis INSB, dans cet ordre | ☐ |
+| 83 | Lien d'un collègue | Avec l'UB seule, ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=amu` | Bandeau « Ce lien est réglé pour AMU. Vos réglages n'ont pas été modifiés… » avec « Ajouter », « Remplacer mes réglages », « Garder mes réglages » ; la pastille indique toujours UB | ☐ |
+| 84 | « Ajouter » | Cliquez sur « Ajouter » | AMU est ajouté après l'UB ; l'UB reste en premier | ☐ |
+| 85 | « Garder mes réglages » | Retirez AMU dans les Réglages, rouvrez le lien du test 83, cliquez sur « Garder mes réglages », puis rouvrez encore le lien | Rien ne change, et le bandeau ne revient pas pour ce lien ; l'adresse contient toujours `?etab=amu` | ☐ |
+| 86 | « Remplacer mes réglages » | Ouvrez `https://passe-partout-ub.github.io/passe-partout/?etab=univ-lille`, cliquez sur « Remplacer mes réglages » | La pastille indique l'Université de Lille ; remettez ensuite l'UB dans les Réglages | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell

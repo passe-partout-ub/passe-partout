@@ -173,6 +173,18 @@ a {
   border-color: var(--accent);
 }
 
+/* Lien prêt à l'emploi « ?etab= » différent des réglages enregistrés : bandeau de choix. */
+.link-banner {
+  margin: 0 0 10px;
+}
+
+.notice p.link-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 /* Mode fantôme : pastille bien visible en haut de la fenêtre tant qu'il est actif. */
 .ghost-badge {
   font: inherit;

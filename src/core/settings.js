@@ -10,6 +10,7 @@
  *   ],
  *   usedProxies: ['u-bordeaux'],        // pour prévenir à la première utilisation d'un proxy
  *   autoFallback: true,                 // extension : bascule automatique si le site n'est pas couvert
+ *   declinedLinks: ['amu'],             // liens « ?etab= » pour lesquels l'utilisateur a choisi de garder ses réglages
  * }
  */
 import { proxyLoginUrl, templateHost, matchesSuffix } from './proxy.js';
@@ -27,8 +28,11 @@ export function defaultSettings(catalog) {
     proxies: catalog.defaultId ? [{ kind: 'establishment', id: catalog.defaultId }] : [],
     usedProxies: [],
     autoFallback: true,
+    declinedLinks: [],
   };
 }
+
+const MAX_DECLINED_LINKS = 20;
 
 function isUsableCustom(p) {
   return (
@@ -95,6 +99,7 @@ export function normalizeSettings(raw, catalog) {
     proxies,
     usedProxies: Array.isArray(input.usedProxies) ? input.usedProxies.filter((x) => typeof x === 'string') : [],
     autoFallback: input.autoFallback !== false,
+    declinedLinks: Array.isArray(input.declinedLinks) ? input.declinedLinks.filter((x) => typeof x === 'string').slice(-MAX_DECLINED_LINKS) : [],
   };
 }
 
@@ -141,16 +146,61 @@ export function knownProxies(settings, catalog) {
   return [...catalog.list.map(establishmentProxy), ...custom];
 }
 
-/** Lien prêt à l'emploi « ?etab=u-bordeaux » (ou « ?etab=u-bordeaux,cnrs-insb ») : réglages correspondants, ou null. */
-export function settingsFromEtabParam(param, catalog, previous) {
-  const ids = String(param || '')
+/** Établissements connus d'un paramètre « ?etab=a,b », sans doublon, dans l'ordre du lien. */
+export function etabIds(param, catalog) {
+  return String(param || '')
     .split(',')
     .map((s) => s.trim())
     .filter((id, i, all) => id && catalog.byId.has(id) && all.indexOf(id) === i);
+}
+
+/** Lien prêt à l'emploi « ?etab=u-bordeaux » (ou « ?etab=u-bordeaux,cnrs-insb ») : réglages correspondants, ou null. */
+export function settingsFromEtabParam(param, catalog, previous) {
+  const ids = etabIds(param, catalog);
   if (!ids.length) return null;
   const base = previous ? normalizeSettings(previous, catalog) : defaultSettings(catalog);
-  const custom = previous ? base.proxies.filter((p) => p.kind === 'custom') : [];
-  return { ...base, chosen: true, proxies: [...ids.map((id) => ({ kind: 'establishment', id })), ...custom] };
+  return replaceWithLink(base, ids);
+}
+
+/** Un lien se reconnaît à ses établissements, quel que soit leur ordre. */
+const linkKey = (ids) => [...ids].sort().join(',');
+
+/**
+ * Lien prêt à l'emploi « ?etab=… » face aux réglages enregistrés. Il ne remplace jamais des réglages existants :
+ * - { action: 'use', settings } : aucun réglage enregistré (premier lancement, PC qui efface tout) → ceux du lien ;
+ * - { action: 'none' } : lien sans établissement connu, établissements déjà tous présents (rien ne change,
+ *   ordre compris), ou lien pour lequel l'utilisateur a déjà choisi de garder ses réglages ;
+ * - { action: 'ask', ids, missing } : réglages différents → rien n'est écrasé, l'interface propose
+ *   « Ajouter », « Remplacer mes réglages » ou « Garder mes réglages ».
+ */
+export function planEtabParam(param, catalog, stored) {
+  const ids = etabIds(param, catalog);
+  if (!ids.length) return { action: 'none' };
+  const current = stored && typeof stored === 'object' ? normalizeSettings(stored, catalog) : null;
+  if (!current?.chosen) return { action: 'use', settings: settingsFromEtabParam(param, catalog, stored ?? null) };
+  const have = new Set(current.proxies.filter((p) => p.kind === 'establishment').map((p) => p.id));
+  const missing = ids.filter((id) => !have.has(id));
+  if (!missing.length || current.declinedLinks.includes(linkKey(ids))) return { action: 'none' };
+  return { action: 'ask', ids, missing };
+}
+
+/** « Ajouter » : les établissements du lien qui manquent, après ceux de l'utilisateur. */
+export function addFromLink(settings, ids) {
+  return ids.reduce((s, id) => addEstablishment(s, id), settings);
+}
+
+/** « Remplacer mes réglages » : les établissements du lien, puis les proxys personnalisés (un lien ne peut pas les recréer). */
+export function replaceWithLink(settings, ids) {
+  const custom = settings.proxies.filter((p) => p.kind === 'custom');
+  return { ...settings, chosen: true, proxies: [...ids.map((id) => ({ kind: 'establishment', id })), ...custom] };
+}
+
+/** « Garder mes réglages » : on s'en souvient, pour ne pas reposer la question à chaque visite de ce lien. */
+export function declineLink(settings, ids) {
+  const key = linkKey(ids);
+  const declined = settings.declinedLinks ?? [];
+  if (declined.includes(key)) return settings;
+  return { ...settings, declinedLinks: [...declined, key].slice(-MAX_DECLINED_LINKS) };
 }
 
 export function withProxies(settings, proxies) {

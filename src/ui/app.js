@@ -8,12 +8,14 @@ import DATA from '../core/data/proxys-france.js';
 import {
   addCustomProxy,
   addEstablishment,
+  addFromLink,
   addToHistory,
   analyzeInput,
   chosenProxies,
   cleanLink,
   createCatalog,
   createResolver,
+  declineLink,
   doiUrl,
   entryDetails,
   entryTitle,
@@ -32,6 +34,7 @@ import {
   PAGES_URL,
   parseInput,
   placeProxy,
+  planEtabParam,
   proposeIssueUrl,
   proxify,
   proxyChain,
@@ -39,12 +42,12 @@ import {
   pubmedSearchUrl,
   recordForEntry,
   removeProxy,
+  replaceWithLink,
   reopenWith,
   REPO_URL,
   reportIssueUrl,
   risFilename,
   sanitizeHistory,
-  settingsFromEtabParam,
   SIGNATURE,
   suggestHostSuffix,
   toRis,
@@ -114,6 +117,7 @@ const TEMPLATE = `
 </section>
 
 <div id="main-ui" hidden>
+  <div id="link-banner" class="notice notice-info link-banner" role="region" aria-label="Lien prêt à l’emploi" hidden></div>
   <div class="tabs" role="tablist" aria-label="Sections">
     <button type="button" role="tab" id="tab-open" aria-controls="panel-open" aria-selected="true">Ouvrir</button>
     <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1">Historique</button>
@@ -1408,6 +1412,47 @@ function createApp(platform) {
     if (document.activeElement?.disabled || !root.contains(document.activeElement)) refocus(focusId.replace(/^up:|^down:/, delta < 0 ? 'down:' : 'up:'));
   }
 
+  // ---------- Lien prêt à l'emploi « ?etab= » différent des réglages : rien n'est écrasé, on propose ----------
+
+  function showLinkBanner(link) {
+    const box = $('link-banner');
+    const names = (ids) =>
+      ids
+        .map((id) => catalog.get(id))
+        .filter(Boolean)
+        .map((e) => e.shortName || e.name)
+        .join(', ');
+    const choice = (label, cls, next, message) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: cls,
+          onclick: async () => {
+            box.hidden = true;
+            setChildren(box);
+            await saveSettings(next());
+            if (message) showNotice(message, 'info');
+            ui.input.focus();
+          },
+        },
+        label,
+      );
+    const s = link.missing.length > 1 ? 's' : '';
+    setChildren(
+      box,
+      h('p', {}, h('strong', {}, `Ce lien est réglé pour ${names(link.ids)}.`), ` Vos réglages n’ont pas été modifiés : vos articles s’ouvrent toujours d’abord via ${shortLabel(primary())}.`),
+      h(
+        'p',
+        { class: 'link-banner-actions' },
+        choice('Ajouter', 'small primary', () => addFromLink(settings, link.missing), `${names(link.missing)} ajouté${s} à vos établissements, après les vôtres. L’ordre se change dans les Réglages.`),
+        choice('Remplacer mes réglages', 'small', () => replaceWithLink(settings, link.ids), `Vos réglages sont remplacés : vos articles s’ouvrent maintenant via ${names(link.ids)}.`),
+        choice('Garder mes réglages', 'small ghost', () => declineLink(settings, link.ids), null),
+      ),
+    );
+    box.hidden = false;
+  }
+
   // ---------- Mode fantôme ----------
 
   function renderGhostBadge() {
@@ -1635,9 +1680,10 @@ function createApp(platform) {
   async function init() {
     const stored = await platform.storage.getSettings();
     settings = normalizeSettings(stored, catalog);
-    const fromLink = settingsFromEtabParam(platform.etabParam?.(), catalog, stored);
-    if (fromLink) settings = fromLink;
-    if (fromLink || (stored && stored.version !== settings.version)) await platform.storage.saveSettings(settings);
+    // Lien prêt à l'emploi « ?etab= » : il règle l'outil s'il n'y a encore aucun réglage, et ne remplace jamais ceux qui existent.
+    const link = planEtabParam(platform.etabParam?.(), catalog, stored);
+    if (link.action === 'use') settings = link.settings;
+    if (link.action === 'use' || (stored && stored.version !== settings.version)) await platform.storage.saveSettings(settings);
     recompute();
     ghost = (await platform.storage.isGhost?.()) ?? false;
     history = sanitizeHistory(await platform.storage.getHistory());
@@ -1661,6 +1707,7 @@ function createApp(platform) {
     applySettings();
     if (settings.chosen) showMain();
     else showChooser();
+    if (link.action === 'ask') showLinkBanner(link);
     reportEstablishment(); // avant un éventuel départ vers l'article (lien partagé)
 
     const shared = platform.sharedInput?.() ?? null;
