@@ -448,6 +448,116 @@ test('lien de liste trop long : la fenêtre le dit et propose un lien vers les p
     assert.equal(new URL(short).searchParams.get('text').split('\n').length, Number(fits));
   }));
 
+// ---------- Mémoire par éditeur : l'établissement choisi pour un site passe ensuite en premier ----------
+
+const INSB = 'https://insb.bib.cnrs.fr/login?url=';
+const WILEY = 'onlinelibrary.wiley.com';
+const BJUI_PMC = '10.1111/bju.15935'; // un autre article du même site
+const SPRINGER = '10.1007/s00345-024-05417-z'; // un article d'un autre site
+const sitesOf = async (app) => ((await app.stored('sites')) ?? []).map((s) => [s.site, s.proxy]);
+/** « Avec… » sur la première ligne (résultat ou historique), puis l'établissement n° index de la liste. */
+async function openWith(app, within, index) {
+  await app.click(`${within} summary.menu-button`);
+  await app.click(`${within} details.menu[open] .menu-list button:nth-child(${index})`);
+}
+
+test('mémoire par éditeur : « Avec… » est retenu pour le site, sert aux articles suivants, et s’annule', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux', 'cnrs-insb'), audience: false }, async (app) => {
+    await app.paste(BJUI);
+    await app.settled(1);
+    assert.equal((await app.rows())[0].status, 'Prêt');
+    await openWith(app, '#result', 2);
+    assert.deepEqual(await app.tabs(1), [INSB + urlOf(BJUI)]);
+    assert.match(await notice(app), /^C’est noté : les articles de onlinelibrary\.wiley\.com s’ouvriront d’abord via INSB\. Annuler/);
+    assert.deepEqual(await sitesOf(app), [[WILEY, 'cnrs-insb']]);
+    // La table est enregistrée à part : rien dans les réglages.
+    assert.doesNotMatch(JSON.stringify(await app.stored('settings')), /wiley/);
+    // Un autre article du même site : il part d'abord via INSB, et la ligne le dit.
+    await app.paste(BJUI_PMC);
+    await app.settled(1);
+    assert.equal((await app.rows())[0].status, 'Prêt — via INSB, mémorisé pour ce site');
+    await app.enter();
+    assert.deepEqual((await app.tabs(2)).slice(1), [INSB + urlOf(BJUI_PMC)]);
+    // Un article d'un autre site : le premier établissement, comme avant.
+    await app.paste(SPRINGER);
+    await app.settled(1);
+    assert.equal((await app.rows())[0].status, 'Prêt');
+    await app.enter();
+    assert.deepEqual((await app.tabs(3)).slice(2), [UB + urlOf(SPRINGER)]);
+    // Historique : « Rouvrir » suit la mémoire ; « Avec… UB » (le premier) fait oublier le site, et le dit.
+    await app.click('#tab-history');
+    await app.wait(`document.querySelectorAll('#history-list li.history-item').length === 3`);
+    await app.click('#history-list li.history-item:nth-child(2) [data-focus-id^="reopen:"]');
+    assert.deepEqual((await app.tabs(4)).slice(3), [INSB + urlOf(BJUI_PMC)]);
+    await app.wait(`document.querySelector('#history-list li.history-item [data-focus-id^="reopen:"]')`);
+    await openWith(app, '#history-list li.history-item:nth-child(1)', 1);
+    assert.deepEqual((await app.tabs(5)).slice(4), [UB + urlOf(BJUI_PMC)]);
+    assert.match(await notice(app, 'export-status'), /^C’est noté : les articles de onlinelibrary\.wiley\.com s’ouvriront de nouveau d’abord via UB\. Annuler/);
+    assert.deepEqual(await sitesOf(app), []);
+    // « Annuler » : la ligne revient.
+    await app.click('[data-focus-id="undo-site"]');
+    assert.match(await app.wait(`/^Annulé/.test(document.querySelector('#export-status').innerText) && document.querySelector('#export-status').innerText`), /Annulé : les articles de onlinelibrary\.wiley\.com s’ouvriront de nouveau d’abord via INSB\./);
+    assert.deepEqual(await sitesOf(app), [[WILEY, 'cnrs-insb']]);
+  }));
+
+test('mémoire par éditeur : « Annuler » juste après le choix ; rubrique « Sites mémorisés », « Oublier », « Tout oublier »', { skip }, async () => {
+  await scenario({ settings: settingsFor('u-bordeaux', 'cnrs-insb'), audience: false }, async (app) => {
+    await app.paste(BJUI);
+    await app.settled(1);
+    await openWith(app, '#result', 2);
+    await notice(app);
+    await app.click('[data-focus-id="undo-site"]');
+    assert.match(await app.wait(`/^Annulé/.test(document.querySelector('#notice').innerText) && document.querySelector('#notice').innerText`), /Annulé : rien n’est retenu pour onlinelibrary\.wiley\.com\./);
+    assert.deepEqual(await sitesOf(app), []);
+    assert.equal((await app.rows())[0].status.replace('Ouvert ✓ — ', ''), 'Ouvert ✓');
+  });
+  const sites = [
+    { site: 'sciencedirect.com', proxy: 'cnrs-insb', at: '2026-12-05T10:00:00.000Z' },
+    { site: WILEY, proxy: 'cnrs-insb', at: '2026-12-04T10:00:00.000Z' },
+  ];
+  await scenario({ settings: settingsFor('u-bordeaux', 'cnrs-insb'), sites, audience: false }, async (app) => {
+    await app.click('#tab-settings');
+    assert.match(await app.text('#sites-settings'), /Sites mémorisés .*sciencedirect\.com d’abord via INSB — CNRS.*onlinelibrary\.wiley\.com d’abord via INSB — CNRS/);
+    await app.click('[data-focus-id="forget:sciencedirect.com"]');
+    await app.wait(`document.querySelectorAll('#sites-settings .site-item').length === 1`);
+    assert.deepEqual(await sitesOf(app), [[WILEY, 'cnrs-insb']]);
+    await app.click('[data-focus-id="forget-all"]');
+    await app.wait(`/Aucun site mémorisé pour l’instant/.test(document.querySelector('#sites-settings').innerText)`);
+    assert.deepEqual(await sitesOf(app), []);
+  });
+});
+
+test('mémoire par éditeur : retirer un établissement efface ses lignes ; le mode fantôme efface tout et ne retient rien', { skip }, async () => {
+  const sites = [{ site: WILEY, proxy: 'cnrs-insb', at: '2026-12-04T10:00:00.000Z' }];
+  await scenario({ settings: settingsFor('u-bordeaux', 'cnrs-insb'), sites, audience: false }, async (app) => {
+    await app.click('#tab-settings');
+    await app.wait(`document.querySelectorAll('#sites-settings .site-item').length === 1`);
+    await app.clickText('Retirer', '#prio-list .prio-item:nth-child(2)');
+    await app.wait(`document.querySelectorAll('#prio-list .prio-item').length === 1`);
+    assert.deepEqual(await sitesOf(app), []);
+    // Un seul établissement, plus rien de retenu : la rubrique disparaît.
+    assert.equal(await app.evaluate(`document.querySelector('#sites-settings').childElementCount`), 0);
+  });
+  await scenario({ settings: settingsFor('u-bordeaux', 'cnrs-insb'), sites, audience: false }, async (app) => {
+    await app.click('#tab-settings');
+    await app.click('#ghost-mode');
+    await app.clickText('Activer et effacer l’historique');
+    await app.wait(`!document.querySelector('#ghost-badge').hidden`);
+    assert.equal(await app.stored('sites'), null);
+    assert.match(await app.text('#sites-settings'), /Mode fantôme : aucun site n’est mémorisé\./);
+    // En mode fantôme, le site n'est plus connu, et un nouveau choix n'est pas retenu.
+    await app.click('#tab-open');
+    await app.paste(BJUI);
+    await app.settled(1);
+    assert.equal((await app.rows())[0].status, 'Prêt');
+    await openWith(app, '#result', 2);
+    assert.deepEqual(await app.tabs(1), [INSB + urlOf(BJUI)]);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(await app.stored('sites'), null);
+    assert.equal(await app.visible('#notice'), false);
+  });
+});
+
 // ---------- Références sans DOI : la recherche ne part qu'après validation ----------
 
 /** Appels qui envoient le texte d'une référence : ECitMatch (PubMed) et la recherche bibliographique de Crossref. */

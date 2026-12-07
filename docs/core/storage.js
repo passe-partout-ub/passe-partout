@@ -15,8 +15,11 @@ export const GHOST_KEY = 'ghost';
 /** Seules clés écrites en mode fantôme : sans réglages, l'outil serait inutilisable. */
 export const KEPT_IN_GHOST = Object.freeze([GHOST_KEY, 'settings']);
 
-/** Données d'activité, effacées définitivement à l'activation du mode fantôme. */
-export const ACTIVITY_KEYS = Object.freeze(['history']);
+/**
+ * Données d'activité, effacées définitivement à l'activation du mode fantôme : l'historique, et la mémoire par
+ * éditeur (« sites » : quel établissement a servi pour quel site, voir sites.js).
+ */
+export const ACTIVITY_KEYS = Object.freeze(['history', 'sites']);
 
 export function createStore(backend) {
   const memory = new Map(); // mode fantôme : ce qui aurait été enregistré, oublié à la fermeture
@@ -58,7 +61,7 @@ export function createStore(backend) {
     },
 
     /**
-     * Activation : le mode est enregistré d'abord (plus rien ne s'écrit), puis l'historique est effacé.
+     * Activation : le mode est enregistré d'abord (plus rien ne s'écrit), puis les données d'activité sont effacées.
      * Désactivation : la mémoire est vidée ; l'historique repart de zéro.
      */
     async setGhost(on) {

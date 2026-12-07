@@ -122,8 +122,8 @@ Un article en accès libre n'a pas besoin du proxy : y passer coûte une connexi
 
 Pour ne rien laisser derrière vous (PC partagé, recherche confidentielle) : **Réglages** → **Mode fantôme**.
 
-- À l'activation, une confirmation, puis l'historique est **effacé définitivement**. Une pastille « Mode fantôme » reste en haut de la fenêtre.
-- Ensuite, **rien n'est enregistré** : ni historique, ni texte collé, ni résultats. Seuls restent votre établissement et vos réglages.
+- À l'activation, une confirmation, puis l'historique et les sites mémorisés sont **effacés définitivement**. Une pastille « Mode fantôme » reste en haut de la fenêtre.
+- Ensuite, **rien n'est enregistré** : ni historique, ni site mémorisé, ni texte collé, ni résultats. Seuls restent votre établissement et vos réglages.
   Pas de mesure d'audience non plus.
 - **Extension** : les articles s'ouvrent dans une **fenêtre de navigation privée** ; connectez-vous à votre établissement dans cette fenêtre.
   Pour que la bascule automatique y marche, autorisez l'extension en navigation privée (le bouton est dans les Réglages).
@@ -196,6 +196,12 @@ Vous pouvez dépendre de plusieurs établissements, par exemple votre universit�
 - **Ordre de priorité.** Un article s'ouvre toujours d'abord avec le **premier** de la liste. Changez l'ordre en faisant glisser les lignes, ou avec les flèches ↑ ↓.
 - **Sélecteur.** Dans la fenêtre, la pastille en haut à droite indique l'établissement utilisé en premier. Cliquez dessus pour en choisir un autre de votre liste : il passe en tête.
 - **« Avec… ».** Ce bouton, à côté de « Ouvrir », dans la liste des résultats et dans l'historique, ouvre l'article avec un autre établissement.
+- **Sites mémorisés.** L'établissement que vous choisissez ainsi (ou avec « Rouvrir avec… », « Essayer avec le proxy suivant »), ou vers
+  lequel la bascule automatique vient de passer, est retenu pour le site de l'article : ses articles suivants partent d'abord vers lui,
+  et la ligne l'indique (« via INSB, mémorisé pour ce site »). Un message le dit (« C'est noté : les articles de nature.com s'ouvriront
+  d'abord via INSB »), avec **Annuler** ; dans l'extension, il s'affiche à la prochaine ouverture de la fenêtre, qui se ferme en ouvrant
+  l'article. La liste est dans **Réglages** → **Sites mémorisés** (« Oublier », « Tout oublier ») : 200 sites au plus, sur cet ordinateur
+  seulement, à part des réglages. Retirer un établissement efface ses lignes ; le mode fantôme efface tout et ne retient rien.
 - **Bascule automatique (extension seulement).** Quand le proxy affiche « site non autorisé », l'extension rouvre l'article avec l'établissement suivant et l'indique en haut de la page (par exemple « Non couvert par UB → essai via INSB »). Elle fait un seul tour de la liste, puis affiche « Aucun de vos établissements ne couvre ce site », avec un bouton « Ouvrir sans proxy » au cas où l'article serait en accès libre. Chrome vous demande d'abord l'autorisation de lire les pages d'erreur de vos proxys, et seulement celles-là.
 - **Quand l'éditeur demande de payer.** Passe-Partout ne peut pas le détecter. Cliquez sur l'icône, puis sur **Essayer avec le proxy suivant**, ou faites un clic droit puis **Rouvrir avec…**.
 - **Une connexion par établissement.** La première fois, identifiez-vous sur la page de chaque établissement.
@@ -381,7 +387,7 @@ node scripts\screenshots.mjs                                    # visuels du Sto
 Mesure d'audience de la version web : code du site GoatCounter dans `src/web/stats.js` (`GOATCOUNTER_CODE` = `passe-partout-ub`, vide = désactivée).
 Si vous le changez, mettez à jour la CSP de `src/web/index.html` (`connect-src`) : un test le vérifie.
 Mode fantôme : tout ce qui s'enregistre passe par `src/core/storage.js` (`createStore`), qui n'écrit rien d'autre que l'état du mode et les réglages ;
-une nouvelle donnée d'activité s'ajoute à `ACTIVITY_KEYS` pour être effacée à l'activation. `stats.setGhost(true)` coupe la mesure d'audience.
+une nouvelle donnée d'activité s'ajoute à `ACTIVITY_KEYS` pour être effacée à l'activation (aujourd'hui : l'historique et les sites mémorisés). `stats.setGhost(true)` coupe la mesure d'audience.
 Elle n'existe pas dans l'extension : le build refuse de produire un zip qui contiendrait une trace de GoatCounter, et un test relit le zip.
 Lancez donc le build avant les tests unitaires.
 

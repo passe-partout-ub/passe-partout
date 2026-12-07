@@ -38,14 +38,16 @@ test('mode normal : tout est enregistré', async () => {
 });
 
 test('activation : l’historique existant est effacé définitivement, les réglages restent', async () => {
-  const backend = fakeBackend({ settings: SETTINGS, history: [ENTRY] });
+  const backend = fakeBackend({ settings: SETTINGS, history: [ENTRY], sites: [{ site: 'onlinelibrary.wiley.com', proxy: 'cnrs-insb', at: '2026-12-03T09:00:00.000Z' }] });
   const store = createStore(backend);
   await store.setGhost(true);
   assert.equal(backend.data.get(GHOST_KEY), true);
   assert.equal(backend.data.has('history'), false);
+  // Les sites mémorisés disent ce que l'on lit : effacés eux aussi.
+  assert.equal(backend.data.has('sites'), false);
   assert.deepEqual(backend.data.get('settings'), SETTINGS);
   // Le mode est enregistré AVANT l'effacement : aucune écriture ne peut se glisser entre les deux.
-  assert.deepEqual(backend.writes, [GHOST_KEY, '-history']);
+  assert.deepEqual(backend.writes, [GHOST_KEY, '-history', '-sites']);
 });
 
 test('mode fantôme : rien n’est écrit, sauf le mode et les réglages', async () => {

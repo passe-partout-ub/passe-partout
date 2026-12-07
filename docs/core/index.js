@@ -11,6 +11,7 @@ export * from './proxy.js';
 export * from './establishments.js';
 export * from './settings.js';
 export * from './fallback.js';
+export * from './sites.js';
 export * from './needhost.js';
 export * from './share.js';
 export * from './bibliography.js';

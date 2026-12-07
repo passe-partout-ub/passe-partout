@@ -18,8 +18,10 @@ import {
   createResolver,
   detectNotAuthorized,
   exhaustedNotice,
+  forgetSite,
   isProxyAccessRequest,
   knownProxies,
+  learnSite,
   makeEntry,
   markProxyUsed,
   normalizeSettings,
@@ -29,7 +31,10 @@ import {
   proxyChain,
   proxyPermissionOrigins,
   proxyUrlPatterns,
+  rememberedProxy,
   sanitizeHistory,
+  sanitizeSites,
+  siteOf,
   toUrl,
   withTitle,
 } from './core/index.js';
@@ -61,7 +66,22 @@ const resolver = createResolver({
 
 async function loadState() {
   const settings = normalizeSettings(await store.get('settings'), catalog);
-  return { settings, chain: proxyChain(chosenProxies(settings, catalog)), known: knownProxies(settings, catalog) };
+  // Mémoire par éditeur (site → établissement) : rien en mode fantôme.
+  const sites = (await store.isGhost()) ? [] : sanitizeSites(await store.get('sites'));
+  return { settings, chain: proxyChain(chosenProxies(settings, catalog)), known: knownProxies(settings, catalog), sites };
+}
+
+/**
+ * Mémoire par éditeur : un article de cette adresse vient de s'ouvrir via cet établissement (bascule automatique,
+ * ou « Rouvrir avec… »). Rend { site, proxyId, previous } si la table a changé, pour le dire, sinon null.
+ */
+async function learn(state, url, proxy) {
+  if (state.chain.length < 2 || (await store.isGhost())) return null;
+  const learned = learnSite(state.sites, url, proxy.id, state.chain[0].id);
+  if (learned.sites !== state.sites) await store.set('sites', learned.sites);
+  if (!learned.changed) return null;
+  const previous = state.sites.find((s) => s.site === learned.site);
+  return { site: learned.site, proxyId: proxy.id, previous: previous ? { proxy: previous.proxy, at: previous.at } : null };
 }
 
 const label = (p) => p.shortName || p.name;
@@ -158,7 +178,8 @@ chrome.permissions.onRemoved?.addListener(refresh);
 async function handlePageCheck(page, tab) {
   if (!isProxyAccessRequest(page.url)) return null;
   if (!detectNotAuthorized(page).match) return null;
-  const { settings, chain, known } = await loadState();
+  const loaded = await loadState();
+  const { settings, chain, known } = loaded;
   if (!settings.autoFallback) return null;
   const first = planFallback({ pageUrl: page.url, chain, known });
   if (!first) return null;
@@ -169,11 +190,17 @@ async function handlePageCheck(page, tab) {
   const plan = planFallback({ pageUrl: page.url, chain, known, tried });
   if (plan.exhausted) {
     await chrome.storage.session.remove(key);
+    // Aucun établissement ne couvre ce site : ce qui avait été retenu pour lui ne vaut plus.
+    const site = siteOf(plan.article);
+    const kept = site ? forgetSite(loaded.sites, site) : loaded.sites;
+    if (kept !== loaded.sites && !(await store.isGhost())) await store.set('sites', kept);
     // Texte neutre, et le lien d'origine pour le bouton « Ouvrir sans proxy » (http ou https uniquement).
     return exhaustedNotice(plan, { count: chain.length, known });
   }
   await chrome.storage.session.set({ [key]: { article: plan.article, tried: [...new Set([...tried, plan.from.id])], at: Date.now() } });
   const firstUse = await noteProxyUse(settings, plan.to);
+  // La bascule vient de passer à un autre établissement pour ce site : les prochains articles partiront d'abord vers lui.
+  await learn(loaded, plan.article, plan.to);
   return {
     action: 'fallback',
     text: `Non couvert par ${label(plan.from)} → essai via ${label(plan.to)}`,
@@ -252,9 +279,13 @@ async function copyText(text, tab) {
 
 /** chosen : établissement choisi dans « Rouvrir avec… » ; sinon le premier, et l'accès libre d'abord. */
 async function openItem(item, tab, state, where, chosen = null) {
-  const proxy = chosen ?? state.chain[0];
   await flash(tab, '…', 'Passe-Partout : recherche de l’article…', 0);
   const [res] = await Promise.all(resolver.resolveItems([item]));
+  // Adresse de l'article chez l'éditeur : c'est son site qui compte pour la mémoire par éditeur.
+  const articleUrl = item.kind === 'proxied' ? item.cleanUrl : res.url;
+  // Sans choix explicite, l'établissement mémorisé pour ce site passe en premier (jamais pour un lien déjà proxifié).
+  const remembered = chosen || item.kind === 'proxied' || !res.proxy ? null : rememberedProxy(articleUrl, state.sites, state.chain);
+  const proxy = chosen ?? remembered ?? state.chain[0];
   // Lien d'un autre site dont l'article est introuvable : jamais ouvert d'ici. La fenêtre le montre, avec « Ouvrir quand même ».
   if (res.status === 'foreign') {
     return showInWindow(item.url, tab, `Passe-Partout : ce lien passe par ${item.host} et l’article d’origine est introuvable. Rien n’a été ouvert.`);
@@ -277,7 +308,11 @@ async function openItem(item, tab, state, where, chosen = null) {
     const position = tab?.id != null ? { index: tab.index + 1, openerTabId: tab.id, windowId: tab.windowId } : {};
     await chrome.tabs.create({ url, active: true, ...position });
   }
+  // « Rouvrir avec… » : l'établissement choisi est retenu pour ce site. La fenêtre le dira, avec « Annuler ».
+  const learned = chosen && !free && (res.proxy || item.kind === 'proxied') ? await learn(state, articleUrl, chosen) : null;
+  if (learned) await chrome.storage.session.set({ learnedNotice: learned });
   if (firstUse) await flash(tab, '1', `Première utilisation de ${label(proxy)} : identifiez-vous avec vos identifiants de cet établissement.`, 8000);
+  else if (learned) await flash(tab, '✓', `Passe-Partout : c’est noté, les articles de ${learned.site} s’ouvriront d’abord via ${label(chosen)}. Pour annuler, ouvrez la fenêtre Passe-Partout.`, 8000);
   else if (free) await flash(tab, '✓', 'Passe-Partout : article en accès libre, ouvert sans proxy.', 6000);
   else if (item.foreign) await flash(tab, '↻', `Passe-Partout : lien d’un autre établissement, rouvert via ${label(proxy)}.`, 6000);
   else clearBadge(tab);

@@ -38,14 +38,21 @@
       <li><strong>Historique</strong> : les 100 derniers articles ouverts (date, titre s'il est connu, DOI ou PMID, adresse).
         Il reste sur cet ordinateur (<code>chrome.storage.local</code> pour l'extension, stockage local du navigateur pour la version web).
         Le bouton « Effacer l'historique » le supprime ; désinstaller l'extension supprime tout. Rien n'y est ajouté en mode fantôme.</li>
+      <li><strong>Sites mémorisés</strong> (si vous avez plusieurs établissements) : quand un site d'éditeur s'ouvre via un autre établissement
+        que le premier (parce que vous l'avez choisi avec « Avec… », « Rouvrir avec… » ou « Essayer avec le proxy suivant », ou parce que la
+        bascule automatique vient d'y passer), Passe-Partout retient le nom de ce site et cet établissement, pour y envoyer d'abord les
+        articles suivants : 200 sites au plus. Cette liste dit ce que vous lisez. Elle est donc enregistrée à part des réglages, sur cet
+        ordinateur seulement (<code>chrome.storage.local</code> pour l'extension, stockage local du navigateur pour la version web) :
+        Chrome ne la recopie jamais sur vos autres ordinateurs. Elle se consulte et s'efface dans les Réglages, rubrique « Sites mémorisés »
+        (« Oublier », « Tout oublier »). Retirer un établissement efface ses lignes. Rien n'y est écrit en mode fantôme.</li>
       <li>Le <strong>lien prêt à l'emploi</strong> (<code>?etab=…</code>) ne contient que l'identifiant public de l'établissement, jamais de donnée personnelle.</li>
     </ul>
 
     <h2 id="mode-fantome">Mode fantôme</h2>
     <p>Dans les Réglages, l'interrupteur « Mode fantôme » arrête tout enregistrement. Une pastille « Mode fantôme » reste visible en haut de la fenêtre tant qu'il est actif.</p>
     <ul>
-      <li>À l'activation, après confirmation, l'<strong>historique existant est effacé définitivement</strong>.</li>
-      <li>Tant qu'il est actif, <strong>rien n'est enregistré</strong> : ni historique, ni texte collé, ni titres, ni résultats de recherche.
+      <li>À l'activation, après confirmation, l'<strong>historique existant est effacé définitivement</strong>, ainsi que les sites mémorisés.</li>
+      <li>Tant qu'il est actif, <strong>rien n'est enregistré</strong> : ni historique, ni site mémorisé, ni texte collé, ni titres, ni résultats de recherche.
         Tout reste en mémoire et disparaît à la fermeture de la fenêtre. Seuls restent enregistrés l'état du mode fantôme
         et vos réglages (dont vos établissements), sans quoi l'outil serait inutilisable.</li>
       <li><strong>Aucune mesure d'audience</strong> n'est envoyée.</li>

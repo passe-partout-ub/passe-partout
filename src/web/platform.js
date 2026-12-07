@@ -8,6 +8,7 @@ import { setChildren } from './ui/dom.js';
 const PREFIX = 'passe-partout.';
 const SETTINGS_KEY = `${PREFIX}settings`;
 const HISTORY_KEY = `${PREFIX}history`;
+const SITES_KEY = `${PREFIX}sites`;
 const GHOST_STORAGE_KEY = `${PREFIX}${GHOST_KEY}`;
 
 function readJson(key) {
@@ -182,6 +183,11 @@ export function createWebPlatform({ stats = null } = {}) {
         return (await store.get('history')) ?? [];
       },
       saveHistory: (history) => store.set('history', history),
+      /** Mémoire par éditeur (site → établissement) : à part des réglages, jamais écrite en mode fantôme. */
+      async getSites() {
+        return (await store.get('sites')) ?? [];
+      },
+      saveSites: (sites) => store.set('sites', sites),
       isGhost: () => store.isGhost(),
       async setGhost(on) {
         const ghost = await store.setGhost(on);
@@ -193,6 +199,7 @@ export function createWebPlatform({ stats = null } = {}) {
         window.addEventListener('storage', (event) => {
           if (event.key === SETTINGS_KEY) callback('settings', readJson(SETTINGS_KEY));
           if (event.key === HISTORY_KEY) callback('history', readJson(HISTORY_KEY));
+          if (event.key === SITES_KEY) callback('sites', readJson(SITES_KEY));
           if (event.key === GHOST_STORAGE_KEY || event.key === null) {
             safely(() => stats?.setGhost(ghostStored()));
             callback('ghost', ghostStored());

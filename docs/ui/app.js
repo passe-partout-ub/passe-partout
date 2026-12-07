@@ -29,6 +29,7 @@ import {
   historyKey,
   isOpenable,
   knownProxies,
+  learnSite,
   makeEntry,
   markProxyUsed,
   moveProxy,
@@ -49,8 +50,10 @@ import {
   proxify,
   proxyChain,
   proxyForUrl,
+  pruneSites,
   pubmedSearchUrl,
   recordForEntry,
+  rememberedProxy,
   removeProxy,
   replaceWithLink,
   reopenWith,
@@ -59,6 +62,7 @@ import {
   reportMailUrl,
   risFilename,
   sanitizeHistory,
+  sanitizeSites,
   SHARE_LINK_MAX,
   shareLink,
   shareListLink,
@@ -194,6 +198,7 @@ const TEMPLATE = `
       <summary>Mon établissement n'est pas dans la liste</summary>
       <div id="custom-body"></div>
     </details>
+    <div id="sites-settings"></div>
     <div id="bookmarklet-settings"></div>
     <h2 class="about-title">Mode fantôme</h2>
     <div id="ghost-settings"></div>
@@ -259,6 +264,7 @@ function createApp(platform) {
   let chain = []; // proxys choisis, dans l'ordre de priorité, sans doublon
   let known = []; // tous les proxys connus : pour reconnaître et nettoyer les liens
   let history = [];
+  let sites = []; // mémoire par éditeur : [{ site, proxy, at }] (core/sites.js) ; toujours vide en mode fantôme
   const selected = new Set(); // historique : clés des articles cochés (export Zotero)
   let ghost = false; // mode fantôme : rien n'est enregistré (voir core/storage.js)
   let ghostConfirm = false;
@@ -295,6 +301,73 @@ function createApp(platform) {
   /** Adresse à ouvrir pour un élément : premier proxy, ou un proxy choisi (« Avec… »). */
   function urlFor(item, res, proxy = primary()) {
     return openUrl(item, res, proxy, primary(), known);
+  }
+
+  // ---------- Mémoire par éditeur : l'établissement qui a servi pour un site passe en premier ----------
+
+  /** Adresse de l'article d'une ligne chez l'éditeur (pour un DOI ou un PMID : celle qui a été trouvée). */
+  const articleUrlOf = (item, res) => (item.kind === 'proxied' ? item.cleanUrl : res?.url) ?? null;
+
+  /** Établissement mémorisé pour le site de cet article, s'il n'est pas déjà le premier de la liste ; sinon null. */
+  function memoFor(item, res) {
+    if (!res?.proxy || item.kind === 'proxied') return null;
+    const p = rememberedProxy(articleUrlOf(item, res), sites, chain);
+    return p && p !== primary() ? p : null;
+  }
+
+  async function saveSites(next) {
+    if (next === sites) return;
+    sites = next;
+    await platform.storage.saveSites?.(sites);
+    if (!$('panel-settings').hidden) renderSites();
+  }
+
+  /**
+   * L'utilisateur vient de choisir un établissement pour un article (« Avec… », « Rouvrir avec… », « Essayer avec le
+   * proxy suivant ») : on s'en souvient pour son site. Rend { site, proxyId, previous } si quelque chose a changé
+   * (de quoi le dire, et l'annuler), sinon null. Rien en mode fantôme, ni avec un seul établissement.
+   */
+  async function learnChoice(url, proxy) {
+    if (ghost || chain.length < 2 || !url) return null;
+    const learned = learnSite(sites, url, proxy.id, primary().id);
+    const before = learned.site ? sites.find((s) => s.site === learned.site) : null;
+    await saveSites(learned.sites);
+    return learned.changed ? { site: learned.site, proxyId: proxy.id, previous: before ? { proxy: before.proxy, at: before.at } : null } : null;
+  }
+
+  function undoChoice(note) {
+    const rest = sites.filter((s) => s.site !== note.site);
+    return saveSites(note.previous ? [{ site: note.site, proxy: note.previous.proxy, at: note.previous.at }, ...rest] : rest);
+  }
+
+  /** « C'est noté : les articles de nature.com s'ouvriront d'abord via INSB. Annuler » (say : où l'afficher). */
+  function showLearned(note, say = showNotice, firstUses = []) {
+    const p = chain.find((x) => x.id === note.proxyId);
+    if (!p) return;
+    const undo = h(
+      'button',
+      {
+        type: 'button',
+        class: 'linklike',
+        'data-focus-id': 'undo-site',
+        onclick: async () => {
+          await undoChoice(note);
+          const back = note.previous ? chain.find((x) => x.id === note.previous.proxy) : null;
+          say(back ? `Annulé : les articles de ${note.site} s’ouvriront de nouveau d’abord via ${shortLabel(back)}.` : `Annulé : rien n’est retenu pour ${note.site}.`, 'info');
+          render();
+        },
+      },
+      'Annuler',
+    );
+    say(
+      h(
+        'div',
+        {},
+        h('p', {}, `C’est noté : les articles de ${note.site} s’ouvriront ${p === primary() ? 'de nouveau ' : ''}d’abord via ${shortLabel(p)}. `, undo),
+        firstUses.length ? h('p', {}, firstUseText(firstUses)) : null,
+      ),
+      'info',
+    );
   }
 
   /** Analyse d'un texte : « known » pour reconnaître les liens proxifiés, « chain » pour savoir lesquels sont à l'utilisateur. */
@@ -571,9 +644,10 @@ function createApp(platform) {
     const where = found ? [res.journal, res.year].filter(Boolean).join(' · ') : '';
     const via = found ? `Trouvé via ${res.via === 'pubmed' ? 'PubMed' : 'Crossref'}` : null;
     const waiting = status === 'waiting';
+    const memo = found && !opensFree(res) ? memoFor(item, res) : null;
     const statusText = !res
       ? STATUS_LABELS[waiting ? 'waiting' : 'pending']
-      : [status === 'opened' || status === 'duplicate' ? STATUS_LABELS[status] : null, via, status === 'opened' ? null : res.message].filter(Boolean).join(' — ');
+      : [status === 'opened' || status === 'duplicate' ? STATUS_LABELS[status] : null, via, memo ? memoText(memo) : null, status === 'opened' ? null : res.message].filter(Boolean).join(' — ');
     const actions = [];
     if (found && status !== 'duplicate') {
       const sure = res.confidence === 'sûr';
@@ -629,10 +703,13 @@ function createApp(platform) {
     );
   }
 
+  /** Établissement mémorisé pour le site de l'article : la ligne le dit. */
+  const memoText = (p) => `via ${shortLabel(p)}, mémorisé pour ce site`;
+
   /** Lien proxifié par un autre établissement, dont l'article a été retrouvé : il passe par le proxy de l'utilisateur. */
-  function foreignLabel(status) {
+  function foreignLabel(status, via = primary()) {
     const lead = 'Lien d’un autre établissement';
-    if (status === 'ok' || status === 'fallback') return `${lead} : rouvert via ${shortLabel(primary())}`;
+    if (status === 'ok' || status === 'fallback') return `${lead} : rouvert via ${shortLabel(via)}`;
     if (status === 'free') return `${lead} : accès libre, ouvert sans proxy`;
     if (status === 'pubmed') return `${lead} : page PubMed`;
     if (status === 'pending') return `${lead} : recherche…`;
@@ -650,8 +727,10 @@ function createApp(platform) {
     const unknown = res?.status === 'foreign'; // lien d'un autre site, article d'origine introuvable
     const title = unknown ? `Lien qui passe par ${item.host}` : res?.title || item.label;
     const shown = shownStatus(status, res);
-    const label = item.foreign && status !== 'opened' && status !== 'duplicate' ? foreignLabel(shown) : (STATUS_LABELS[shown] ?? shown);
-    const statusText = [label, status === 'opened' ? null : res?.message].filter(Boolean).join(' — ');
+    const memo = opensFree(res) ? null : memoFor(item, res);
+    const foreign = item.foreign && status !== 'opened' && status !== 'duplicate';
+    const label = foreign ? foreignLabel(shown, memo ?? primary()) : (STATUS_LABELS[shown] ?? shown);
+    const statusText = [label, memo && !foreign ? memoText(memo) : null, status === 'opened' ? null : res?.message].filter(Boolean).join(' — ');
     const actions = [];
     if (status !== 'duplicate') {
       actions.push(
@@ -1004,11 +1083,12 @@ function createApp(platform) {
       showNotice(`${resolutions[0].message} Vérifiez-le, ou cliquez sur « Ouvrir quand même ».`, 'warn');
       return;
     }
-    const via = proxy ?? primary();
     const jobs = [];
     const seen = new Set();
     list.forEach((item, i) => {
       const res = resolutions[i];
+      // Établissement : celui qui a été choisi (« Avec… »), sinon celui mémorisé pour le site, sinon le premier.
+      const via = proxy ?? memoFor(item, res) ?? primary();
       const plan = accessPlan(res);
       const free = extra ? plan.extra?.url : !direct && !proxy && !forceProxy ? plan.openFree?.url : null;
       if (extra && !free) return;
@@ -1017,7 +1097,9 @@ function createApp(platform) {
       seen.add(url);
       const usesProxy = !free && !direct && canChooseProxy(item, res) && (item.kind !== 'proxied' || via !== primary());
       // Version publiée ouverte en accès libre : l'historique garde cette adresse, qui se rouvre sans proxy.
-      jobs.push({ item, res: free && !extra ? { ...res, url: free, proxy: false } : res, url, title: res.title || item.label, viaProxy: usesProxy ? via : null });
+      // chosen : un établissement choisi à la main sera retenu pour le site de l'article, une fois celui-ci ouvert.
+      const chosen = usesProxy && proxy ? { url: articleUrlOf(item, res), proxy } : null;
+      jobs.push({ item, res: free && !extra ? { ...res, url: free, proxy: false } : res, url, title: res.title || item.label, viaProxy: usesProxy ? via : null, chosen });
     });
     await runJobs(jobs, { single });
   }
@@ -1041,9 +1123,14 @@ function createApp(platform) {
     done.forEach((job) => opened.add(job.item.key));
     done.forEach(() => platform.track?.('article-ouvert'));
     if (done.length) dirty = false;
+    let learned = null;
+    for (const job of done) if (job.chosen) learned = (await learnChoice(job.chosen.url, job.chosen.proxy)) ?? learned;
+    // La fenêtre de l'extension se ferme dès que l'article s'ouvre : le message attendra sa prochaine ouverture.
+    if (learned && platform.deferNotice) await platform.deferNotice(learned);
     render();
     if (privateBlocked.length) showPrivateBlocked(privateBlocked);
     else if (blocked.length) showBlocked(blocked);
+    else if (learned && !platform.deferNotice) showLearned(learned, showNotice, firstUses);
     else if (firstUses.length) showFirstUse(firstUses);
     else if (single && platform.closeAfterOpen) platform.close();
   }
@@ -1064,11 +1151,11 @@ function createApp(platform) {
     return firsts;
   }
 
+  const firstUseText = (proxies) =>
+    `Première ouverture via ${proxies.map(shortLabel).join(', ')} : chaque établissement demande sa propre connexion. Identifiez-vous sur sa page avec vos identifiants de cet établissement.`;
+
   function showFirstUse(proxies) {
-    showNotice(
-      `Première ouverture via ${proxies.map(shortLabel).join(', ')} : chaque établissement demande sa propre connexion. Identifiez-vous sur sa page avec vos identifiants de cet établissement.`,
-      'info',
-    );
+    showNotice(firstUseText(proxies), 'info');
   }
 
   async function openAll(confirmed) {
@@ -1150,12 +1237,14 @@ function createApp(platform) {
     }
     // L'accès libre d'abord, ici aussi : la version publiée libre s'ouvre sans proxy.
     const free = accessPlan(res).openFree?.url ?? null;
-    await noteProxyUse(res.proxy && !free ? [primary()] : []);
+    // Le site est connu : l'établissement mémorisé passe en premier.
+    const via = memoFor(item, res) ?? primary();
+    await noteProxyUse(res.proxy && !free ? [via] : []);
     await saveHistory(addToHistory(history, [makeEntry(item, free ? { ...res, url: free, proxy: false } : res)]));
     opened.add(item.key);
     render();
     platform.track?.('article-ouvert');
-    platform.navigate(free ?? urlFor(item, res));
+    platform.navigate(free ?? urlFor(item, res, via));
   }
 
   // ---------- Page actuelle (extension uniquement) ----------
@@ -1197,8 +1286,14 @@ function createApp(platform) {
                 onclick: async () => {
                   await noteProxyUse([next]);
                   const url = reopenWith(tab.url, next, known);
-                  if ((await platform.updateTab(tab.id, url)) === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: tab.title }]);
-                  else platform.close();
+                  if ((await platform.updateTab(tab.id, url)) === PRIVATE_BLOCKED) {
+                    showPrivateBlocked([{ url, title: tab.title }]);
+                    return;
+                  }
+                  // L'établissement essayé est retenu pour ce site ; la fenêtre le dira à sa prochaine ouverture.
+                  const learned = await learnChoice(item.cleanUrl, next);
+                  if (learned) await platform.deferNotice?.(learned);
+                  platform.close();
                 },
               },
               `Essayer avec le proxy suivant (${shortLabel(next)})`,
@@ -1212,9 +1307,10 @@ function createApp(platform) {
         current.disabled = true;
         current.textContent = 'Recherche…';
         const [res] = await Promise.all(resolveAll([item]));
-        await noteProxyUse(res.proxy ? [primary()] : []);
+        const via = memoFor(item, res) ?? primary();
+        await noteProxyUse(res.proxy ? [via] : []);
         await saveHistory(addToHistory(history, [makeEntry(item, res)]));
-        const url = urlFor(item, res);
+        const url = urlFor(item, res, via);
         if ((await platform.updateTab(tab.id, url)) === PRIVATE_BLOCKED) {
           current.textContent = 'Page actuelle via le proxy';
           current.disabled = false;
@@ -1433,8 +1529,12 @@ function createApp(platform) {
     }
   }
 
-  /** Rouvre un article de l'historique : via le proxy (le premier, ou celui choisi), ou à l'adresse libre donnée (PubMed Central). */
-  async function reopen(entry, proxy = primary(), freeUrl = null) {
+  /**
+   * Rouvre un article de l'historique : via le proxy (celui choisi avec « Avec… », sinon celui mémorisé pour son site,
+   * sinon le premier), ou à l'adresse libre donnée (PubMed Central).
+   */
+  async function reopen(entry, chosen = null, freeUrl = null) {
+    const proxy = chosen ?? rememberedProxy(entry.url, sites, chain) ?? primary();
     const url = freeUrl ?? (entry.proxy && proxy ? proxify(entry.url, proxy, known) : entry.url);
     const updated = { ...entry, at: new Date().toISOString() };
     const firstUses = entry.proxy && !freeUrl ? await noteProxyUse([proxy]) : [];
@@ -1452,7 +1552,11 @@ function createApp(platform) {
     }
     platform.track?.('article-ouvert');
     if (!platform.historyBeforeOpen) await saveHistory(addToHistory(history, [updated]));
-    if (firstUses.length) {
+    // « Rouvrir avec… » : l'établissement choisi est retenu pour le site de l'article.
+    const learned = chosen && entry.proxy && !freeUrl ? await learnChoice(entry.url, chosen) : null;
+    if (learned && platform.deferNotice) await platform.deferNotice(learned);
+    if (learned && !platform.deferNotice) showLearned(learned, exportStatus, firstUses);
+    else if (firstUses.length) {
       selectTab('open');
       showFirstUse(firstUses);
     } else if (platform.closeAfterOpen) platform.close();
@@ -1486,6 +1590,8 @@ function createApp(platform) {
     settings = normalizeSettings(next, catalog);
     recompute();
     await platform.storage.saveSettings(settings);
+    // Retirer un établissement efface ce qui avait été retenu pour lui.
+    await saveSites(pruneSites(sites, settings.proxies.map((p) => p.id)));
     applySettings();
     if (message) settingsStatus(message, 'ok');
   }
@@ -1843,13 +1949,15 @@ function createApp(platform) {
     ghostConfirm = false;
     ghost = await platform.storage.setGhost(on);
     history = []; // effacé à l'activation ; repart de zéro à la désactivation
+    sites = []; // les sites mémorisés aussi
     selected.clear();
     ui.exportStatus.hidden = true;
     renderGhostBadge();
     renderGhostSettings();
+    renderSites();
     if (!$('panel-history').hidden) renderHistory();
     settingsStatus(
-      ghost ? 'Mode fantôme activé : l’historique a été effacé, et plus rien n’est enregistré.' : 'Mode fantôme désactivé : l’historique repart de zéro.',
+      ghost ? 'Mode fantôme activé : l’historique et les sites mémorisés ont été effacés, et plus rien n’est enregistré.' : 'Mode fantôme désactivé : l’historique repart de zéro.',
       'ok',
     );
     refocus('ghost-mode');
@@ -1887,7 +1995,7 @@ function createApp(platform) {
         h(
           'div',
           { class: 'notice notice-warn ghost-confirm', role: 'alertdialog', 'aria-label': 'Confirmer le mode fantôme' },
-          h('p', {}, h('strong', {}, 'L’historique sera effacé définitivement.'), ' Activer le mode fantôme ?'),
+          h('p', {}, h('strong', {}, 'L’historique et les sites mémorisés seront effacés définitivement.'), ' Activer le mode fantôme ?'),
           h(
             'p',
             { class: 'row' },
@@ -1960,10 +2068,66 @@ function createApp(platform) {
       );
     }
     addPicker.setExclude(new Set(settings.proxies.filter((p) => p.kind === 'establishment').map((p) => p.id)));
+    renderSites();
     renderBookmarklet();
     renderGhostSettings();
     platform.renderSettingsExtra?.($('settings-extra'), { settings, chain, save: saveSettings, h });
     renderAbout();
+  }
+
+  /**
+   * Réglages : « Sites mémorisés ». Pour chaque site, l'établissement vers lequel ses articles partent d'abord,
+   * avec « Oublier » ; « Tout oublier » vide la table. Rien avec un seul établissement et une table vide.
+   */
+  function renderSites() {
+    const box = $('sites-settings');
+    const rows = sites.map((s) => ({ ...s, p: chain.find((p) => p.id === s.proxy) })).filter((s) => s.p);
+    if (!rows.length && chain.length < 2) {
+      setChildren(box);
+      return;
+    }
+    const forget = async (list, message) => {
+      await saveSites(list);
+      renderSites();
+      settingsStatus(message, 'ok');
+    };
+    let body;
+    if (ghost) body = h('p', { class: 'small' }, 'Mode fantôme : aucun site n’est mémorisé.');
+    else if (!rows.length) body = h('p', { class: 'small' }, 'Aucun site mémorisé pour l’instant.');
+    else {
+      body = h(
+        'ul',
+        { class: 'items sites' },
+        rows.map((s) =>
+          h(
+            'li',
+            { class: 'item site-item' },
+            badge(s.p, 'sm'),
+            h('div', { class: 'item-main' }, h('div', { class: 'item-title' }, s.site), h('div', { class: 'item-sub' }, `d’abord via ${proxyLabel(s.p)}`)),
+            h(
+              'div',
+              { class: 'item-actions' },
+              h(
+                'button',
+                { type: 'button', class: 'small', 'aria-label': `Oublier ${s.site}`, 'data-focus-id': `forget:${s.site}`, onclick: () => forget(sites.filter((x) => x.site !== s.site), `${s.site} oublié ✓`) },
+                'Oublier',
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    setChildren(
+      box,
+      h('h2', { class: 'about-title' }, 'Sites mémorisés'),
+      h(
+        'p',
+        { class: 'muted small' },
+        'Quand un site s’ouvre via un autre établissement que le premier (choisi avec « Avec… », ou trouvé par la bascule automatique), Passe-Partout s’en souvient : les articles de ce site partent ensuite d’abord vers lui. Cette liste reste sur cet ordinateur.',
+      ),
+      body,
+      rows.length && !ghost ? h('p', {}, h('button', { type: 'button', class: 'small danger', 'data-focus-id': 'forget-all', onclick: () => forget([], 'Sites mémorisés oubliés ✓') }, 'Tout oublier')) : null,
+    );
   }
 
   /**
@@ -2114,6 +2278,8 @@ function createApp(platform) {
     recompute();
     ghost = (await platform.storage.isGhost?.()) ?? false;
     history = sanitizeHistory(await platform.storage.getHistory());
+    // Mémoire par éditeur : rien en mode fantôme ; les lignes d'un établissement retiré ne comptent plus.
+    sites = ghost ? [] : pruneSites(sanitizeSites(await platform.storage.getSites?.()), settings.proxies.map((p) => p.id));
 
     $('version').textContent = platform.version ? `v${platform.version}` : '';
     $('repo-link').href = REPO_URL;
@@ -2156,6 +2322,10 @@ function createApp(platform) {
 
     await initPageActions();
 
+    // Un établissement a été retenu pour un site juste avant que la fenêtre se ferme : on le dit maintenant, avec « Annuler ».
+    const learned = ghost ? null : await platform.takeNotice?.();
+    if (learned && settings.chosen) showLearned(learned);
+
     if (platform.watchFocus) {
       window.addEventListener('focus', () => refreshFromClipboard());
       document.addEventListener('visibilitychange', () => {
@@ -2171,11 +2341,17 @@ function createApp(platform) {
       } else if (what === 'history') {
         history = sanitizeHistory(value);
         if (!$('panel-history').hidden) renderHistory();
+      } else if (what === 'sites') {
+        // Appris ailleurs (bascule automatique, clic droit, autre fenêtre).
+        sites = ghost ? [] : sanitizeSites(value);
+        queueRender();
+        if (!$('panel-settings').hidden) renderSites();
       } else if (what === 'ghost' && value !== ghost) {
         // Changé dans une autre fenêtre : même effet qu'ici.
         ghost = value;
         ghostConfirm = false;
         history = [];
+        sites = [];
         selected.clear();
         renderGhostBadge();
         if (!$('panel-settings').hidden) renderGhostSettings();

@@ -54,6 +54,45 @@ test('11. extension chargée non empaquetée : la fenêtre s’affiche et ouvre 
   }
 });
 
+test('extension : « Avec… » est retenu pour le site ; la fenêtre le dit à sa prochaine ouverture, avec « Annuler »', { skip }, async () => {
+  const INSB = 'https://insb.bib.cnrs.fr/login?url=';
+  const record = RECORDS.find((r) => r.doi === BJUI);
+  const stored = (popup) => popup.worker.evaluate(`chrome.storage.local.get('sites').then((s) => (s.sites ?? []).map((e) => [e.site, e.proxy]))`);
+  const first = await suite.extensionPopup({ settings: settingsFor('u-bordeaux', 'cnrs-insb') });
+  try {
+    await first.paste(BJUI);
+    await first.settled(1);
+    await first.click('#result summary.menu-button');
+    await first.click('#result details.menu[open] .menu-list button:nth-child(2)');
+    assert.deepEqual(await first.tabs(1), [INSB + record.url]);
+    // La table est dans le stockage local de l'extension, pas dans les réglages synchronisés.
+    assert.deepEqual(await stored(first), [['onlinelibrary.wiley.com', 'cnrs-insb']]);
+    assert.doesNotMatch(await first.worker.evaluate(`chrome.storage.sync.get('settings').then((s) => JSON.stringify(s))`), /wiley/);
+    assert.deepEqual(first.errors, []);
+  } finally {
+    await first.close();
+  }
+  // La fenêtre s'est fermée à l'ouverture de l'article : à la suivante, elle le dit, et permet d'annuler.
+  const second = await suite.extensionPopup({ keep: true });
+  try {
+    assert.match(await second.wait(`document.querySelector('#notice:not([hidden])')?.innerText`), /^C’est noté : les articles de onlinelibrary\.wiley\.com s’ouvriront d’abord via INSB\. Annuler/);
+    await second.click('[data-focus-id="undo-site"]');
+    await second.wait(`/^Annulé/.test(document.querySelector('#notice').innerText)`);
+    assert.deepEqual(await stored(second), []);
+    assert.deepEqual(second.errors, []);
+  } finally {
+    await second.close();
+  }
+  // Le message n'est montré qu'une fois.
+  const third = await suite.extensionPopup({ keep: true });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(await third.visible('#notice'), false);
+  } finally {
+    await third.close();
+  }
+});
+
 test('extension : « Ouvrir la sélection » vaut validation, la référence sans DOI ou le titre est cherché aussitôt', { skip }, async () => {
   const [NELSON] = REFS;
   const calls = (popup) => popup.external.filter((r) => r.url.includes('ecitmatch.cgi')).length;

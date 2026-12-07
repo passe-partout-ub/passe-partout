@@ -168,10 +168,10 @@ export async function startSuite({ extensions = false } = {}) {
 
   /**
    * Ouvre la version web dans un contexte vierge.
-   * settings, history, ghost : ce qui est déjà enregistré dans le navigateur ; audience : faux pour désactiver la mesure ;
+   * settings, history, sites, ghost : ce qui est déjà enregistré dans le navigateur ; audience : faux pour désactiver la mesure ;
    * touch : écran tactile de téléphone.
    */
-  async function app({ path = '', settings = null, history = null, ghost = false, audience = true, width = 1000, height = 900, touch = false, ready = true } = {}) {
+  async function app({ path = '', settings = null, history = null, sites = null, ghost = false, audience = true, width = 1000, height = 900, touch = false, ready = true } = {}) {
     const context = await browser.newContext();
     const page = await browser.newPage({ width, height, contextId: context.id });
     if (touch) {
@@ -180,7 +180,7 @@ export async function startSuite({ extensions = false } = {}) {
     }
     const external = await simulateNetwork(page, (url) => url.startsWith(base));
     await page.addInitScript(FAKE_CLIPBOARD);
-    const stored = { settings, history, ghost: ghost || null };
+    const stored = { settings, history, sites, ghost: ghost || null };
     const seed = Object.entries(stored)
       .filter(([, value]) => value != null)
       .map(([key, value]) => `localStorage.setItem(${JSON.stringify(PREFIX + key)}, ${JSON.stringify(JSON.stringify(value))});`);
@@ -236,11 +236,12 @@ export async function startSuite({ extensions = false } = {}) {
   /**
    * Charge l'extension construite et ouvre sa fenêtre (popup.html) dans un onglet.
    * pending : texte transmis par le clic droit (« Ouvrir la sélection ») à la petite fenêtre (path « popup.html?mode=window »).
+   * keep : la fenêtre est rouverte comme le ferait un clic sur l'icône, sans vider ce que l'extension a enregistré.
    */
-  async function extensionPopup({ settings, path = 'popup.html', pending = null } = {}) {
+  async function extensionPopup({ settings, path = 'popup.html', pending = null, keep = false } = {}) {
     const { id, sw } = await extensionWorker();
     // On enregistre les réglages dans le service worker, comme après le choix de l'établissement.
-    await sw.evaluate(`Promise.all([chrome.storage.local.clear(), chrome.storage.session.clear()]).then(() => true)`);
+    if (!keep) await sw.evaluate(`Promise.all([chrome.storage.local.clear(), chrome.storage.session.clear()]).then(() => true)`);
     if (settings) await sw.evaluate(`chrome.storage.sync.set({ settings: ${JSON.stringify(settings)} }).then(() => true)`);
     if (pending) await sw.evaluate(`chrome.storage.session.set({ pendingInput: ${JSON.stringify(pending)} }).then(() => true)`);
     const known = new Set(tabs.keys());

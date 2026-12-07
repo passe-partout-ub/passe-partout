@@ -202,7 +202,7 @@ Avec au moins un article dans l'Historique avant de commencer.
 
 | # | Cas | Comment faire | Résultat attendu | OK ? |
 |---|-----|---------------|------------------|------|
-| 59 | Confirmation | Réglages → « Mode fantôme » → cochez la case | La case reste décochée ; un encadré demande « L'historique sera effacé définitivement. Activer le mode fantôme ? » | ☐ |
+| 59 | Confirmation | Réglages → « Mode fantôme » → cochez la case | La case reste décochée ; un encadré demande « L'historique et les sites mémorisés seront effacés définitivement. Activer le mode fantôme ? » | ☐ |
 | 60 | Annuler | Cliquez sur « Annuler » | L'encadré disparaît ; rien ne change, l'historique est intact | ☐ |
 | 62 | Extension : fenêtre privée | Collez `10.1111/bju.16637`, Entrée | L'article s'ouvre dans une **fenêtre de navigation privée** ; connectez-vous à l'UB dans cette fenêtre | ☐ |
 | 63 | Extension : « Tout ouvrir » | Collez la liste de 5 références de la section 4, « Tout ouvrir » | Une seule fenêtre privée, avec un onglet par article | ☐ |
@@ -373,6 +373,19 @@ et ne contient ni « etab », ni « docelec ».
 | 129 | Extension : page en cours | Sur la page d'un article ouverte via docelec, cliquez sur l'icône de l'extension, puis sur « Copier un lien Passe-Partout » | Le lien copié désigne l'article (son DOI ou son adresse chez l'éditeur), sans « docelec » | ☐ |
 | 130 | Dans une messagerie | Envoyez-vous par courriel le lien Passe-Partout de `10.1016/s0022-5347(17)31673-7` (DOI à parenthèses) | Le lien reçu est cliquable en entier et ouvre le bon article | ☐ |
 
+## 32. Sites mémorisés (plusieurs établissements, version 1.5.0)
+
+Avec deux établissements dans les Réglages, par exemple l'Université de Bordeaux puis le CNRS INSB.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 131 | « Avec… » est retenu | Version web : collez `10.1111/bju.16637`, puis « Avec… » → INSB | L'article s'ouvre via INSB ; message « C'est noté : les articles de onlinelibrary.wiley.com s'ouvriront d'abord via INSB. Annuler » | ☐ |
+| 132 | Article suivant du même site | Collez `10.1111/bju.15935`, puis Entrée | La ligne indique « via INSB, mémorisé pour ce site » ; l'article s'ouvre via INSB | ☐ |
+| 133 | Extension | Dans la fenêtre de l'extension, refaites le test 131 avec un autre site, puis rouvrez la fenêtre | À la réouverture, le message « C'est noté… » s'affiche, avec « Annuler » | ☐ |
+| 134 | Bascule automatique | Extension : ouvrez un article que votre premier établissement ne couvre pas (page « site non autorisé ») | La bascule rouvre l'article via le second ; l'article suivant du même site part directement via le second | ☐ |
+| 135 | Clic droit | Sur la page d'un article, clic droit → « Rouvrir avec… » → INSB | L'infobulle de l'icône indique « c'est noté… » ; Réglages → « Sites mémorisés » montre le site | ☐ |
+| 136 | Oublier | Réglages → « Sites mémorisés » → « Oublier » sur une ligne, puis « Tout oublier » | Les lignes disparaissent ; les articles de ces sites repartent via le premier établissement | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell
@@ -391,6 +404,7 @@ node --test --test-concurrency=1 "tests/integration/*.test.js"
   bibliographie non numérotée et lignes non reconnues ; références sans DOI cherchées seulement après validation ;
   recherche par titre (proposée sans rien envoyer, « Sûr », « À vérifier », passage entre guillemets) ;
   liens Passe-Partout (copie sur un résultat et dans l'historique, lien de liste ouvert via un autre établissement, lien trop long) ;
+  sites mémorisés (choix « Avec… » retenu, réutilisé, annulé, oublié ; établissement retiré ; mode fantôme) ;
   lien « Installer l'extension » ; favori « Via ma fac » ; fenêtre de l'extension.
 - Les **tests d'intégration** interrogent vraiment NCBI (dont ECitMatch et la recherche par titre), doi.org et Crossref : à lancer à la main.
 

@@ -62,12 +62,18 @@ export function createExtensionPlatform() {
         return (await store.get('history')) ?? [];
       },
       saveHistory: (history) => store.set('history', history),
+      /** Mémoire par éditeur (site → établissement) : chrome.storage.local, jamais écrite en mode fantôme. */
+      async getSites() {
+        return (await store.get('sites')) ?? [];
+      },
+      saveSites: (sites) => store.set('sites', sites),
       isGhost: () => store.isGhost(),
       setGhost: (on) => store.setGhost(on),
       onChanged(callback) {
         chrome.storage.onChanged.addListener((changes, area) => {
           if (area === settingsAreaName && changes.settings) callback('settings', changes.settings.newValue);
           if (area === 'local' && changes.history) callback('history', changes.history.newValue);
+          if (area === 'local' && changes.sites) callback('sites', changes.sites.newValue);
           if (area === 'local' && changes.ghost) callback('ghost', changes.ghost.newValue === true);
         });
       },
@@ -135,6 +141,18 @@ export function createExtensionPlatform() {
     },
     close() {
       window.close();
+    },
+    /**
+     * Message à montrer à la prochaine ouverture de la fenêtre : elle se ferme dès qu'un article s'ouvre, avant
+     * qu'on ait pu le lire (« C'est noté… Annuler »). Gardé en mémoire seulement (chrome.storage.session).
+     */
+    async deferNotice(notice) {
+      await chrome.storage.session.set({ learnedNotice: notice });
+    },
+    async takeNotice() {
+      const { learnedNotice } = await chrome.storage.session.get('learnedNotice');
+      if (learnedNotice) await chrome.storage.session.remove('learnedNotice');
+      return learnedNotice ?? null;
     },
     /** Après le choix d'un établissement : demander l'accès à ses pages d'erreur (bascule automatique). */
     async afterChoose(chain, settings) {
