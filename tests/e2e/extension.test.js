@@ -7,7 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { CHROME, ROOT, settingsFor, startSuite } from './harness.js';
+import { startStaticServer } from '../../scripts/lib/static-server.mjs';
+import { PAGES_URL } from '../../src/core/index.js';
+import { PAGE_TAG_SETS } from '../fixtures-page-tags.js';
+import { CHROME, ROOT, settingsFor, sleep, startSuite } from './harness.js';
 import { REFS } from '../fixtures-references.js';
 import { RECORDS } from './mocks.js';
 
@@ -90,6 +93,59 @@ test('extension : « Avec… » est retenu pour le site ; la fenêtre le dit à 
     assert.equal(await third.visible('#notice'), false);
   } finally {
     await third.close();
+  }
+});
+
+test('extension : sur la page d’un article, la fenêtre lit ses balises (titre, DOI, PDF) ; l’historique garde le titre et le DOI', { skip }, async () => {
+  // Une page locale qui porte les balises d'un article réel (tests/fixtures/pages/article-balises.html).
+  const server = await startStaticServer(join(ROOT, 'tests', 'fixtures', 'pages'), 0);
+  const origin = `http://localhost:${server.address().port}`;
+  const url = `${origin}/article-balises.html`;
+  const { doi, title } = PAGE_TAG_SETS.springer.expected;
+  const history = (window) => window.worker.evaluate(`chrome.storage.local.get('history').then((s) => (s.history ?? []).map((e) => ({ doi: e.doi, title: e.title, url: e.url, proxy: e.proxy })))`);
+  try {
+    // La fenêtre s'ouvre par un clic sur l'icône : Chrome lui donne accès à l'onglet, elle y lit les balises.
+    const first = await suite.extensionAction({ settings: settingsFor('u-bordeaux'), url });
+    try {
+      await first.wait(`!document.querySelector('#page-actions').hidden`);
+      assert.equal(await first.text('#page-actions .page-title'), `${title} World Journal of Urology · 2025`);
+      assert.deepEqual(await first.evaluate(`[...document.querySelectorAll('#page-actions button')].map((b) => b.textContent)`), [
+        'Page actuelle via le proxy',
+        'PDF',
+        'Copier le lien propre',
+        'Copier un lien Passe-Partout',
+      ]);
+      // L'adresse de la page ne contient pas de DOI : le lien propre et le lien Passe-Partout viennent de ses balises.
+      await first.clickText('Copier le lien propre', '#page-actions');
+      await first.clickText('Copier un lien Passe-Partout', '#page-actions');
+      assert.deepEqual(await first.copied(), [`https://doi.org/${doi}`, `${PAGES_URL}?url=${doi}`]);
+      // Rien n'est envoyé : ni l'adresse de la page, ni ses balises.
+      assert.deepEqual(first.external, []);
+      assert.deepEqual(first.errors, []);
+      // « PDF » : l'adresse annoncée par la page, sur le même site, ouverte via le proxy dans un nouvel onglet.
+      await first.clickText('PDF', '#page-actions');
+      assert.deepEqual(await first.tabs(1), [`${UB}${origin}/content/pdf/${doi}.pdf`]);
+      assert.deepEqual(await history(first), [{ doi, title, url, proxy: true }]);
+    } finally {
+      await first.close();
+    }
+    // « Page actuelle via le proxy » : l'onglet repart via le proxy, et l'historique garde le titre et le DOI de la page.
+    const second = await suite.extensionAction({ settings: settingsFor('u-bordeaux'), url });
+    try {
+      await second.clickText('Page actuelle via le proxy', '#page-actions');
+      let address = url;
+      for (let i = 0; i < 100 && address === url; i += 1) {
+        await sleep(50);
+        address = await second.tab.evaluate('location.href').catch(() => url);
+      }
+      assert.equal(address, UB + url);
+      assert.deepEqual(await history(second), [{ doi, title, url, proxy: true }]);
+      assert.deepEqual(second.errors, []);
+    } finally {
+      await second.close();
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
   }
 });
 

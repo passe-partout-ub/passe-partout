@@ -27,6 +27,7 @@ import {
   findDuplicates,
   foldText,
   historyKey,
+  isFreeUrl,
   isOpenable,
   knownProxies,
   learnSite,
@@ -39,6 +40,7 @@ import {
   OPEN_BATCH,
   opensFree,
   openUrl,
+  pageArticle,
   PAGES_URL,
   parseInput,
   placeProxy,
@@ -1249,64 +1251,63 @@ function createApp(platform) {
 
   // ---------- Page actuelle (extension uniquement) ----------
 
+  /**
+   * La fenêtre s'ouvre sur une page web : elle lit ce que la page dit d'elle-même (cinq balises « citation_… », voir
+   * core/pagemeta.js), affiche le titre de l'article et propose « Page actuelle via le proxy », « PDF »,
+   * « Copier le lien propre » et « Copier un lien Passe-Partout ». Sans ces balises, ou si Chrome refuse la lecture
+   * de l'onglet, seule l'adresse de la page compte, comme avant.
+   */
   async function initPageActions() {
     setChildren(ui.pageActions);
     ui.pageActions.hidden = true;
     if (!platform.currentTab) return;
     const tab = await platform.currentTab();
     if (!tab?.url || !/^https?:/i.test(tab.url)) return;
-    const [item] = parseInput(tab.url, { proxies: known, own: chain }).items;
-    if (!item || item.kind === 'foreign') return;
-    // Lien Passe-Partout vers la page : son DOI s'il est dans l'adresse, sinon son adresse sans le proxy.
-    const share = shareButton(articleOf(item, null), 'share-page', { cls: null });
-    if (item.kind === 'free') {
-      // Article en accès libre : pas besoin du proxy, mais le lien peut s'envoyer.
-      if (share) setChildren(ui.pageActions, share);
-      ui.pageActions.hidden = !share;
-      return;
-    }
+    const [found] = parseInput(tab.url, { proxies: known, own: chain }).items;
+    if (!found || found.kind === 'foreign') return;
+    const tags = (await platform.pageTags?.(tab.id)) ?? null;
+    const meta = tags ? pageArticle(tags, tab.url, known) : { doi: null, title: null, pdf: null, journal: null, year: null };
+    // Le DOI donné par la page complète ce que dit son adresse (ScienceDirect, par exemple, n'y met pas de DOI).
+    const item = found.doi || !meta.doi ? found : { ...found, doi: meta.doi };
+    const proxied = item.kind === 'proxied';
+    const free = item.kind === 'free';
+    /** Résolution complétée par ce que la page a dit : l'historique garde le titre et le DOI. */
+    const complete = (res) => ({ ...res, doi: res.doi ?? item.doi ?? null, title: res.title ?? meta.title ?? null });
     const buttons = [];
-    const copyClean = () => {
-      const copy = h('button', { type: 'button' }, 'Copier le lien propre');
-      copy.addEventListener('click', async () => flashButton(copy, (await platform.clipboard.write(item.cleanUrl)) ? 'Lien propre copié ✓' : 'Copie impossible'));
-      return copy;
-    };
-    if (item.kind === 'proxied') {
-      if (item.cleanUrl) {
-        buttons.push(copyClean());
-        const current = proxyForUrl(tab.url, chain);
-        const next = nextProxy(chain, current ? chain.slice(0, chain.indexOf(current) + 1).map((p) => p.id) : []);
-        if (next && next !== current) {
-          buttons.push(
-            h(
-              'button',
-              {
-                type: 'button',
-                title: "L'éditeur demande de payer ? Essayez avec l'établissement suivant de votre liste.",
-                onclick: async () => {
-                  await noteProxyUse([next]);
-                  const url = reopenWith(tab.url, next, known);
-                  if ((await platform.updateTab(tab.id, url)) === PRIVATE_BLOCKED) {
-                    showPrivateBlocked([{ url, title: tab.title }]);
-                    return;
-                  }
-                  // L'établissement essayé est retenu pour ce site ; la fenêtre le dira à sa prochaine ouverture.
-                  const learned = await learnChoice(item.cleanUrl, next);
-                  if (learned) await platform.deferNotice?.(learned);
-                  platform.close();
-                },
+
+    if (proxied && item.cleanUrl) {
+      const current = proxyForUrl(tab.url, chain);
+      const next = nextProxy(chain, current ? chain.slice(0, chain.indexOf(current) + 1).map((p) => p.id) : []);
+      if (next && next !== current) {
+        buttons.push(
+          h(
+            'button',
+            {
+              type: 'button',
+              title: "L'éditeur demande de payer ? Essayez avec l'établissement suivant de votre liste.",
+              onclick: async () => {
+                await noteProxyUse([next]);
+                const url = reopenWith(tab.url, next, known);
+                if ((await platform.updateTab(tab.id, url)) === PRIVATE_BLOCKED) {
+                  showPrivateBlocked([{ url, title: tab.title }]);
+                  return;
+                }
+                // L'établissement essayé est retenu pour ce site ; la fenêtre le dira à sa prochaine ouverture.
+                const learned = await learnChoice(item.cleanUrl, next);
+                if (learned) await platform.deferNotice?.(learned);
+                platform.close();
               },
-              `Essayer avec le proxy suivant (${shortLabel(next)})`,
-            ),
-          );
-        }
+            },
+            `Essayer avec le proxy suivant (${shortLabel(next)})`,
+          ),
+        );
       }
-    } else {
+    } else if (!proxied && !free) {
       const current = h('button', { type: 'button' }, 'Page actuelle via le proxy');
       current.addEventListener('click', async () => {
         current.disabled = true;
         current.textContent = 'Recherche…';
-        const [res] = await Promise.all(resolveAll([item]));
+        const res = complete((await Promise.all(resolveAll([item])))[0]);
         const via = memoFor(item, res) ?? primary();
         await noteProxyUse(res.proxy ? [via] : []);
         await saveHistory(addToHistory(history, [makeEntry(item, res)]));
@@ -1318,11 +1319,43 @@ function createApp(platform) {
         } else platform.close();
       });
       buttons.push(current);
-      if (item.foreign && item.cleanUrl) buttons.push(copyClean());
     }
-    if (share) buttons.push(share);
-    if (!buttons.length) return;
-    setChildren(ui.pageActions, ...buttons);
+
+    if (meta.pdf) {
+      // Le PDF annoncé par la page (même site que l'article) : via le proxy de la page si elle est déjà proxifiée
+      // par l'un de vos établissements, sinon via celui mémorisé pour ce site, ou le premier. Sans proxy s'il est libre.
+      const pdf = h('button', { type: 'button', title: 'Ouvrir le PDF de cet article' }, 'PDF');
+      pdf.addEventListener('click', async () => {
+        const direct = isFreeUrl(meta.pdf);
+        const via = proxyForUrl(tab.url, chain) ?? rememberedProxy(meta.pdf, sites, chain) ?? primary();
+        const url = direct ? meta.pdf : proxify(meta.pdf, via, known);
+        if (!direct) await noteProxyUse([via]);
+        // L'historique garde l'article (son adresse sans le proxy, son titre, son DOI), pas l'adresse du PDF.
+        await saveHistory(addToHistory(history, [makeEntry(item, complete({ status: 'ok', url: item.url ?? tab.url, proxy: !direct && !free }))]));
+        if ((await platform.open(url, { active: true })) === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: meta.title || tab.title }]);
+        else platform.close();
+      });
+      buttons.push(pdf);
+    }
+
+    // Lien propre : le lien doi.org quand le DOI est connu ; sinon le lien d'origine d'une page proxifiée.
+    const cleanUrl = proxied || item.foreign ? item.cleanUrl : null;
+    if (item.doi || cleanUrl) {
+      const copy = h('button', { type: 'button' }, 'Copier le lien propre');
+      copy.addEventListener('click', async () => flashButton(copy, (await platform.clipboard.write(cleanLink({ doi: item.doi, url: cleanUrl }))) ? 'Lien propre copié ✓' : 'Copie impossible'));
+      buttons.push(copy);
+    }
+    // Lien Passe-Partout vers l'article : son DOI s'il est connu, sinon l'adresse de la page sans le proxy.
+    buttons.push(shareButton(articleOf(item, null), 'share-page', { cls: null }));
+
+    const shown = buttons.filter(Boolean);
+    if (!shown.length && !meta.title) return;
+    const where = [meta.journal, meta.year].filter(Boolean).join(' · ');
+    setChildren(
+      ui.pageActions,
+      meta.title ? h('div', { class: 'page-title' }, h('strong', { title: meta.title }, meta.title), where ? h('span', { class: 'muted small' }, where) : null) : null,
+      ...shown,
+    );
     ui.pageActions.hidden = false;
   }
 

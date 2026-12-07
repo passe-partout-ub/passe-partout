@@ -169,11 +169,21 @@
     <ul>
       <li><code>contextMenus</code> : ajouter les commandes du clic droit (« Ouvrir via Passe-Partout », « Rouvrir avec… »…).</li>
       <li><code>storage</code> : enregistrer votre établissement, vos réglages et l'historique.</li>
-      <li><code>activeTab</code> : lire l'adresse de l'onglet affiché, seulement quand vous cliquez sur l'extension ou sur une commande du clic droit.</li>
+      <li><code>activeTab</code> : lire l'adresse de l'onglet affiché, et les balises de l'article qu'il affiche (voir ci-dessous),
+        seulement quand vous cliquez sur l'extension ou sur une commande du clic droit.</li>
       <li><code>clipboardRead</code> : pré-remplir la zone de saisie avec le presse-papiers.</li>
-      <li><code>clipboardWrite</code> et <code>scripting</code> : copier le lien sans proxy depuis le clic droit ; installer le script de la bascule automatique.</li>
+      <li><code>clipboardWrite</code> et <code>scripting</code> : copier le lien sans proxy depuis le clic droit ; lire les balises de l'article
+        dans l'onglet affiché, à l'ouverture de la fenêtre ; installer le script de la bascule automatique.</li>
       <li>Accès facultatif aux <strong>hôtes des proxys</strong> de la liste (par exemple <code>*.docelec.u-bordeaux.fr</code>) : seulement ceux de vos établissements, et seulement si vous l'acceptez.</li>
     </ul>
+    <p><strong>Ce que l'extension lit dans la page affichée.</strong> Quand vous ouvrez sa fenêtre sur une page web, l'extension y lit
+      cinq balises que les éditeurs posent pour Google Scholar : le DOI de l'article (<code>citation_doi</code>), son titre
+      (<code>citation_title</code>), l'adresse de son PDF (<code>citation_pdf_url</code>), le nom de la revue
+      (<code>citation_journal_title</code>) et sa date de publication (<code>citation_publication_date</code>). Rien d'autre n'est lu :
+      ni le texte de la page, ni ce que vous y saisissez. Ces informations restent sur votre ordinateur : elles servent à afficher le titre,
+      à proposer les boutons « PDF », « Copier le lien propre » et « Copier un lien Passe-Partout », et à noter le titre et le DOI dans
+      l'historique (rien en mode fantôme). Le bouton « PDF » n'apparaît que si l'adresse annoncée est sur le même site que l'article.
+      Sur une page où Chrome refuse cette lecture, la fenêtre fonctionne sans elle.</p>
     <p>L'extension n'a accès au contenu d'aucun autre site.</p>
 
     <h2>Contact</h2>

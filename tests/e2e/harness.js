@@ -268,10 +268,70 @@ export async function startSuite({ extensions = false } = {}) {
     };
   }
 
+  /**
+   * Ouvre une page dans un onglet, puis la fenêtre de l'extension comme le ferait un clic sur son icône : Chrome lui
+   * accorde alors l'accès à cet onglet (« activeTab »), et elle peut y lire les balises de la page.
+   * url : adresse de la page (site local) ; settings, sites : ce que l'extension a déjà enregistré.
+   * Rend la fenêtre (gestes et lectures habituels) et « tab », la page de l'onglet.
+   */
+  async function extensionAction({ settings, url, sites = null } = {}) {
+    const { id, sw } = await extensionWorker();
+    await sw.evaluate(`Promise.all([chrome.storage.local.clear(), chrome.storage.session.clear()]).then(() => true)`);
+    if (settings) await sw.evaluate(`chrome.storage.sync.set({ settings: ${JSON.stringify(settings)} }).then(() => true)`);
+    if (sites) await sw.evaluate(`chrome.storage.local.set({ sites: ${JSON.stringify(sites)} }).then(() => true)`);
+    const known = new Set(tabs.keys());
+    const tab = await browser.newPage({ width: 900, height: 700 });
+    known.add(tab.targetId);
+    const origin = new URL(url).origin;
+    const tabExternal = await simulateNetwork(tab, (address) => address.startsWith(origin));
+    await tab.goto(url);
+    // Le « clic sur l'icône » vise la cible « onglet » de la page (et non la page elle-même).
+    const { targetInfos } = await browser.send('Target.getTargets', { filter: [{ type: 'tab', exclude: false }] });
+    const tabTarget = targetInfos.find((t) => t.type === 'tab' && t.url === url);
+    if (!tabTarget) throw new Error(`Onglet introuvable : ${url}`);
+    const before = new Set((await browser.targets()).map((t) => t.targetId));
+    await browser.send('Extensions.triggerAction', { id, targetId: tabTarget.targetId });
+    let target = null;
+    for (let i = 0; i < 100 && !target; i += 1) {
+      target = (await browser.targets()).find((t) => !before.has(t.targetId) && t.url.startsWith(`chrome-extension://${id}/popup.html`));
+      if (!target) await sleep(50);
+    }
+    if (!target) throw new Error('La fenêtre de l’extension ne s’est pas ouverte.');
+    known.add(target.targetId);
+    const page = await browser.attach(target.targetId);
+    // Réseau et presse-papiers simulés, puis rechargement : la fenêtre repart avec eux, toujours ouverte sur le même onglet.
+    await page.send('Page.enable');
+    const external = await simulateNetwork(page, (address) => address.startsWith('chrome-extension://'));
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_CLIPBOARD });
+    const errors = [];
+    page.on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text ?? 'erreur'));
+    await page.send('Page.reload');
+    const helpers = drive(page);
+    await helpers.wait(`!!window.__copied && !!document.querySelector('#main-ui') && !document.querySelector('#main-ui').hidden`, { label: 'fenêtre de l’extension affichée' });
+    return {
+      ...helpers,
+      page,
+      /** La page de l'onglet sur lequel la fenêtre s'est ouverte, et ses requêtes vers l'extérieur. */
+      tab,
+      tabExternal,
+      id,
+      worker: sw,
+      external,
+      copied: () => helpers.evaluate('window.__copied'),
+      opened: () => openedBy((targetId) => !known.has(targetId)),
+      tabs: (count) => waitTabs(() => openedBy((targetId) => !known.has(targetId)), count),
+      errors,
+      close: async () => {
+        await browser.send('Target.closeTarget', { targetId: page.targetId }).catch(() => {});
+        await tab.close().catch(() => {});
+      },
+    };
+  }
+
   async function close() {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
   }
 
-  return { base, browser, app, extensionPopup, close };
+  return { base, browser, app, extensionPopup, extensionAction, close };
 }

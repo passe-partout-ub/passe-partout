@@ -5,7 +5,7 @@
  * storage.sync ne synchronise pas forcément entre appareils (Safari, Chrome sans synchronisation) :
  * l'outil fonctionne de la même façon dans tous les cas.
  */
-import { PRIVACY_URL, proxyPermissionOrigins } from './core/index.js';
+import { PAGE_TAGS, PRIVACY_URL, proxyPermissionOrigins } from './core/index.js';
 import { createChromeStore, incognitoAllowed, openPrivate, settingsAreaName } from './storage.js';
 import { setChildren } from './ui/dom.js';
 
@@ -119,6 +119,30 @@ export function createExtensionPlatform() {
       if (windowMode || welcomeMode) return null;
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       return tab ? { id: tab.id, url: tab.url ?? '', title: tab.title ?? '', incognito: !!tab.incognito } : null;
+    },
+    /**
+     * Ce que la page dit d'elle-même : les balises « citation_… » que les éditeurs posent pour Google Scholar
+     * (DOI, titre, PDF, revue, date), lues dans l'onglet actif grâce à « activeTab » et « scripting ». Rien d'autre
+     * n'est lu, et rien n'est envoyé. Rend { nom: contenu }, ou null si Chrome refuse la lecture de cet onglet.
+     */
+    async pageTags(tabId) {
+      try {
+        const [injection] = await chrome.scripting.executeScript({
+          target: { tabId },
+          args: [PAGE_TAGS],
+          func: (names) => {
+            const found = {};
+            for (const meta of document.querySelectorAll('meta[name]')) {
+              const name = String(meta.getAttribute('name')).toLowerCase();
+              if (names.includes(name) && !(name in found) && typeof meta.content === 'string') found[name] = meta.content.slice(0, 2000);
+            }
+            return found;
+          },
+        });
+        return injection?.result ?? null;
+      } catch {
+        return null; // page de Chrome, boutique d'extensions, onglet sans accès : la fenêtre fonctionne comme avant
+      }
     },
     /** Même onglet ; en mode fantôme, une fenêtre privée (sauf si l'onglet est déjà en navigation privée). */
     async updateTab(tabId, url) {

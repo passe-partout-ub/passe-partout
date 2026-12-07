@@ -371,6 +371,22 @@ button.linklike {
   margin-bottom: 8px;
 }
 
+/* Titre de l'article de la page en cours (extension), au-dessus de ses boutons : deux lignes au plus, puis la revue et l'année. */
+.page-title {
+  flex: 1 0 100%;
+  display: grid;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.page-title strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

@@ -386,6 +386,19 @@ Avec deux établissements dans les Réglages, par exemple l'Université de Borde
 | 135 | Clic droit | Sur la page d'un article, clic droit → « Rouvrir avec… » → INSB | L'infobulle de l'icône indique « c'est noté… » ; Réglages → « Sites mémorisés » montre le site | ☐ |
 | 136 | Oublier | Réglages → « Sites mémorisés » → « Oublier » sur une ligne, puis « Tout oublier » | Les lignes disparaissent ; les articles de ces sites repartent via le premier établissement | ☐ |
 
+## 33. Extension : ce que la page dit d'elle-même (version 1.5.0)
+
+Sur la page d'un article, chez l'éditeur. La fenêtre de l'extension lit le titre, le DOI et l'adresse du PDF annoncés par la page.
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 137 | Titre et boutons | Ouvrez `https://link.springer.com/article/10.1007/s00345-024-05417-z`, puis cliquez sur l'icône de l'extension | Sous la zone de saisie : le titre de l'article, « World Journal of Urology · 2025 », et les boutons « Page actuelle via le proxy », « PDF », « Copier le lien propre », « Copier un lien Passe-Partout » | ☐ |
+| 138 | PDF | Cliquez sur « PDF » | Un nouvel onglet ouvre le PDF via docelec (connexion demandée si besoin) ; l'article est dans l'historique, avec son titre et son DOI | ☐ |
+| 139 | Page sans DOI dans son adresse | Ouvrez l'article du test 1 sur ScienceDirect (sans le proxy), cliquez sur l'icône, puis sur « Copier le lien propre » | Le lien copié est `https://doi.org/10.1016/j.eururo.2024.12.002` | ☐ |
+| 140 | Page déjà proxifiée | Sur la page d'un article ouverte via docelec, cliquez sur l'icône, puis sur « PDF » | Le PDF s'ouvre via docelec, sans nouvelle connexion | ☐ |
+| 141 | Page ordinaire | Sur une page qui n'est pas un article (un moteur de recherche, par exemple), cliquez sur l'icône | Pas de titre ni de bouton « PDF » ; la fenêtre fonctionne comme avant | ☐ |
+| 142 | Page de Chrome | Ouvrez `chrome://extensions`, puis cliquez sur l'icône | La fenêtre s'ouvre normalement, sans boutons de page | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell
@@ -405,6 +418,7 @@ node --test --test-concurrency=1 "tests/integration/*.test.js"
   recherche par titre (proposée sans rien envoyer, « Sûr », « À vérifier », passage entre guillemets) ;
   liens Passe-Partout (copie sur un résultat et dans l'historique, lien de liste ouvert via un autre établissement, lien trop long) ;
   sites mémorisés (choix « Avec… » retenu, réutilisé, annulé, oublié ; établissement retiré ; mode fantôme) ;
+  fenêtre de l'extension ouverte par un clic sur son icône, sur la page locale d'un article (titre, « PDF », lien propre, historique) ;
   lien « Installer l'extension » ; favori « Via ma fac » ; fenêtre de l'extension.
 - Les **tests d'intégration** interrogent vraiment NCBI (dont ECitMatch et la recherche par titre), doi.org et Crossref : à lancer à la main.
 
