@@ -33,7 +33,9 @@ qui ont le lien peuvent l'installer.
 3. Dans le [tableau de bord](https://chrome.google.com/webstore/devconsole), ouvrez Passe-Partout, onglet **Package**,
    cliquez sur **Importer un nouveau package** (*Upload new package*), puis choisissez `dist\passe-partout-<version>.zip`.
 4. Mettez la fiche à jour avec [store/fiche-chrome-web-store.md](store/fiche-chrome-web-store.md) :
-   - onglet **Store listing** : remplacez **toute** la description ;
+   - onglet **Store listing** : remplacez **toute** la description. Le paquet est en français et en anglais : un menu de langue,
+     en haut de l'onglet, permet de remplir la fiche dans chacune. Collez la description française dans « Français »,
+     puis choisissez « English » et collez la description en anglais (le nom et le résumé viennent du paquet) ;
    - onglet **Privacy practices** : recollez chaque justification, et vérifiez l'**utilisation des données** ;
    - les captures (`store\capture-*.png`), seulement si l'interface a changé.
 5. Cliquez sur **Envoyer pour examen** (*Submit for review*). Chaque mise à jour repasse par l'examen, qui dure en général quelques jours.
@@ -114,7 +116,8 @@ Dans **Paramètres** (ou *Compte*, *Account*) :
 
 Recopiez depuis [store/fiche-chrome-web-store.md](store/fiche-chrome-web-store.md) :
 
-- description (elle se termine par « Dev by Alex B »), catégorie (**Outils**) et langue (**Français**) ;
+- description (elle se termine par « Dev by Alex B »), en français puis, par le menu de langue en haut de l'onglet, en anglais ;
+- catégorie (**Outils**) ;
 - icône : `store\icone-128.png` ;
 - captures d'écran : les fichiers `store\capture-*.png` ;
 - petite vignette promotionnelle : `store\vignette-440x280.png` ;

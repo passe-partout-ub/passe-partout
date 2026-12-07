@@ -109,6 +109,9 @@ test('guide de publication : aucun numéro de version, une marche à suivre pour
   assert.match(publication, /^## Publier une mise à jour$/m);
   assert.match(publication, /^## Resoumettre après un refus$/m);
   assert.match(publication, /dist\\passe-partout-<version>\.zip/);
+  // La fiche se remplit dans les deux langues du paquet.
+  assert.match(publication, /collez la description en anglais/);
+  assert.match(publication, /en français puis, par le menu de langue en haut de l'onglet, en anglais/);
 });
 
 test('passages liés à l’adresse de contact de l’outil : publiés seulement si elle est renseignée', () => {
