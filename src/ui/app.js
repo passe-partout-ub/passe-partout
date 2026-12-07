@@ -59,6 +59,9 @@ import {
   reportMailUrl,
   risFilename,
   sanitizeHistory,
+  SHARE_LINK_MAX,
+  shareLink,
+  shareListLink,
   shorten,
   SIGNATURE,
   suggestHostSuffix,
@@ -169,6 +172,7 @@ const TEMPLATE = `
       <div class="export-actions">
         <button type="button" class="small" id="btn-copy-ids" title="DOI (sinon PMID), un par ligne, à coller dans Zotero">Copier les identifiants pour Zotero</button>
         <button type="button" class="small" id="btn-export-ris" title="Fichier .ris pour Zotero, EndNote, Mendeley…">Exporter en RIS</button>
+        <button type="button" class="small" id="btn-share-list" title="Lien à envoyer à un collègue : la liste s’ouvrira via son établissement à lui">Copier un lien vers cette liste</button>
       </div>
     </div>
     <div id="export-status" class="notice" role="status" aria-live="polite" hidden></div>
@@ -235,6 +239,7 @@ function createApp(platform) {
     selectionCount: $('selection-count'),
     btnCopyIds: $('btn-copy-ids'),
     btnExportRis: $('btn-export-ris'),
+    btnShareList: $('btn-share-list'),
     exportStatus: $('export-status'),
     prioList: $('prio-list'),
     settingsStatus: $('settings-status'),
@@ -582,6 +587,7 @@ function createApp(platform) {
       actions.push(
         h('button', { type: 'button', class: 'small ghost', 'data-focus-id': `next:${item.key}`, title: 'Proposer un autre article', onclick: () => rejectCandidate(item) }, 'Ce n’est pas ça'),
       );
+      if (status !== 'duplicate') actions.push(shareButton(articleOf(item, res), `share:${item.key}`));
     }
     if (waiting) {
       actions.push(
@@ -676,6 +682,7 @@ function createApp(platform) {
         ),
       );
     }
+    if (status !== 'duplicate') actions.push(shareButton(articleOf(item, res), `share:${item.key}`));
     return h(
       'li',
       { class: `item status-${shown}` },
@@ -746,10 +753,24 @@ function createApp(platform) {
     const searchTip = waiting
       ? h('p', { class: 'tip' }, `${waiting > 1 ? `${waiting} références n’ont` : 'Une référence n’a'} ni DOI ni PMID : pour retrouver l’article, son texte est envoyé à PubMed et à Crossref, seulement quand vous cliquez sur « Chercher » ou appuyez sur Entrée.`)
       : null;
+    // Un lien vers toute la liste, à envoyer à un collègue : proposé dès qu'un article a un identifiant.
+    const shareList = items.some((it) => shareLink(articleOf(it, resOf(it)), { known }))
+      ? h(
+          'p',
+          { class: 'list-share' },
+          h('button', { type: 'button', class: 'small ghost', 'data-focus-id': 'share-list', title: 'Lien à envoyer à un collègue : la liste s’ouvrira via son établissement à lui', onclick: copyListLink }, 'Copier un lien vers cette liste'),
+        )
+      : null;
     if (platform.mobile) {
       // Un téléphone n'ouvre qu'un onglet à la fois : un bouton « Ouvrir » par article.
       if (searchButton) head.append(searchButton);
-      return [head, h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))), searchTip, h('p', { class: 'tip' }, 'Touchez « Ouvrir » sur chaque article. Connectez-vous d’abord (« Se connecter », en bas).')];
+      return [
+        head,
+        h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))),
+        shareList,
+        searchTip,
+        h('p', { class: 'tip' }, 'Touchez « Ouvrir » sur chaque article. Connectez-vous d’abord (« Se connecter », en bas).'),
+      ];
     }
     if (confirmOpenAll) {
       head.append(
@@ -779,6 +800,7 @@ function createApp(platform) {
     return [
       head,
       h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))),
+      shareList,
       batchTip,
       searchTip,
       refTip,
@@ -801,6 +823,68 @@ function createApp(platform) {
       label,
     );
     return button;
+  }
+
+  // ---------- Lien Passe-Partout : à envoyer à un collègue, il s'ouvre via son établissement à lui ----------
+
+  const SHARE_DONE = 'Lien copié : il s’ouvrira via l’établissement de la personne qui le reçoit.';
+  const COPY_FAILED = 'Copie impossible : votre navigateur a refusé l’accès au presse-papiers.';
+  const SHARE_MAX = SHARE_LINK_MAX.toLocaleString('fr-FR');
+
+  /** Ce qui désigne l'article d'une ligne : son DOI, son PMID, sinon son lien d'origine (jamais le lien proxifié). */
+  function articleOf(item, res) {
+    // Référence sans DOI, ou titre : seulement l'article trouvé.
+    if (item.kind === 'ref') return res && res.status !== 'notfound' && res.status !== 'error' ? { doi: res.doi, pmid: res.pmid } : {};
+    const url = item.kind === 'proxied' ? item.cleanUrl : item.kind === 'foreign' ? null : item.url;
+    return { doi: res?.doi ?? item.doi, pmid: res ? res.pmid : item.checkPmid ? null : item.pmid, url };
+  }
+
+  /** Copie un lien Passe-Partout, puis le dit (say : showNotice, ou exportStatus dans l'historique). */
+  async function copyShareLink(link, say = showNotice, more = null) {
+    const ok = await platform.clipboard.write(link);
+    if (!ok) say(COPY_FAILED, 'warn');
+    else say(more ? h('div', {}, h('p', {}, SHARE_DONE), h('p', {}, more)) : SHARE_DONE, 'ok');
+    return ok;
+  }
+
+  /** Bouton « Copier un lien Passe-Partout » d'un article ({ doi, pmid, url }), ou null s'il n'y a rien à partager. */
+  function shareButton(article, focusId, { say = showNotice, cls = 'small ghost' } = {}) {
+    const link = shareLink(article, { known });
+    if (!link) return null;
+    return h(
+      'button',
+      { type: 'button', class: cls, 'data-focus-id': focusId, title: 'Lien à envoyer à un collègue : l’article s’ouvrira via son établissement à lui', onclick: () => copyShareLink(link, say) },
+      'Copier un lien Passe-Partout',
+    );
+  }
+
+  /** « Copier un lien vers cette liste » : les articles de la liste qui ont un identifiant. Trop long : on le dit. */
+  async function copyListLink() {
+    const plan = shareListLink(items.map((it) => articleOf(it, resOf(it))), { known });
+    const left = plan.skipped ? `${plan.skipped > 1 ? `${plan.skipped} éléments sans identifiant ne sont` : 'Un élément sans identifiant n’est'} pas dans le lien.` : null;
+    if (plan.url) {
+      await copyShareLink(plan.url, showNotice, left);
+      return;
+    }
+    if (!plan.fits) return;
+    showNotice(
+      h(
+        'div',
+        {},
+        h('p', {}, h('strong', {}, 'Liste trop longue pour un seul lien.'), ` Un lien ne dépasse pas ${SHARE_MAX} caractères : il peut contenir ${plan.fits} des ${plan.count} articles.`),
+        h(
+          'p',
+          {},
+          h(
+            'button',
+            { type: 'button', class: 'small', 'data-focus-id': 'share-list-short', onclick: () => copyShareLink(plan.short, showNotice, `Le lien contient les ${plan.fits} premiers articles de la liste.`) },
+            `Copier un lien vers les ${plan.fits} premiers`,
+          ),
+        ),
+      ),
+      'warn',
+    );
+    refocus('share-list-short');
   }
 
   function flashButton(button, text) {
@@ -1083,7 +1167,15 @@ function createApp(platform) {
     const tab = await platform.currentTab();
     if (!tab?.url || !/^https?:/i.test(tab.url)) return;
     const [item] = parseInput(tab.url, { proxies: known, own: chain }).items;
-    if (!item || item.kind === 'free' || item.kind === 'foreign') return;
+    if (!item || item.kind === 'foreign') return;
+    // Lien Passe-Partout vers la page : son DOI s'il est dans l'adresse, sinon son adresse sans le proxy.
+    const share = shareButton(articleOf(item, null), 'share-page', { cls: null });
+    if (item.kind === 'free') {
+      // Article en accès libre : pas besoin du proxy, mais le lien peut s'envoyer.
+      if (share) setChildren(ui.pageActions, share);
+      ui.pageActions.hidden = !share;
+      return;
+    }
     const buttons = [];
     const copyClean = () => {
       const copy = h('button', { type: 'button' }, 'Copier le lien propre');
@@ -1132,6 +1224,7 @@ function createApp(platform) {
       buttons.push(current);
       if (item.foreign && item.cleanUrl) buttons.push(copyClean());
     }
+    if (share) buttons.push(share);
     if (!buttons.length) return;
     setChildren(ui.pageActions, ...buttons);
     ui.pageActions.hidden = false;
@@ -1204,6 +1297,7 @@ function createApp(platform) {
                 )
               : null,
             copyButton('Copier le lien propre', () => cleanLink(entry), `history-copy:${i}`),
+            shareButton(entry, `history-share:${i}`, { say: exportStatus }),
           ),
         );
       }),
@@ -1219,9 +1313,10 @@ function createApp(platform) {
     const n = selectedEntries().length;
     ui.selectAll.checked = n > 0 && n === history.length;
     ui.selectAll.indeterminate = n > 0 && n < history.length;
-    ui.selectionCount.textContent = n ? `${n} sélectionné${n > 1 ? 's' : ''}` : 'Cochez les articles à exporter.';
+    ui.selectionCount.textContent = n ? `${n} sélectionné${n > 1 ? 's' : ''}` : 'Cochez les articles à exporter ou à partager.';
     ui.btnCopyIds.disabled = n === 0;
     ui.btnExportRis.disabled = n === 0;
+    ui.btnShareList.disabled = n === 0;
   }
 
   function onSelectAll() {
@@ -1257,6 +1352,43 @@ function createApp(platform) {
       ),
       'ok',
     );
+  }
+
+  /** Historique : lien vers les articles cochés. Trop long : on le dit, et on propose de réduire la sélection. */
+  async function copySelectionLink() {
+    const entries = selectedEntries();
+    const plan = shareListLink(entries, { known });
+    const left = plan.skipped ? `${plan.skipped > 1 ? `${plan.skipped} articles sans lien à partager ne sont` : 'Un article sans lien à partager n’est'} pas dans le lien.` : null;
+    if (plan.url) {
+      await copyShareLink(plan.url, exportStatus, left);
+      return;
+    }
+    if (!plan.fits) {
+      exportStatus('Aucun des articles cochés n’a de lien à partager.', 'warn');
+      return;
+    }
+    const keepFirst = async () => {
+      // On garde, dans l'ordre de l'historique, les articles cochés qui tiennent dans un lien.
+      let kept = [];
+      for (const entry of entries) {
+        if (!shareListLink([...kept, entry], { known }).url) break;
+        kept = [...kept, entry];
+      }
+      selected.clear();
+      for (const entry of kept) selected.add(historyKey(entry));
+      renderHistory();
+      await copyShareLink(shareListLink(kept, { known }).url, exportStatus, `La sélection a été réduite aux ${kept.length} premiers articles cochés.`);
+    };
+    exportStatus(
+      h(
+        'div',
+        {},
+        h('p', {}, h('strong', {}, 'Sélection trop longue pour un seul lien.'), ` Un lien ne dépasse pas ${SHARE_MAX} caractères : il peut contenir ${plan.fits} des ${plan.count} articles cochés.`),
+        h('p', {}, h('button', { type: 'button', class: 'small', 'data-focus-id': 'share-keep-first', onclick: keepFirst }, `Garder les ${plan.fits} premiers et copier le lien`)),
+      ),
+      'warn',
+    );
+    refocus('share-keep-first');
   }
 
   /** Enregistre un fichier texte (lien de téléchargement temporaire). */
@@ -1969,6 +2101,7 @@ function createApp(platform) {
     ui.selectAll.addEventListener('change', onSelectAll);
     ui.btnCopyIds.addEventListener('click', copyIdentifiers);
     ui.btnExportRis.addEventListener('click', exportRis);
+    ui.btnShareList.addEventListener('click', copySelectionLink);
   }
 
   async function init() {

@@ -4,6 +4,7 @@
  * Adresses des éditeurs : celles que renvoyait l'API de doi.org le 6 décembre 2026.
  * Formes des réponses : celles des API réelles (esearch, esummary, ECitMatch, elink, doi.org, Crossref).
  */
+import { LONG_ARTICLES } from '../fixtures-long-list.js';
 import { REFS } from '../fixtures-references.js';
 
 const [NELSON, HA, CHEVALIER, AMPARORE, SCILIPOTI] = REFS;
@@ -54,7 +55,8 @@ export const LONG_LIST = [
   ['40051061', '10.1111/bju.16654'],
   ['39801376', '10.1111/bju.16636'],
 ];
-for (const [pmid, doi] of LONG_LIST) {
+// Et soixante autres articles réels de la même revue (tests/fixtures-long-list.js), pour un lien de liste trop long.
+for (const [pmid, doi] of [...LONG_LIST, ...LONG_ARTICLES]) {
   const record = { pmid, doi, title: null, journal: 'BJU Int', year: '2025', url: `https://bjui-journals.onlinelibrary.wiley.com/doi/${doi}` };
   byPmid.set(pmid, record);
   byDoi.set(doi, record);

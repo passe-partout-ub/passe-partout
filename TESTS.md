@@ -360,6 +360,19 @@ Les titres sont ceux d'articles réels. Rien ne doit partir avant le clic sur «
 | 124 | Extension : titre sélectionné | Sur une page web, sélectionnez le titre d'un article, clic droit → « Ouvrir la sélection via Passe-Partout » | La petite fenêtre s'ouvre et cherche aussitôt le titre | ☐ |
 | 125 | Presse-papiers | Copiez le titre du test 119, puis cliquez sur l'icône de l'extension | La zone de saisie reste vide : un titre n'est jamais repris du presse-papiers | ☐ |
 
+## 31. Lien Passe-Partout pour un collègue (version 1.5.0)
+
+Le lien copié commence par `https://passe-partout-ub.github.io/passe-partout/?url=` (un article) ou `?text=` (une liste),
+et ne contient ni « etab », ni « docelec ».
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 126 | Lien d'un article | Collez `10.1111/bju.16637`, cliquez sur « Copier un lien Passe-Partout », puis collez le lien dans la barre d'adresse d'une fenêtre de navigation privée | Message « Lien copié : il s'ouvrira via l'établissement de la personne qui le reçoit. » Dans la fenêtre privée : choix de l'établissement (première visite), puis l'article s'ouvre via cet établissement | ☐ |
+| 127 | Lien d'une liste | Collez la liste de la section 4, cliquez sur « Copier un lien vers cette liste », puis ouvrez le lien copié dans un nouvel onglet | La liste des cinq articles s'affiche ; « Tout ouvrir » les ouvre via docelec | ☐ |
+| 128 | Historique : plusieurs articles | Historique → cochez trois articles → « Copier un lien vers cette liste », puis ouvrez le lien copié | Les trois articles s'affichent | ☐ |
+| 129 | Extension : page en cours | Sur la page d'un article ouverte via docelec, cliquez sur l'icône de l'extension, puis sur « Copier un lien Passe-Partout » | Le lien copié désigne l'article (son DOI ou son adresse chez l'éditeur), sans « docelec » | ☐ |
+| 130 | Dans une messagerie | Envoyez-vous par courriel le lien Passe-Partout de `10.1016/s0022-5347(17)31673-7` (DOI à parenthèses) | Le lien reçu est cliquable en entier et ouvre le bon article | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell
@@ -377,6 +390,7 @@ node --test --test-concurrency=1 "tests/integration/*.test.js"
   d'un autre site ; mode fantôme et mesure d'audience ; Réglages sur petit écran ; bouton « Accès libre (PMC) » ;
   bibliographie non numérotée et lignes non reconnues ; références sans DOI cherchées seulement après validation ;
   recherche par titre (proposée sans rien envoyer, « Sûr », « À vérifier », passage entre guillemets) ;
+  liens Passe-Partout (copie sur un résultat et dans l'historique, lien de liste ouvert via un autre établissement, lien trop long) ;
   lien « Installer l'extension » ; favori « Via ma fac » ; fenêtre de l'extension.
 - Les **tests d'intégration** interrogent vraiment NCBI (dont ECitMatch et la recherche par titre), doi.org et Crossref : à lancer à la main.
 

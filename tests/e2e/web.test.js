@@ -5,8 +5,10 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { STORE_URL } from '../../src/core/index.js';
+import { PAGES_URL, STORE_URL } from '../../src/core/index.js';
+import { proxyOf } from '../catalog.js';
 import { SCIENCEDIRECT_URL } from '../fixtures.js';
+import { LONG_ARTICLES } from '../fixtures-long-list.js';
 import { REFS } from '../fixtures-references.js';
 import { CHROME, settingsFor, startSuite } from './harness.js';
 import { LONG_LIST, RECORDS } from './mocks.js';
@@ -302,13 +304,13 @@ test('accès libre : bouton « Accès libre (PMC) » sur la ligne et dans l’hi
     await app.paste('PMID: 36424894');
     await app.settled(1);
     const [row] = await app.rows();
-    assert.deepEqual(row.buttons, ['Ouvrir', 'Accès libre (PMC)', 'Sans proxy']);
+    assert.deepEqual(row.buttons, ['Ouvrir', 'Accès libre (PMC)', 'Sans proxy', 'Copier un lien Passe-Partout']);
     await app.clickText('Accès libre (PMC)', '#result');
     await app.wait(`document.querySelector('#result li')?.classList.contains('status-opened')`);
     assert.deepEqual(await app.tabs(1), ['https://pmc.ncbi.nlm.nih.gov/articles/PMC10205912/']);
     await app.click('#tab-history');
     await app.wait(`document.querySelectorAll('#history-list li.history-item').length === 1`);
-    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('#history-list .item-actions > button')].map((b) => b.textContent)`), ['Rouvrir', 'Accès libre (PMC)', 'Copier le lien propre']);
+    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('#history-list .item-actions > button')].map((b) => b.textContent)`), ['Rouvrir', 'Accès libre (PMC)', 'Copier le lien propre', 'Copier un lien Passe-Partout']);
     assert.equal((await app.stored('history'))[0].pmc, 'PMC10205912');
   }));
 
@@ -366,6 +368,85 @@ test('favori « Via ma fac » : il se glisse, ne s’exécute pas ici, et renvoi
     assert.match(await app.text('#bookmarklet-settings'), /Sur téléphone : copiez le code/);
   });
 });
+
+// ---------- Lien Passe-Partout : à envoyer à un collègue, il s'ouvre via son établissement à lui ----------
+
+const COPIED = /^Lien copié : il s’ouvrira via l’établissement de la personne qui le reçoit\./;
+const notice = (app, id = 'notice') => app.wait(`document.querySelector('#${id}:not([hidden])')?.innerText`);
+
+test('« Copier un lien Passe-Partout » : sur un résultat, puis dans l’historique', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    // DOI à parenthèses : elles sont encodées dans le lien.
+    const link = `${PAGES_URL}?url=10.1016/s0022-5347%2817%2931673-7`;
+    await app.paste(NELSON.doi);
+    await app.settled(1);
+    assert.deepEqual((await app.rows())[0].buttons, ['Ouvrir', 'Sans proxy', 'Copier un lien Passe-Partout']);
+    await app.clickText('Copier un lien Passe-Partout', '#result');
+    assert.match(await notice(app), COPIED);
+    assert.deepEqual(await app.copied(), [link]);
+    // Rien de plus n'est parti : ni mesure d'audience, ni appel à un service.
+    const before = app.external.length;
+    // L'article ouvert : le même lien se copie depuis l'historique.
+    await app.enter();
+    assert.deepEqual(await app.tabs(1), [UB + urlOf(NELSON.doi)]);
+    await app.click('#tab-history');
+    await app.wait(`document.querySelectorAll('#history-list li.history-item').length === 1`);
+    await app.clickText('Copier un lien Passe-Partout', '#history-list');
+    assert.match(await notice(app, 'export-status'), COPIED);
+    assert.deepEqual(await app.copied(), [link, link]);
+    assert.ok(app.external.slice(before).every((r) => !r.url.includes('goatcounter')));
+    // Ni établissement ni proxy dans le lien.
+    assert.doesNotMatch(link, /etab=|docelec|login/);
+  }));
+
+test('« Copier un lien vers cette liste » : le lien, ouvert par un collègue, redonne la liste via son établissement', { skip }, async () => {
+  let link;
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    await app.paste([NELSON.doi, 'PMID: 39739061', `https://doi.org/${BJUI}`].join('\n'));
+    await app.settled(3);
+    assert.equal(await app.text('[data-focus-id="share-list"]'), 'Copier un lien vers cette liste');
+    await app.click('[data-focus-id="share-list"]');
+    assert.match(await notice(app), COPIED);
+    [link] = await app.copied();
+    assert.equal(link, `${PAGES_URL}?text=doi:10.1016/s0022-5347%2817%2931673-7%0Adoi:10.1007/s00345-024-05417-z%0Adoi:${BJUI}`);
+  });
+  const query = new URL(link).search;
+  const dois = [NELSON.doi, '10.1007/s00345-024-05417-z', BJUI];
+  // Le collègue est dans un autre établissement : la liste s'ouvre via le sien.
+  const amu = proxyOf('amu').template.replace('{url}', '');
+  await scenario({ path: query, settings: settingsFor('amu'), audience: false }, async (app) => {
+    await app.settled(3);
+    assert.deepEqual((await app.rows()).map((r) => r.badge), ['DOI', 'DOI', 'DOI']);
+    assert.equal(await app.evaluate('location.hostname'), 'localhost'); // une liste ne part jamais toute seule
+    await app.click('[data-focus-id="open-all"]');
+    assert.deepEqual([...(await app.tabs(3))].sort(), dois.map((doi) => amu + urlOf(doi)).sort());
+    assert.ok(!hosts(app).some((h) => h.includes('u-bordeaux')));
+  });
+  // Première visite : il choisit son établissement, puis la liste s'affiche.
+  await scenario({ path: query, audience: false }, async (app) => {
+    assert.equal(await app.visible('#panel-choose'), true);
+    await app.click('#btn-choose');
+    await app.settled(3);
+    assert.deepEqual((await app.rows()).map((r) => r.badge), ['DOI', 'DOI', 'DOI']);
+  });
+});
+
+test('lien de liste trop long : la fenêtre le dit et propose un lien vers les premiers articles', { skip }, () =>
+  scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    const all = [...LONG_ARTICLES.map(([, doi]) => doi), ...LONG_LIST.map(([, doi]) => doi)];
+    await app.paste(all.join('\n'));
+    await app.settled(all.length);
+    await app.click('[data-focus-id="share-list"]');
+    const text = await notice(app);
+    const [, fits] = text.match(/Liste trop longue pour un seul lien\. Un lien ne dépasse pas 1.800 caractères : il peut contenir (\d+) des 77 articles\./) ?? [];
+    assert.ok(Number(fits) > 60 && Number(fits) < 77, text);
+    assert.deepEqual(await app.copied(), []);
+    await app.click('[data-focus-id="share-list-short"]');
+    assert.match(await app.wait(`/Lien copié/.test(document.querySelector('#notice')?.innerText ?? '') && document.querySelector('#notice').innerText`), new RegExp(`Le lien contient les ${fits} premiers articles de la liste`));
+    const [short] = await app.copied();
+    assert.ok(short.length <= 1800, String(short.length));
+    assert.equal(new URL(short).searchParams.get('text').split('\n').length, Number(fits));
+  }));
 
 // ---------- Références sans DOI : la recherche ne part qu'après validation ----------
 
@@ -439,7 +520,7 @@ test('titre seul : proposé sans rien envoyer ; « Chercher ce titre » le trouv
     await app.clickText('Chercher ce titre', '#result');
     await app.wait(SURE);
     const [found] = await app.rows();
-    assert.deepEqual([found.badge, found.title, found.buttons], ['Titre', TITLE, ['Ouvrir', 'Ce n’est pas ça', 'Chercher sur PubMed']]);
+    assert.deepEqual([found.badge, found.title, found.buttons], ['Titre', TITLE, ['Ouvrir', 'Ce n’est pas ça', 'Copier un lien Passe-Partout', 'Chercher sur PubMed']]);
     assert.match(found.status, /^Sûr.*Trouvé via PubMed/);
     assert.match(await app.text('#result li.item-ref'), /Eur Urol · 2025/);
     // PubMed a suffi : une seule recherche, dans les titres, et rien chez Crossref.

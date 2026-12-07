@@ -431,6 +431,7 @@ body.web #result .items:not(.single) {
 
 .history-item .item-actions {
   grid-column: 2;
+  justify-content: flex-start;
 }
 
 .history-item .pick,
@@ -516,8 +517,24 @@ body.web #result .items:not(.single) {
 
 .item-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
   align-items: center;
+}
+
+/* Résultats : le titre garde près de la moitié de la largeur ; les boutons en trop passent à la ligne, à droite. */
+#result .item {
+  grid-template-columns: auto minmax(45%, 1fr) auto;
+}
+
+/* Fenêtre de l'extension (440 px) : les boutons d'une ligne passent sous le titre. */
+body.popup #result .item {
+  grid-template-columns: auto 1fr;
+}
+
+body.popup #result .item .item-actions {
+  grid-column: 1 / -1;
 }
 
 .badge {
@@ -565,15 +582,13 @@ body.web #result .items:not(.single) {
   opacity: 0.6;
 }
 
-/* Références sans DOI : trois boutons, sur leur propre ligne. */
-.item-ref {
+/* Références sans DOI : leurs boutons, sur leur propre ligne. */
+#result .item-ref {
   grid-template-columns: auto 1fr;
 }
 
 .item-ref .item-actions {
   grid-column: 1 / -1;
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 /* Favori « Via ma fac » : un lien à glisser dans la barre de favoris. */
@@ -696,6 +711,10 @@ body.web #result .items:not(.single) {
 .confirm {
   display: flex;
   gap: 6px;
+}
+
+.list-share {
+  margin: 8px 0 0;
 }
 
 .tip {

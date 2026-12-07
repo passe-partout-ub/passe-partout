@@ -5,6 +5,7 @@
  *   - les appels aux API reçoivent les réponses de tests/e2e/mocks.js ;
  *   - les onglets ouverts et les départs vers une autre page sont relevés (leur adresse), jamais suivis ;
  *   - chaque test a son propre contexte de navigation : stockage vierge, comme une première visite.
+ *   - le presse-papiers de l'ordinateur n'est ni lu ni modifié : ce que la page copie est relevé dans window.__copied.
  * Les clics et la touche Entrée sont de vrais événements d'entrée : Chrome les traite comme ceux d'une personne.
  */
 import { join } from 'node:path';
@@ -50,6 +51,14 @@ async function simulateNetwork(page, isLocal) {
   });
   return external;
 }
+
+/** Presse-papiers simulé dans la page : vide à la lecture ; chaque copie s'ajoute à window.__copied. */
+const FAKE_CLIPBOARD = `(() => {
+  const copied = [];
+  Object.defineProperty(window, '__copied', { value: copied });
+  const fake = { writeText: async (text) => { copied.push(String(text)); }, readText: async () => '' };
+  try { Object.defineProperty(navigator, 'clipboard', { value: fake, configurable: true }); } catch { /* sans importance */ }
+})();`;
 
 /** Gestes et lectures communs à une page de l'application (version web ou fenêtre de l'extension). */
 function drive(page) {
@@ -170,6 +179,7 @@ export async function startSuite({ extensions = false } = {}) {
       await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     }
     const external = await simulateNetwork(page, (url) => url.startsWith(base));
+    await page.addInitScript(FAKE_CLIPBOARD);
     const stored = { settings, history, ghost: ghost || null };
     const seed = Object.entries(stored)
       .filter(([, value]) => value != null)
@@ -194,6 +204,8 @@ export async function startSuite({ extensions = false } = {}) {
       opened,
       /** Attend que la page ait ouvert ce nombre d'onglets, puis rend leurs adresses. */
       tabs: (count) => waitTabs(opened, count),
+      /** Textes copiés par la page depuis son chargement (le presse-papiers de l'ordinateur n'est pas touché). */
+      copied: () => helpers.evaluate('window.__copied'),
       /** Valeur enregistrée dans le navigateur (réglages, historique…). */
       stored: (key) => helpers.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(PREFIX + key)}) ?? 'null')`),
       errors,
@@ -235,6 +247,7 @@ export async function startSuite({ extensions = false } = {}) {
     const page = await browser.newPage({ width: 520, height: 700 });
     known.add(page.targetId);
     const external = await simulateNetwork(page, (url) => url.startsWith('chrome-extension://'));
+    await page.addInitScript(FAKE_CLIPBOARD);
     const errors = [];
     page.on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text ?? 'erreur'));
     await page.goto(`chrome-extension://${id}/${path}`);

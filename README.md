@@ -76,9 +76,22 @@ Avec l'extension, le **clic droit** propose aussi :
 - « Rouvrir avec… » un autre de vos établissements ;
 - « Copier le lien sans proxy », sur une page proxifiée.
 
-L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir », « Avec… » et « Copier le lien propre » (rien en mode fantôme).
+L'onglet **Historique** garde vos 100 derniers articles, avec « Rouvrir », « Avec… », « Copier le lien propre » et
+« Copier un lien Passe-Partout » (rien en mode fantôme).
 
 Le bouton **Info**, en haut de la fenêtre, ouvre « Comment ça marche, en détail » : le PDF sur ordinateur, la page web sur téléphone.
+
+### Envoyer un article à un collègue
+
+**Copier un lien Passe-Partout**, sur chaque article (résultat, historique, page en cours dans l'extension), copie un lien vers la
+version web qui désigne l'article par son DOI (sinon son PMID, sinon son lien d'origine), par exemple
+`https://passe-partout-ub.github.io/passe-partout/?url=10.1111/bju.16637`. Votre collègue l'ouvre : l'article passe par **son**
+établissement à lui (à sa première visite, il choisit le sien). Le lien ne contient ni votre établissement, ni lien proxifié,
+ni paramètre de suivi.
+
+Pour plusieurs articles : **Copier un lien vers cette liste**, sous une liste de résultats, ou dans l'historique après avoir coché
+des articles. Un lien ne dépasse pas 1 800 caractères, soit plusieurs dizaines d'articles : au-delà, Passe-Partout le dit et
+propose de s'en tenir aux premiers.
 
 ### Favori « Via ma fac » (sans rien installer)
 
@@ -303,7 +316,8 @@ La référence est incomplète, abrégée autrement, ou l'article n'est pas inde
 
 **Le lien que j'ai envoyé à un collègue ne marche pas chez lui.**
 Vous avez sans doute envoyé un lien proxifié : il passe par votre établissement et demande vos identifiants.
-Envoyez plutôt le **lien propre** : clic droit « Copier le lien sans proxy », ou « Copier le lien propre » dans la fenêtre ou l'historique.
+Envoyez plutôt un **lien Passe-Partout** (« Copier un lien Passe-Partout ») : il s'ouvre via l'établissement de votre collègue.
+Ou le **lien propre** : clic droit « Copier le lien sans proxy », ou « Copier le lien propre » dans la fenêtre ou l'historique.
 Si votre collègue utilise Passe-Partout, il peut aussi coller votre lien tel quel : l'article est rouvert via son établissement à lui.
 
 **J'ai collé un lien qui passe par le proxy d'un autre établissement.**
