@@ -7,9 +7,11 @@
  * cette adresse. Il n'envoie rien ailleurs, et ne touche ni au contenu de la page ni aux cookies.
  */
 import { templateHost } from './proxy.js';
+import { plural, t } from './i18n/index.js';
 
-const NOT_A_PAGE = 'Passe-Partout : cette page ne peut pas passer par le proxy.';
-const ALREADY = 'Passe-Partout : cette page passe déjà par votre établissement.';
+// Messages du favori, dans la langue de l'interface au moment où il est fabriqué.
+const NOT_A_PAGE = () => t('bookmarklet.passePartoutCettePageNe');
+const ALREADY = () => t('bookmarklet.passePartoutCettePagePasse');
 
 /**
  * Code du favori pour un proxy { template, hostSuffix, extraHosts }, ou null si le modèle est inutilisable.
@@ -27,8 +29,8 @@ export function bookmarkletCode(proxy) {
   return [
     '(function(){',
     `var u=location.href,h=location.hostname.toLowerCase(),p=${JSON.stringify([...new Set(hosts)])},i;`,
-    `if(!/^https?:$/.test(location.protocol)){alert(${JSON.stringify(NOT_A_PAGE)});return}`,
-    `for(i=0;i<p.length;i++){if(h===p[i]||h.slice(-p[i].length-1)==="."+p[i]){alert(${JSON.stringify(ALREADY)});return}}`,
+    `if(!/^https?:$/.test(location.protocol)){alert(${JSON.stringify(NOT_A_PAGE())});return}`,
+    `for(i=0;i<p.length;i++){if(h===p[i]||h.slice(-p[i].length-1)==="."+p[i]){alert(${JSON.stringify(ALREADY())});return}}`,
     `location.href=${JSON.stringify(prefix)}+${address}${suffix ? `+${JSON.stringify(suffix)}` : ''};`,
     '})();',
   ].join('');

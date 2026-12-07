@@ -7,8 +7,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { applyContactBlocks } from '../../scripts/lib/blocks.mjs';
-import { CONTACT_EMAIL, STORE_URL } from '../../src/core/index.js';
+import { CONTACT_EMAIL, DICTIONARIES, STORE_URL } from '../../src/core/index.js';
 import { DATA } from '../catalog.js';
+import { t } from '../../src/core/index.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -41,7 +42,9 @@ test('lien du Chrome Web Store : une constante, la même partout', () => {
 });
 
 test('version web : « Installer l’extension » sur ordinateur seulement ; rien dans l’extension', () => {
-  assert.match(read('src/ui/app.js'), /<a id="store-link" target="_blank" rel="noopener" hidden>Installer l’extension<\/a>/);
+  // Le texte du lien vient du dictionnaire (français et anglais).
+  assert.match(read('src/ui/app.js'), /<a id="store-link" target="_blank" rel="noopener" hidden>\$\{x\('tpl\.installExtension'\)\}<\/a>/);
+  assert.equal(DICTIONARIES.fr['tpl.installExtension'], t('tpl.installExtension'));
   assert.match(read('src/web/platform.js'), /storeUrl: window\.matchMedia\('\(pointer: coarse\)'\)\.matches \? null : STORE_URL/);
   // L'extension ne propose pas de s'installer elle-même.
   assert.doesNotMatch(read('src/extension/platform.js'), /storeUrl/);
@@ -63,7 +66,9 @@ test('fiche du Store : une seule version des textes', () => {
   assert.ok(compareVersions(ficheVersion, version) <= 0, `fiche en ${ficheVersion}, code en ${version}`);
   // Résumé : celui du paquet, 132 caractères au plus.
   const summary = block('Résumé');
-  assert.equal(summary, manifest.description);
+  // Le résumé est la description du manifeste, tirée du dictionnaire français.
+  assert.equal(manifest.description, '__MSG_extDescription__');
+  assert.equal(summary, DICTIONARIES.fr['manifest.description']);
   assert.ok(summary.length <= 132, String(summary.length));
   // Description : signée, sans liste de noms d'établissements, dans la limite du Store.
   const description = block('Description');
@@ -95,7 +100,7 @@ test('passages liés à l’adresse de contact de l’outil : publiés seulement
   const sample = 'A<!-- contact:oui -->, avec<!-- contact:non -->, sans<!-- contact:fin -->. B<!-- contact:oui --> plus<!-- contact:fin -->.';
   assert.equal(applyContactBlocks(sample, true), 'A, avec. B plus.');
   assert.equal(applyContactBlocks(sample, false), 'A, sans. B.');
-  for (const page of ['confidentialite.html', 'info.html']) {
+  for (const page of ['confidentialite.html', 'privacy.html', 'info.html']) {
     const source = read('src/web/' + page);
     // Marques équilibrées : aucune ne reste après le build, dans un cas comme dans l'autre.
     for (const has of [true, false]) assert.doesNotMatch(applyContactBlocks(source, has), /contact:(?:oui|non|fin)/, page);

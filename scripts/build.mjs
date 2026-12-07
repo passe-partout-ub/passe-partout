@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { applyContactBlocks } from './lib/blocks.mjs';
 import { trackingTraces } from './lib/no-tracking.mjs';
 import { createZip, readZip } from './lib/zip.mjs';
-import { CONTACT_EMAIL, createCatalog, establishmentProxy, proxyPermissionOrigins, STORE_URL } from '../src/core/index.js';
+import { CONTACT_EMAIL, createCatalog, DICTIONARIES, establishmentProxy, proxyPermissionOrigins, STORE_URL } from '../src/core/index.js';
 import { renderHtml, updateReadme } from './liste-etablissements.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -92,7 +92,7 @@ if (!repoUrl) console.warn('⚠ package.json n’a pas de champ « repository »
 const storeSheet = await readFile(join(root, 'store', 'fiche-chrome-web-store.md'), 'utf8').catch(() => '');
 const sheetVersion = storeSheet.match(/\*\*version (\d+\.\d+\.\d+)\*\*/)?.[1];
 if (sheetVersion && sheetVersion !== version) console.warn(`ℹ La fiche du Store (store/fiche-chrome-web-store.md) est celle de la ${sheetVersion} : à mettre à jour avant d’envoyer la ${version}.`);
-for (const page of ['index.html', 'confidentialite.html', 'telephone.html', 'info.html']) {
+for (const page of ['index.html', 'confidentialite.html', 'privacy.html', 'telephone.html', 'info.html']) {
   await replaceTokens(join(docs, page), { '%VERSION%': version, '%REPO_URL%': repoUrl || 'https://github.com', '%STORE_URL%': STORE_URL, '%CONTACT_EMAIL%': CONTACT_EMAIL });
   // Passages qui ne valent que si l'adresse de contact de l'outil est renseignée (Unpaywall, signalement par e-mail).
   await writeFile(join(docs, page), applyContactBlocks(await readFile(join(docs, page), 'utf8'), !!CONTACT_EMAIL));
@@ -133,6 +133,13 @@ manifest.version = version;
 const catalogForManifest = createCatalog(JSON.parse(await readFile(join(src, 'core', 'data', 'proxys-france.json'), 'utf8')));
 manifest.optional_host_permissions = proxyPermissionOrigins(catalogForManifest.list.map(establishmentProxy));
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+// Nom et description du manifeste dans les deux langues (« default_locale » : fr), tirés des dictionnaires de l'interface.
+for (const [lang, dictionary] of Object.entries(DICTIONARIES)) {
+  const dir = join(extDir, '_locales', lang);
+  await mkdir(dir, { recursive: true });
+  const messages = { extName: { message: dictionary['manifest.name'] }, extDescription: { message: dictionary['manifest.description'] } };
+  await writeFile(join(dir, 'messages.json'), `${JSON.stringify(messages, null, 2)}\n`);
+}
 await replaceTokens(join(extDir, 'popup.html'), { '%VERSION%': version });
 
 const extFiles = await listFiles(extDir);

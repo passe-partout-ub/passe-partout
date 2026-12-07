@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { directUrl, exhaustedNotice, nextProxy, planFallback, proxyChain, proxyForUrl, reopenWith } from '../../src/core/index.js';
 import { KNOWN, proxyOf } from '../catalog.js';
 import { SCIENCEDIRECT_URL } from '../fixtures.js';
+import { t } from '../../src/core/index.js';
 
 const UB = proxyOf('u-bordeaux');
 const INSB = proxyOf('cnrs-insb');
@@ -70,15 +71,15 @@ test('fin de liste : texte neutre et lien d’origine pour « Ouvrir sans proxy 
   assert.equal(one.exhausted, true);
   const notice = exhaustedNotice(one, { count: 1, known: KNOWN });
   assert.equal(notice.action, 'exhausted');
-  assert.equal(notice.text, 'Votre établissement ne couvre pas ce site.');
+  assert.equal(notice.text, t('fallback.votreEtablissementNeCouvrePas'));
   assert.equal(notice.direct, 'https://www.sciencedirect.com/');
-  assert.equal(notice.directLabel, 'Ouvrir sans proxy');
+  assert.equal(notice.directLabel, t('fallback.ouvrirSansProxy'));
   assert.match(notice.note, /ouvrez-le sans proxy/);
   // Plusieurs établissements, tous essayés.
   const all = planFallback({ pageUrl: 'https://insb.bib.cnrs.fr/login?url=https://www.sciencedirect.com/', chain: [UB, INSB], known: KNOWN, tried: ['u-bordeaux'] });
   assert.equal(all.exhausted, true);
   const several = exhaustedNotice(all, { count: 2, known: KNOWN });
-  assert.equal(several.text, 'Aucun de vos établissements ne couvre ce site.');
+  assert.equal(several.text, t('fallback.aucunDeVosEtablissementsNe'));
   assert.equal(several.direct, 'https://www.sciencedirect.com/');
   // Neutre : le même texte pour tout le monde, sans nom d'établissement ni de catalogue.
   for (const n of [notice, several]) assert.doesNotMatch(`${n.text} ${n.note}`, /babord|bordeaux|\bUB\b/i);

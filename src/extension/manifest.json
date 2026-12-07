@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Passe-Partout",
+  "name": "__MSG_extName__",
   "short_name": "Passe-Partout",
+  "default_locale": "fr",
   "version": "1.5.0",
-  "description": "Ouvrez vos liens, DOI et PMID via le proxy de votre établissement (plus de 100 en France). Outil non officiel.",
+  "description": "__MSG_extDescription__",
   "author": "Alex B",
   "homepage_url": "https://github.com/passe-partout-ub/passe-partout",
   "minimum_chrome_version": "116",

@@ -18,6 +18,7 @@ import { proxify } from './proxy.js';
 import { recordFromCrossref, recordFromPubmed } from './ris.js';
 import { candidateFromPubmed, pubmedTitleTerm, rankTitleCandidates, scoreTitleCandidate } from './title.js';
 import { isFreeUrl, pubmedUrl, toUrl } from './urls.js';
+import { plural, t } from './i18n/index.js';
 
 export const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
 export const NCBI_TOOL = 'passe-partout';
@@ -399,7 +400,7 @@ export function createResolver(options = {}) {
       }
     }
     if (r.notFound) {
-      return { status: 'notfound', url: doiUrl(doi), proxy: false, doi, title: knownTitle, message: 'Ce DOI est inconnu de doi.org.' };
+      return { status: 'notfound', url: doiUrl(doi), proxy: false, doi, title: knownTitle, message: t('resolve.ceDoiEstInconnuDe') };
     }
     // Unpaywall n'est interrogé que si l'article passe par le proxy : un site gratuit n'en a pas besoin.
     const oaPromise = contactEmail && needsProxy(r.url) ? oaFor(used) : null;
@@ -411,7 +412,7 @@ export function createResolver(options = {}) {
       doi: used,
       title: title ?? null,
       via: r.via,
-      message: r.via === 'fallback' ? "Adresse de l'éditeur introuvable : passage par doi.org." : null,
+      message: r.via === 'fallback' ? t('resolve.adresseDeLEditeurIntrouvable') : null,
     };
     // Le titre n'est pas encore arrivé (Crossref n'accepte que peu d'appels à la fois) : il complétera le résultat.
     if (title === undefined) result.titlePending = true;
@@ -445,7 +446,7 @@ export function createResolver(options = {}) {
     if (same) return { ...r, pmid: item.pmid, ...(summary.pmc ? freePmc(summary, nowMs()) : { pmc: known.pmc }) };
     // Identifiants venus de lignes voisines : le PMID et le PMCID ne sont gardés que si PubMed les confirme.
     if (item.checkPmid) {
-      const message = summary?.doi ? `Le PMID ${item.pmid}, collé sur la ligne voisine, désigne un autre article : collez-le seul pour l’ouvrir.` : r.message;
+      const message = summary?.doi ? t('resolve.lePmidColleSurLa', { 0: item.pmid }) : r.message;
       return { ...r, pmid: null, pmc: null, message };
     }
     // Même ligne, sans confirmation de PubMed (pas de réponse à temps) : on garde ce que dit la citation.
@@ -457,10 +458,10 @@ export function createResolver(options = {}) {
     try {
       summary = await summaryFor(pmid);
     } catch {
-      return { status: 'error', url: pubmedUrl(pmid), proxy: false, pmid, message: "PubMed n'a pas répondu : ouverture de la page PubMed." };
+      return { status: 'error', url: pubmedUrl(pmid), proxy: false, pmid, message: t('resolve.pubmedNAPasRepondu') };
     }
     if (!summary) {
-      return { status: 'notfound', url: pubmedUrl(pmid), proxy: false, pmid, message: 'Ce PMID est inconnu de PubMed.' };
+      return { status: 'notfound', url: pubmedUrl(pmid), proxy: false, pmid, message: t('resolve.cePmidEstInconnuDe') };
     }
     if (summary.doi) {
       const r = await resolveDoi(summary.doi, null, summary.title);
@@ -483,7 +484,7 @@ export function createResolver(options = {}) {
       ...freePmc(summary, nowMs()),
       doi: summary.doi,
       title: summary.title,
-      message: "Pas de lien vers l'éditeur : ouverture de la page PubMed.",
+      message: t('resolve.pasDeLienVersL'),
     };
   }
 
@@ -495,7 +496,7 @@ export function createResolver(options = {}) {
         return { status: 'proxied', url: item.url, proxy: false, cleanUrl: item.cleanUrl ?? null, doi: item.doi ?? null };
       case 'foreign':
         // Lien proxifié par un autre site, article d'origine introuvable : seulement après « Ouvrir quand même ».
-        return { status: 'foreign', url: item.url, proxy: false, host: item.host, message: 'Article d’origine introuvable : rien n’est ouvert automatiquement.' };
+        return { status: 'foreign', url: item.url, proxy: false, host: item.host, message: t('resolve.articleDOrigineIntrouvableRien') };
       case 'free':
         return { status: 'free', url: item.url, proxy: false, pmc: item.pmc ?? null, doi: item.doi ?? null };
       case 'doi':
@@ -505,7 +506,7 @@ export function createResolver(options = {}) {
       case 'ref':
         return resolveRef(item);
       default:
-        throw new Error(`Type inconnu : ${item.kind}`);
+        throw new Error(t('resolve.typeInconnu', { 0: item.kind }));
     }
   }
 
@@ -522,7 +523,7 @@ export function createResolver(options = {}) {
       const p = resolveUncached(item).catch((err) => ({
         status: 'error',
         ...fallbackFor(item),
-        message: `Erreur : ${err?.message || err}`,
+        message: t('resolve.erreur', { 0: err?.message || err }),
       }));
       p.then((res) => {
         if (res.status === 'error') resolutions.delete(item.key);
@@ -638,7 +639,7 @@ export function createResolver(options = {}) {
         index,
         url: pubmedSearchUrl(item.citation),
         proxy: false,
-        message: rejected ? 'Plus d’autre candidat : cherchez sur PubMed.' : 'Aucun article correspondant trouvé.',
+        message: rejected ? t('resolve.plusDAutreCandidatCherchez') : t('resolve.aucunArticleCorrespondantTrouve'),
       };
     }
     const r = await resolveDoi(candidate.doi, null, candidate.title);
@@ -664,7 +665,7 @@ export function createResolver(options = {}) {
     try {
       candidates = await crossrefCandidates(item.citation);
     } catch {
-      return { ...fallbackFor(item), status: 'error', message: 'Crossref n’a pas répondu : réessayez, ou cherchez sur PubMed.' };
+      return { ...fallbackFor(item), status: 'error', message: t('resolve.crossrefNAPasRepondu') };
     }
     return resolveCandidate(item, candidates, 0, 'crossref');
   }
@@ -714,12 +715,12 @@ export function createResolver(options = {}) {
         crossrefAsked,
         url: pubmedSearchUrl(item.citation),
         proxy: false,
-        message: rejected ? 'Plus d’autre candidat : cherchez sur PubMed.' : 'Aucun article ne porte ce titre, ni un titre proche.',
+        message: rejected ? t('resolve.plusDAutreCandidatCherchez') : t('resolve.aucunArticleNePorteCe'),
       };
     }
     // Un article de PubMed garde son PMID (et sa version libre dans PubMed Central) ; un article de Crossref passe par son DOI.
     const r = candidate.pmid ? await resolvePmid(candidate.pmid) : await resolveDoi(candidate.doi, null, candidate.title);
-    const note = candidate.ambiguous ? 'Plusieurs articles portent ce titre : vérifiez la revue et l’année.' : null;
+    const note = candidate.ambiguous ? t('resolve.plusieursArticlesPortentCeTitre') : null;
     return {
       ...r,
       kind: 'ref',
@@ -759,7 +760,7 @@ export function createResolver(options = {}) {
     }
     const candidates = rankTitleCandidates([...fromPubmed, ...fromCrossref]);
     if (!candidates.length && crossrefDown) {
-      const message = pubmedDown ? 'PubMed et Crossref n’ont pas répondu : réessayez dans un instant.' : 'Crossref n’a pas répondu : réessayez, ou cherchez sur PubMed.';
+      const message = pubmedDown ? t('resolve.pubmedEtCrossrefNOnt') : t('resolve.crossrefNAPasRepondu');
       return { ...fallbackFor(item), status: 'error', message };
     }
     return titleResult(item, candidates, 0, { crossrefAsked: !crossrefDown });
@@ -783,7 +784,7 @@ export function createResolver(options = {}) {
         return resolveCandidate(item, others, 0, 'crossref', true);
       }
       return resolveCandidate(item, current?.candidates ?? [], (current?.index ?? 0) + 1, 'crossref');
-    })().catch(() => ({ ...fallbackFor(item), status: 'error', message: 'Crossref n’a pas répondu.' }));
+    })().catch(() => ({ ...fallbackFor(item), status: 'error', message: t('resolve.crossrefNAPasRepondu2') }));
     resolutions.set(item.key, promise);
     promise.then((res) => {
       // Une erreur n'est pas gardée en mémoire : une nouvelle recherche pourra réussir.

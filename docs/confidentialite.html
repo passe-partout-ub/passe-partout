@@ -10,7 +10,8 @@
   </head>
   <body class="doc">
     <h1>Politique de confidentialité de Passe-Partout</h1>
-    <p class="muted">Extension Chrome et version web · dernière mise à jour : 6 décembre 2026 · version 1.5.0</p>
+    <p class="muted">Extension Chrome et version web · dernière mise à jour : 7 décembre 2026 · version 1.5.0 ·
+      <a href="privacy.html" lang="en">English version</a></p>
     <p><strong>Passe-Partout est un outil non officiel, sans lien avec les établissements cités</strong> (universités, écoles,
       organismes de recherche, bibliothèques). Il transforme vos liens d'articles, DOI et PMID en liens qui passent par le proxy
       documentaire de votre établissement, puis les ouvre.</p>
@@ -31,7 +32,7 @@
     <h2>Données conservées sur votre ordinateur</h2>
     <ul>
       <li><strong>Établissement choisi et réglages</strong> : vos établissements dans l'ordre de priorité, vos éventuels proxys personnalisés
-        (nom, modèle d'URL, suffixe d'hôte, page de connexion) et le choix de la bascule automatique.
+        (nom, modèle d'URL, suffixe d'hôte, page de connexion), le choix de la bascule automatique et la langue de l'interface, si vous en avez choisi une.
         Dans l'extension, ils sont enregistrés avec <code>chrome.storage.sync</code> : si la synchronisation de Chrome est activée,
         Chrome les recopie sur vos autres ordinateurs connectés au même compte ; sinon, ils restent sur cet ordinateur.
         Dans la version web, ils restent dans le stockage local du navigateur. Les deux sont indépendants.</li>
@@ -45,7 +46,8 @@
         ordinateur seulement (<code>chrome.storage.local</code> pour l'extension, stockage local du navigateur pour la version web) :
         Chrome ne la recopie jamais sur vos autres ordinateurs. Elle se consulte et s'efface dans les Réglages, rubrique « Sites mémorisés »
         (« Oublier », « Tout oublier »). Retirer un établissement efface ses lignes. Rien n'y est écrit en mode fantôme.</li>
-      <li>Le <strong>lien prêt à l'emploi</strong> (<code>?etab=…</code>) ne contient que l'identifiant public de l'établissement, jamais de donnée personnelle.</li>
+      <li>Le <strong>lien prêt à l'emploi</strong> (<code>?etab=…</code>) ne contient que l'identifiant public de l'établissement, jamais de donnée personnelle.
+        Un lien peut aussi fixer la langue (<code>?lang=en</code>).</li>
     </ul>
 
     <h2 id="mode-fantome">Mode fantôme</h2>
@@ -151,8 +153,8 @@
 
     <h2>Presse-papiers</h2>
     <p>Le presse-papiers est lu sur votre ordinateur, à l'ouverture de la fenêtre, pour pré-remplir la zone de saisie s'il contient un lien, un DOI ou un PMID.
-      Son contenu n'est jamais envoyé ailleurs, à l'exception des identifiants d'articles décrits ci-dessus ; une bibliographie sans identifiants
-      n'est pas pré-remplie.
+      Son contenu n'est jamais envoyé ailleurs, à l'exception des identifiants d'articles décrits ci-dessus ; une bibliographie sans identifiants,
+      ou un titre, n'est pas pré-remplie.
       L'écriture dans le presse-papiers sert uniquement aux boutons « Copier », à « Copier les identifiants pour Zotero » et à « Copier le lien sans proxy ».</p>
 
     <h2>Proxys des établissements et bascule automatique (extension)</h2>

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { batchConfirmLabel, batchLabel, OPEN_BATCH, planBatch } from '../../src/core/index.js';
 import { LONG_ARTICLES } from '../fixtures-long-list.js';
+import { t } from '../../src/core/index.js';
 
 // Clés d'éléments, comme les fabrique l'analyse : « pmid:<PMID> », pour des articles réels.
 const keys = (n) => LONG_ARTICLES.slice(0, n).map(([pmid]) => `pmid:${pmid}`);
@@ -48,7 +49,7 @@ test('17 articles : 15, puis « Ouvrir les 2 derniers »', () => {
   const second = planBatch(all, new Set(first.batch));
   assert.deepEqual(second.batch, all.slice(15));
   assert.equal(batchLabel(second), 'Ouvrir les 2 derniers');
-  assert.equal(batchLabel(planBatch(keys(16), new Set(keys(15)))), 'Ouvrir le dernier');
+  assert.equal(batchLabel(planBatch(keys(16), new Set(keys(15)))), t('batch.ouvrirLeDernier'));
 });
 
 test('un article déjà ouvert à la main n’est pas rouvert par le lot', () => {

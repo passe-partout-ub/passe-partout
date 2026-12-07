@@ -3,6 +3,8 @@
  * Un proxy peut suspendre un compte pour usage excessif, et un éditeur peut bloquer l'adresse du proxy
  * pour tout l'établissement : une bibliographie de 60 références ne doit pas ouvrir 60 onglets d'un coup.
  */
+import { plural, t } from './i18n/index.js';
+
 export const OPEN_BATCH = 15;
 
 /**
@@ -25,14 +27,14 @@ export function planBatch(keys, opened = new Set(), size = OPEN_BATCH) {
 /** Libellé du bouton, selon l'avancement : « Tout ouvrir (N) », « Ouvrir les 15 suivants », « Ouvrir les 4 derniers », « Tout rouvrir (N) ». */
 export function batchLabel(plan) {
   const k = plan.batch.length;
-  if (plan.restart) return `Tout rouvrir (${plan.total})`;
-  if (!plan.done) return `Tout ouvrir (${plan.total})`;
-  if (plan.left > 0) return `Ouvrir les ${k} suivants`;
-  return k === 1 ? 'Ouvrir le dernier' : `Ouvrir les ${k} derniers`;
+  if (plan.restart) return t('batch.toutRouvrir', { 0: plan.total });
+  if (!plan.done) return t('batch.toutOuvrir', { 0: plan.total });
+  if (plan.left > 0) return t('batch.ouvrirLesSuivants', { 0: k });
+  return k === 1 ? t('batch.ouvrirLeDernier') : t('batch.ouvrirLesDerniers', { 0: k });
 }
 
 /** Libellé du bouton de confirmation (premier clic, au-delà de 10 onglets). */
 export function batchConfirmLabel(plan) {
   const k = plan.batch.length;
-  return plan.left > 0 ? `Oui, ouvrir les ${k} premiers` : `Oui, ouvrir ${k} onglets`;
+  return plan.left > 0 ? t('batch.ouiOuvrirLesPremiers', { 0: k }) : t('batch.ouiOuvrirOnglets', { 0: k });
 }

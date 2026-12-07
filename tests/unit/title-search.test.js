@@ -23,6 +23,7 @@ import {
 import { KNOWN, UB } from '../catalog.js';
 import { REFS } from '../fixtures-references.js';
 import { CROSSREF_TITLE, PUBMED_ALL_FIELDS, PUBMED_TITLE, TITLES } from '../fixtures-titles.js';
+import { t } from '../../src/core/index.js';
 
 const options = { proxies: KNOWN, own: [UB] };
 const T = TITLES.scilipoti.title;
@@ -347,7 +348,7 @@ test('article très commenté : l’article d’abord ; « Ce n’est pas ça »
     ['10.1016/j.eururo.2020.04.017', 'à vérifier', 'crossref'],
     [null, 'introuvable', null],
   ]);
-  assert.equal(current.message, 'Plus d’autre candidat : cherchez sur PubMed.');
+  assert.equal(current.message, t('resolve.plusDAutreCandidatCherchez'));
   assert.match(current.url, /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/\?term=/);
   assert.equal(count('query.bibliographic'), 1);
 });
@@ -381,7 +382,7 @@ test('plusieurs articles du même titre : « à vérifier », avec un message', 
 test('aucun article de ce titre : « introuvable », et la recherche sur PubMed reste proposée', async () => {
   const { fetch, count } = api();
   const res = await createResolver({ fetch, ...quick }).resolveItem(itemFor('Bonjour, rien à ouvrir ici.'));
-  assert.deepEqual([res.status, res.confidence, res.message], ['notfound', 'introuvable', 'Aucun article ne porte ce titre, ni un titre proche.']);
+  assert.deepEqual([res.status, res.confidence, res.message], ['notfound', 'introuvable', t('resolve.aucunArticleNePorteCe')]);
   assert.equal(res.url, `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent('Bonjour, rien à ouvrir ici.')}`);
   assert.equal(isOpenable(res), false);
   assert.deepEqual([count('esearch.fcgi'), count('query.bibliographic')], [2, 1]);
@@ -396,7 +397,7 @@ test('pannes : PubMed seul en panne → Crossref ; les deux en panne → erreur,
   const resolver = createResolver({ fetch: bothDown.fetch, ...quick });
   const item = itemFor(T);
   const failed = await resolver.resolveItem(item);
-  assert.deepEqual([failed.status, failed.message], ['error', 'PubMed et Crossref n’ont pas répondu : réessayez dans un instant.']);
+  assert.deepEqual([failed.status, failed.message], ['error', t('resolve.pubmedEtCrossrefNOnt')]);
   assert.equal(isOpenable(failed), false);
   const before = bothDown.calls.length;
   await resolver.resolveItem(item);
@@ -404,7 +405,7 @@ test('pannes : PubMed seul en panne → Crossref ; les deux en panne → erreur,
 
   const crossrefDown = api({ pubmed: 'vide', crossref: false });
   const noAnswer = await createResolver({ fetch: crossrefDown.fetch, ...quick }).resolveItem(itemFor(T));
-  assert.deepEqual([noAnswer.status, noAnswer.message], ['error', 'Crossref n’a pas répondu : réessayez, ou cherchez sur PubMed.']);
+  assert.deepEqual([noAnswer.status, noAnswer.message], ['error', t('resolve.crossrefNAPasRepondu')]);
 });
 
 // ---------- Documentation ----------

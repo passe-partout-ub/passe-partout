@@ -5,13 +5,14 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { PAGES_URL, STORE_URL } from '../../src/core/index.js';
+import { DICTIONARIES, PAGES_URL, STORE_URL } from '../../src/core/index.js';
 import { proxyOf } from '../catalog.js';
 import { SCIENCEDIRECT_URL } from '../fixtures.js';
 import { LONG_ARTICLES } from '../fixtures-long-list.js';
 import { REFS } from '../fixtures-references.js';
 import { CHROME, settingsFor, startSuite } from './harness.js';
 import { LONG_LIST, RECORDS } from './mocks.js';
+import { t } from '../../src/core/index.js';
 
 const skip = CHROME ? false : 'Chrome introuvable : tests de bout en bout sautés';
 const UB = 'https://docelec.u-bordeaux.fr/login?url=';
@@ -92,7 +93,7 @@ test('3 bis. « ?etab=amu » avec d’autres réglages : rien n’est écrasé, 
 
 test('3 ter. « Garder mes réglages » n’est demandé qu’une fois ; « Remplacer mes réglages » remplace', { skip }, async () => {
   await scenario({ path: '?etab=amu', settings: settingsFor('u-bordeaux') }, async (app) => {
-    await app.clickText('Garder mes réglages', '#link-banner');
+    await app.clickText(t('app.garderMesReglages'), '#link-banner');
     await app.wait(`document.querySelector('#link-banner').hidden`);
     assert.deepEqual((await app.stored('settings')).proxies, [{ kind: 'establishment', id: 'u-bordeaux' }]);
     // Le même lien, rouvert : la question n'est plus posée, et le paramètre reste dans l'adresse.
@@ -103,7 +104,7 @@ test('3 ter. « Garder mes réglages » n’est demandé qu’une fois ; « Remp
     assert.match(await app.text('#primary-chip'), /UB/);
   });
   await scenario({ path: '?etab=univ-lille', settings: settingsFor('u-bordeaux') }, async (app) => {
-    await app.clickText('Remplacer mes réglages', '#link-banner');
+    await app.clickText(t('app.remplacerMesReglages'), '#link-banner');
     await app.wait(`document.querySelector('#link-banner').hidden`);
     assert.deepEqual((await app.stored('settings')).proxies, [{ kind: 'establishment', id: 'univ-lille' }]);
     assert.doesNotMatch(await app.text('#primary-chip'), /UB/);
@@ -170,7 +171,7 @@ test('7. « ?url= » avec un lien « /login?url= » d’un hôte inconnu : aucun
     assert.match(await app.wait(`document.querySelector('#notice:not([hidden])')?.innerText`), /Ce lien passe par site-quelconque\.example, et l’article d’origine est introuvable : rien n’a été ouvert/);
     const [row] = await app.rows();
     assert.equal(row.title, 'Lien qui passe par site-quelconque.example');
-    assert.deepEqual(row.buttons, ['Ouvrir quand même']);
+    assert.deepEqual(row.buttons, [t('app.ouvrirQuandMeme')]);
     assert.equal(await app.evaluate('location.hostname'), 'localhost');
     assert.deepEqual(departures(app), []);
     assert.deepEqual(await app.tabs(0), []);
@@ -198,7 +199,7 @@ test('8. lien proxifié d’un autre établissement : rouvert via le proxy princ
     const own = SCIENCEDIRECT_URL.replace('https://www.sciencedirect.com', 'https://www-sciencedirect-com.docelec.u-bordeaux.fr');
     await app.paste(own);
     await app.settled(1);
-    assert.equal((await app.rows())[0].status, 'Déjà proxifié : ouvert tel quel');
+    assert.equal((await app.rows())[0].status, t('app.dejaProxifieOuvertTelQuel'));
   }));
 
 test('9. mode fantôme : historique vide, aucun appel de mesure d’audience', { skip }, () =>
@@ -216,7 +217,7 @@ test('9. mode fantôme : historique vide, aucun appel de mesure d’audience', {
       // Activation, avec confirmation : l'historique existant est effacé.
       await app.click('#tab-settings');
       await app.click('#ghost-mode');
-      await app.clickText('Activer et effacer l’historique');
+      await app.clickText(t('app.activerEtEffacerLHistorique'));
       await app.wait(`!document.querySelector('#ghost-badge').hidden`);
       assert.deepEqual((await app.stored('history')) ?? [], []);
       const atActivation = audienceCalls(app);
@@ -304,13 +305,13 @@ test('accès libre : bouton « Accès libre (PMC) » sur la ligne et dans l’hi
     await app.paste('PMID: 36424894');
     await app.settled(1);
     const [row] = await app.rows();
-    assert.deepEqual(row.buttons, ['Ouvrir', 'Accès libre (PMC)', 'Sans proxy', 'Copier un lien Passe-Partout']);
-    await app.clickText('Accès libre (PMC)', '#result');
+    assert.deepEqual(row.buttons, ['Ouvrir', t('access.accesLibrePmc'), t('app.sansProxy'), t('app.copierUnLienPassePartout')]);
+    await app.clickText(t('access.accesLibrePmc'), '#result');
     await app.wait(`document.querySelector('#result li')?.classList.contains('status-opened')`);
     assert.deepEqual(await app.tabs(1), ['https://pmc.ncbi.nlm.nih.gov/articles/PMC10205912/']);
     await app.click('#tab-history');
     await app.wait(`document.querySelectorAll('#history-list li.history-item').length === 1`);
-    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('#history-list .item-actions > button')].map((b) => b.textContent)`), ['Rouvrir', 'Accès libre (PMC)', 'Copier le lien propre', 'Copier un lien Passe-Partout']);
+    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('#history-list .item-actions > button')].map((b) => b.textContent)`), ['Rouvrir', t('access.accesLibrePmc'), t('app.copierLeLienPropre'), t('app.copierUnLienPassePartout')]);
     assert.equal((await app.stored('history'))[0].pmc, 'PMC10205912');
   }));
 
@@ -319,15 +320,15 @@ test('bibliographie non numérotée : trois références, et la ligne étrangèr
     await app.paste([NELSON.text, 'Communication personnelle, non publiée', HA.text, CHEVALIER.text].join('\n'));
     await app.settled(3);
     // Rien n'est envoyé au collage : la recherche attend un clic (ou Entrée).
-    assert.ok((await app.rows()).every((r) => r.status === 'Recherche non lancée'));
+    assert.ok((await app.rows()).every((r) => r.status === t('app.rechercheNonLancee')));
     await app.click('[data-focus-id="search-refs"]');
     await app.wait(`[...document.querySelectorAll('#result > ul.items > li')].every((li) => /Sûr/.test(li.querySelector('.item-status').textContent))`);
     const rows = await app.rows();
-    assert.deepEqual(rows.map((r) => r.badge), ['Réf.', 'Réf.', 'Réf.']);
+    assert.deepEqual(rows.map((r) => r.badge), [t('app.ref'), t('app.ref'), t('app.ref')]);
     assert.ok(rows.every((r) => /Sûr/.test(r.status)), JSON.stringify(rows.map((r) => r.status)));
     assert.equal(await app.text('.unrecognized h2'), '1 ligne non reconnue');
     assert.equal(await app.text('.unrecognized .item-sub'), 'Communication personnelle, non publiée');
-    await app.clickText('Chercher sur PubMed', '.unrecognized');
+    await app.clickText(t('app.chercherSurPubmed'), '.unrecognized');
     assert.deepEqual(await app.tabs(1), [`https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent('Communication personnelle, non publiée')}`]);
   }));
 
@@ -346,7 +347,7 @@ test('favori « Via ma fac » : il se glisse, ne s’exécute pas ici, et renvoi
     await app.click('#tab-settings');
     const href = await app.wait(`document.querySelector('#bookmarklet-settings a.bookmarklet')?.getAttribute('href')`);
     assert.match(href, /^javascript:/);
-    assert.equal(await app.text('#bookmarklet-settings a.bookmarklet'), 'Via ma fac');
+    assert.equal(await app.text('#bookmarklet-settings a.bookmarklet'), t('app.viaMaFac'));
     assert.equal(await app.evaluate(`document.querySelector('#bookmarklet-settings a.bookmarklet').draggable`), true);
     // Un clic ici ne lance rien : la page explique qu'il faut le glisser.
     await app.click('#bookmarklet-settings a.bookmarklet');
@@ -380,8 +381,8 @@ test('« Copier un lien Passe-Partout » : sur un résultat, puis dans l’histo
     const link = `${PAGES_URL}?url=10.1016/s0022-5347%2817%2931673-7`;
     await app.paste(NELSON.doi);
     await app.settled(1);
-    assert.deepEqual((await app.rows())[0].buttons, ['Ouvrir', 'Sans proxy', 'Copier un lien Passe-Partout']);
-    await app.clickText('Copier un lien Passe-Partout', '#result');
+    assert.deepEqual((await app.rows())[0].buttons, ['Ouvrir', t('app.sansProxy'), t('app.copierUnLienPassePartout')]);
+    await app.clickText(t('app.copierUnLienPassePartout'), '#result');
     assert.match(await notice(app), COPIED);
     assert.deepEqual(await app.copied(), [link]);
     // Rien de plus n'est parti : ni mesure d'audience, ni appel à un service.
@@ -391,7 +392,7 @@ test('« Copier un lien Passe-Partout » : sur un résultat, puis dans l’histo
     assert.deepEqual(await app.tabs(1), [UB + urlOf(NELSON.doi)]);
     await app.click('#tab-history');
     await app.wait(`document.querySelectorAll('#history-list li.history-item').length === 1`);
-    await app.clickText('Copier un lien Passe-Partout', '#history-list');
+    await app.clickText(t('app.copierUnLienPassePartout'), '#history-list');
     assert.match(await notice(app, 'export-status'), COPIED);
     assert.deepEqual(await app.copied(), [link, link]);
     assert.ok(app.external.slice(before).every((r) => !r.url.includes('goatcounter')));
@@ -404,7 +405,7 @@ test('« Copier un lien vers cette liste » : le lien, ouvert par un collègue, 
   await scenario({ settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
     await app.paste([NELSON.doi, 'PMID: 39739061', `https://doi.org/${BJUI}`].join('\n'));
     await app.settled(3);
-    assert.equal(await app.text('[data-focus-id="share-list"]'), 'Copier un lien vers cette liste');
+    assert.equal(await app.text('[data-focus-id="share-list"]'), t('app.copierUnLienVersCette'));
     await app.click('[data-focus-id="share-list"]');
     assert.match(await notice(app), COPIED);
     [link] = await app.copied();
@@ -465,7 +466,7 @@ test('mémoire par éditeur : « Avec… » est retenu pour le site, sert aux ar
   scenario({ settings: settingsFor('u-bordeaux', 'cnrs-insb'), audience: false }, async (app) => {
     await app.paste(BJUI);
     await app.settled(1);
-    assert.equal((await app.rows())[0].status, 'Prêt');
+    assert.equal((await app.rows())[0].status, t('app.pret'));
     await openWith(app, '#result', 2);
     assert.deepEqual(await app.tabs(1), [INSB + urlOf(BJUI)]);
     assert.match(await notice(app), /^C’est noté : les articles de onlinelibrary\.wiley\.com s’ouvriront d’abord via INSB\. Annuler/);
@@ -481,7 +482,7 @@ test('mémoire par éditeur : « Avec… » est retenu pour le site, sert aux ar
     // Un article d'un autre site : le premier établissement, comme avant.
     await app.paste(SPRINGER);
     await app.settled(1);
-    assert.equal((await app.rows())[0].status, 'Prêt');
+    assert.equal((await app.rows())[0].status, t('app.pret'));
     await app.enter();
     assert.deepEqual((await app.tabs(3)).slice(2), [UB + urlOf(SPRINGER)]);
     // Historique : « Rouvrir » suit la mémoire ; « Avec… UB » (le premier) fait oublier le site, et le dit.
@@ -509,7 +510,7 @@ test('mémoire par éditeur : « Annuler » juste après le choix ; rubrique « 
     await app.click('[data-focus-id="undo-site"]');
     assert.match(await app.wait(`/^Annulé/.test(document.querySelector('#notice').innerText) && document.querySelector('#notice').innerText`), /Annulé : rien n’est retenu pour onlinelibrary\.wiley\.com\./);
     assert.deepEqual(await sitesOf(app), []);
-    assert.equal((await app.rows())[0].status.replace('Ouvert ✓ — ', ''), 'Ouvert ✓');
+    assert.equal((await app.rows())[0].status.replace('Ouvert ✓ — ', ''), t('app.ouvert'));
   });
   const sites = [
     { site: 'sciencedirect.com', proxy: 'cnrs-insb', at: '2026-12-05T10:00:00.000Z' },
@@ -541,7 +542,7 @@ test('mémoire par éditeur : retirer un établissement efface ses lignes ; le m
   await scenario({ settings: settingsFor('u-bordeaux', 'cnrs-insb'), sites, audience: false }, async (app) => {
     await app.click('#tab-settings');
     await app.click('#ghost-mode');
-    await app.clickText('Activer et effacer l’historique');
+    await app.clickText(t('app.activerEtEffacerLHistorique'));
     await app.wait(`!document.querySelector('#ghost-badge').hidden`);
     assert.equal(await app.stored('sites'), null);
     assert.match(await app.text('#sites-settings'), /Mode fantôme : aucun site n’est mémorisé\./);
@@ -549,12 +550,72 @@ test('mémoire par éditeur : retirer un établissement efface ses lignes ; le m
     await app.click('#tab-open');
     await app.paste(BJUI);
     await app.settled(1);
-    assert.equal((await app.rows())[0].status, 'Prêt');
+    assert.equal((await app.rows())[0].status, t('app.pret'));
     await openWith(app, '#result', 2);
     assert.deepEqual(await app.tabs(1), [INSB + urlOf(BJUI)]);
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.equal(await app.stored('sites'), null);
     assert.equal(await app.visible('#notice'), false);
+  });
+});
+
+// ---------- Interface en anglais ----------
+
+const en = DICTIONARIES.en;
+const tabsOf = (app) => app.evaluate(`[...document.querySelectorAll('[role=tab]')].map((tab) => tab.textContent)`);
+
+test('interface en anglais : lien « ?lang=en », langue du navigateur, puis choix dans les Réglages', { skip }, async () => {
+  // Un lien prêt à l'emploi fixe la langue, quelle que soit celle du navigateur (ici le français).
+  await scenario({ path: '?lang=en', settings: settingsFor('u-bordeaux'), audience: false }, async (app) => {
+    assert.equal(await app.evaluate('document.documentElement.lang'), 'en');
+    assert.deepEqual(await tabsOf(app), [en['tpl.tabOpen'], en['tpl.tabHistory'], en['tpl.tabSettings']]);
+    assert.deepEqual(await tabsOf(app), ['Open', 'History', 'Settings']);
+    assert.equal(await app.evaluate(`document.querySelector('#input').placeholder`), en['tpl.placeholder']);
+    await app.paste(BJUI);
+    await app.settled(1);
+    const [row] = await app.rows();
+    assert.deepEqual([row.badge, row.status, row.buttons], ['DOI', 'Ready', ['Open', 'No proxy', 'Copy a Passe-Partout link']]);
+    await app.enter();
+    assert.deepEqual(await app.tabs(1), [UB + urlOf(BJUI)]);
+    assert.equal((await app.rows())[0].status, 'Opened ✓');
+    // Un titre : même fonctionnement, en anglais.
+    await app.paste(TITLE);
+    await app.settled(1);
+    assert.deepEqual((await app.rows())[0].buttons, ['Search this title', 'Search on PubMed']);
+    await app.clickText('Search this title', '#result');
+    await app.wait(`/Sure/.test(document.querySelector('#result li.item-ref .item-status')?.textContent ?? '')`);
+    assert.match((await app.rows())[0].status, /^Sure.*Found via PubMed/);
+    // Historique : la date suit la langue (jour/mois/année à l'anglaise, sans « à »).
+    await app.click('#tab-history');
+    await app.wait(`document.querySelectorAll('#history-list li.history-item').length === 1`);
+    assert.match(await app.text('#history-list .item-sub'), /^\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2} · DOI/);
+    // Réglages : types traduits, nom de l'établissement inchangé, signature inchangée.
+    await app.click('#tab-settings');
+    assert.match(await app.text('#prio-list'), /Université de Bordeaux Bordeaux · University · used first/);
+    assert.equal(await app.text('.disclaimer .signature'), 'Dev by Alex B');
+    // Politique de confidentialité en anglais ; les pages restées en français le disent.
+    assert.equal(await app.evaluate(`document.querySelector('#privacy-link').getAttribute('href')`), 'privacy.html');
+    assert.match(await app.evaluate(`document.querySelector('#info-link').title`), /in French/);
+    // Le lien ne change pas les réglages : la langue n'y est pas enregistrée.
+    assert.equal((await app.stored('settings')).language, undefined);
+  });
+  // Sans paramètre : la langue du navigateur. Tout ce qui n'est pas du français donne l'anglais.
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false, lang: 'de-DE' }, async (app) => {
+    assert.equal(await app.evaluate('document.documentElement.lang'), 'en');
+    assert.deepEqual(await tabsOf(app), ['Open', 'History', 'Settings']);
+    // Réglages → Langue : le choix est enregistré avec les réglages, et la fenêtre repasse en français.
+    await app.click('#tab-settings');
+    assert.equal(await app.text('#language-settings h2'), 'Language');
+    await app.evaluate(`(() => { const select = document.querySelector('#language'); select.value = 'fr'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await app.wait(`document.documentElement.lang === 'fr' && !document.querySelector('#main-ui').hidden`);
+    assert.deepEqual(await tabsOf(app), ['Ouvrir', 'Historique', 'Réglages']);
+    assert.equal((await app.stored('settings')).language, 'fr');
+    assert.equal(await app.evaluate(`document.querySelector('#privacy-link').getAttribute('href')`), 'confidentialite.html');
+  });
+  // Navigateur en français, sans rien d'enregistré : le français, comme avant.
+  await scenario({ settings: settingsFor('u-bordeaux'), audience: false, lang: 'fr-CA' }, async (app) => {
+    assert.equal(await app.evaluate('document.documentElement.lang'), 'fr');
+    assert.deepEqual(await tabsOf(app), ['Ouvrir', 'Historique', 'Réglages']);
   });
 });
 
@@ -568,8 +629,8 @@ test('références sans DOI : rien n’est envoyé au collage ; « Chercher les 
     await app.paste(`1. ${NELSON.text}\n2. https://doi.org/${BJUI}\n3. ${CHEVALIER.text}`);
     await app.settled(3);
     const before = await app.rows();
-    assert.deepEqual(before.map((r) => [r.badge, r.status.split(' — ')[0]]), [['Réf. 1', 'Recherche non lancée'], ['DOI', 'Prêt'], ['Réf. 3', 'Recherche non lancée']]);
-    assert.deepEqual(before[0].buttons, ['Chercher', 'Chercher sur PubMed']);
+    assert.deepEqual(before.map((r) => [r.badge, r.status.split(' — ')[0]]), [['Réf. 1', t('app.rechercheNonLancee')], ['DOI', t('app.pret')], ['Réf. 3', t('app.rechercheNonLancee')]]);
+    assert.deepEqual(before[0].buttons, ['Chercher', t('app.chercherSurPubmed')]);
     assert.equal(await app.text('[data-focus-id="search-refs"]'), 'Chercher les 2 références');
     assert.equal(await app.text('[data-focus-id="open-all"]'), 'Tout ouvrir (1)');
     assert.match(await app.text('#result'), /son texte est envoyé à PubMed et à Crossref, seulement quand vous cliquez sur « Chercher »/);
@@ -601,7 +662,7 @@ test('références sans DOI : Entrée vaut validation (liste, puis référence s
     await app.paste(NELSON.text);
     await app.settled(1);
     const [row] = await app.rows();
-    assert.deepEqual([row.status, row.buttons], ['Recherche non lancée', ['Chercher cette référence', 'Chercher sur PubMed']]);
+    assert.deepEqual([row.status, row.buttons], [t('app.rechercheNonLancee'), [t('app.chercherCetteReference'), t('app.chercherSurPubmed')]]);
     assert.equal(referenceCalls(app), 0);
     await app.enter();
     assert.deepEqual(await app.tabs(1), [UB + urlOf(NELSON.doi)]);
@@ -623,14 +684,14 @@ test('titre seul : proposé sans rien envoyer ; « Chercher ce titre » le trouv
     await app.paste(TITLE);
     await app.settled(1);
     const [row] = await app.rows();
-    assert.deepEqual([row.badge, row.title, row.status, row.buttons], ['Titre', TITLE, 'Recherche non lancée', ['Chercher ce titre', 'Chercher sur PubMed']]);
+    assert.deepEqual([row.badge, row.title, row.status, row.buttons], ['Titre', TITLE, t('app.rechercheNonLancee'), [t('app.chercherCeTitre'), t('app.chercherSurPubmed')]]);
     assert.match(await app.text('#result .tip'), /Si c’est le titre d’un article, « Chercher ce titre » \(ou Entrée\) l’envoie à PubMed et à Crossref/);
     await new Promise((resolve) => setTimeout(resolve, 400));
     assert.equal(titleCalls(app), 0, 'aucun titre ne doit partir au collage');
-    await app.clickText('Chercher ce titre', '#result');
+    await app.clickText(t('app.chercherCeTitre'), '#result');
     await app.wait(SURE);
     const [found] = await app.rows();
-    assert.deepEqual([found.badge, found.title, found.buttons], ['Titre', TITLE, ['Ouvrir', 'Ce n’est pas ça', 'Copier un lien Passe-Partout', 'Chercher sur PubMed']]);
+    assert.deepEqual([found.badge, found.title, found.buttons], ['Titre', TITLE, ['Ouvrir', t('app.ceNEstPasCa'), t('app.copierUnLienPassePartout'), t('app.chercherSurPubmed')]]);
     assert.match(found.status, /^Sûr.*Trouvé via PubMed/);
     assert.match(await app.text('#result li.item-ref'), /Eur Urol · 2025/);
     // PubMed a suffi : une seule recherche, dans les titres, et rien chez Crossref.
@@ -678,7 +739,7 @@ test('titre entre guillemets reçu par un lien « ?text= » : proposé, pas cher
     await new Promise((resolve) => setTimeout(resolve, 400));
     assert.equal(titleCalls(app), 0);
     assert.equal(await app.evaluate('location.hostname'), 'localhost');
-    await app.clickText('Chercher ce titre', '#result');
+    await app.clickText(t('app.chercherCeTitre'), '#result');
     await app.wait(SURE);
     const sent = searches(app, 'esearch.fcgi').map((r) => new URL(r.url).searchParams.get('term'));
     assert.deepEqual(sent, ['The Financial Burden of Localized Metastatic Bladder Cancer']);
@@ -692,7 +753,7 @@ test('référence sans DOI reçue par un lien « ?text= » : pas de recherche sa
     await new Promise((resolve) => setTimeout(resolve, 400));
     assert.equal(referenceCalls(app), 0);
     assert.equal(await app.evaluate('location.hostname'), 'localhost');
-    await app.clickText('Chercher cette référence', '#result');
+    await app.clickText(t('app.chercherCetteReference'), '#result');
     await app.wait(`/Sûr/.test(document.querySelector('#result li.item-ref .item-status')?.textContent ?? '')`);
     assert.equal(referenceCalls(app), 1);
   }));

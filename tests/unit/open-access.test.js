@@ -22,6 +22,7 @@ import {
   targetUrl,
 } from '../../src/core/index.js';
 import { KNOWN, UB } from '../catalog.js';
+import { t } from '../../src/core/index.js';
 
 // [éditeur ou archive, DOI, adresse de l'article]
 const FREE_ARTICLES = [
@@ -152,7 +153,7 @@ test('PMID avec une version libre dans PubMed Central : bouton « Accès libre (
   assert.deepEqual([res.status, res.proxy, res.pmc, res.pmcManuscript], ['ok', true, 'PMC10205912', true]);
   const plan = accessPlan(res);
   assert.equal(plan.openFree, null);
-  assert.deepEqual([plan.extra.kind, plan.extra.label, plan.extra.url], ['pmc', 'Accès libre (PMC)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10205912/']);
+  assert.deepEqual([plan.extra.kind, plan.extra.label, plan.extra.url], ['pmc', t('access.accesLibrePmc'), 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10205912/']);
   assert.match(plan.extra.title, /Manuscrit accepté par la revue/);
   assert.equal(opensFree(res), false);
   // L'historique garde le PMCID : le bouton y est proposé aussi.
@@ -183,7 +184,7 @@ test('citation avec PMID : PubMed dit s’il existe une version libre, et respec
   assert.equal(plain.pmc, undefined);
   const found = await createResolver({ fetch: pubmedFetch, ...quick, now: () => DURING }).resolveItem(plain);
   assert.equal(found.pmc, 'PMC10205912');
-  assert.equal(accessPlan(found).extra.label, 'Accès libre (PMC)');
+  assert.equal(accessPlan(found).extra.label, t('access.accesLibrePmc'));
 });
 
 // ---------- Ce que propose une ligne ----------
@@ -200,7 +201,7 @@ test('plan d’accès : version publiée libre → elle d’abord ; sinon le pro
   // Manuscrit déposé dans une archive : le proxy d'abord, « Version libre » à côté.
   const plan = accessPlan({ ...base, oa: accepted });
   assert.equal(plan.openFree, null);
-  assert.deepEqual([plan.extra.kind, plan.extra.label, plan.extra.url], ['oa', 'Version libre', accepted.url]);
+  assert.deepEqual([plan.extra.kind, plan.extra.label, plan.extra.url], ['oa', t('access.versionLibre'), accepted.url]);
   assert.match(plan.extra.title, /Manuscrit accepté par la revue, en accès libre sur hal\.science/);
   assert.match(accessPlan({ ...base, oa: { ...accepted, version: 'submitted' } }).extra.title, /^Prépublication/);
   // PubMed Central passe avant un manuscrit déposé ailleurs.

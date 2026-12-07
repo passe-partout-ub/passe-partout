@@ -399,6 +399,16 @@ Sur la page d'un article, chez l'éditeur. La fenêtre de l'extension lit le tit
 | 141 | Page ordinaire | Sur une page qui n'est pas un article (un moteur de recherche, par exemple), cliquez sur l'icône | Pas de titre ni de bouton « PDF » ; la fenêtre fonctionne comme avant | ☐ |
 | 142 | Page de Chrome | Ouvrez `chrome://extensions`, puis cliquez sur l'icône | La fenêtre s'ouvre normalement, sans boutons de page | ☐ |
 
+## 34. Interface en anglais (version 1.5.0)
+
+| # | Cas | Comment faire | Résultat attendu | OK ? |
+|---|-----|---------------|------------------|------|
+| 143 | Lien « ?lang=en » | Ouvrez `https://passe-partout-ub.github.io/passe-partout/?lang=en` | L'interface est en anglais (« Open », « History », « Settings ») ; les noms des établissements restent en français ; « Privacy » ouvre la politique en anglais | ☐ |
+| 144 | Réglages → Langue | Réglages → « Langue » → English, puis fermez et rouvrez la fenêtre | La fenêtre passe en anglais et le reste ; « Language » → Français la remet en français | ☐ |
+| 145 | Langue du navigateur | Dans Chrome, Paramètres → Langues : placez l'anglais en premier, puis ouvrez la version web sans paramètre (Réglages → Langue jamais touché) | Interface en anglais | ☐ |
+| 146 | Extension : fiche et menus | Avec Chrome en anglais : ouvrez `chrome://extensions`, puis faites un clic droit sur un lien | Description de l'extension en anglais ; commandes « Open via Passe-Partout », « Reopen with… » | ☐ |
+| 147 | Pages restées en français | En anglais, survolez « Info », et ouvrez Settings → About | La bulle de « Info » et le lien vers l'aide pour téléphone portent la mention « in French » | ☐ |
+
 ## Tests automatiques (pour information)
 
 ```powershell
@@ -419,6 +429,7 @@ node --test --test-concurrency=1 "tests/integration/*.test.js"
   liens Passe-Partout (copie sur un résultat et dans l'historique, lien de liste ouvert via un autre établissement, lien trop long) ;
   sites mémorisés (choix « Avec… » retenu, réutilisé, annulé, oublié ; établissement retiré ; mode fantôme) ;
   fenêtre de l'extension ouverte par un clic sur son icône, sur la page locale d'un article (titre, « PDF », lien propre, historique) ;
+  interface en anglais (lien « ?lang=en », langue du navigateur, choix dans les Réglages) ;
   lien « Installer l'extension » ; favori « Via ma fac » ; fenêtre de l'extension.
 - Les **tests d'intégration** interrogent vraiment NCBI (dont ECitMatch et la recherche par titre), doi.org et Crossref : à lancer à la main.
 

@@ -39,6 +39,7 @@ import {
   withTitle,
 } from './core/index.js';
 import { createChromeStore, openPrivate } from './storage.js';
+import { pickLanguage, setLanguage, t } from './core/index.js';
 
 const MENU = {
   openLink: 'pp-open-link',
@@ -66,6 +67,8 @@ const resolver = createResolver({
 
 async function loadState() {
   const settings = normalizeSettings(await store.get('settings'), catalog);
+  // Menus, bulles de l'icône et bandeaux : dans la langue choisie dans les Réglages, sinon celle du navigateur.
+  setLanguage(pickLanguage({ saved: settings.language, browser: chrome.i18n?.getUILanguage?.() ?? navigator.language }));
   // Mémoire par éditeur (site → établissement) : rien en mode fantôme.
   const sites = (await store.isGhost()) ? [] : sanitizeSites(await store.get('sites'));
   return { settings, chain: proxyChain(chosenProxies(settings, catalog)), known: knownProxies(settings, catalog), sites };
@@ -117,21 +120,21 @@ function createMenu(props) {
 async function buildMenus() {
   const { chain, known } = await loadState();
   await chrome.contextMenus.removeAll();
-  await createMenu({ id: MENU.openLink, title: 'Ouvrir via Passe-Partout', contexts: ['link'] });
-  await createMenu({ id: MENU.reopenPage, title: 'Rouvrir cette page via Passe-Partout', contexts: ['page'] });
-  await createMenu({ id: MENU.openSelection, title: 'Ouvrir la sélection via Passe-Partout', contexts: ['selection'] });
+  await createMenu({ id: MENU.openLink, title: t('bg.ouvrirViaPassePartout'), contexts: ['link'] });
+  await createMenu({ id: MENU.reopenPage, title: t('bg.rouvrirCettePageViaPasse'), contexts: ['page'] });
+  await createMenu({ id: MENU.openSelection, title: t('bg.ouvrirLaSelectionViaPasse'), contexts: ['selection'] });
   if (chain.length > 1) {
-    await createMenu({ id: MENU.reopenWith, title: 'Rouvrir avec…', contexts: ['page', 'link'] });
+    await createMenu({ id: MENU.reopenWith, title: t('bg.rouvrirAvec'), contexts: ['page', 'link'] });
     for (const p of chain) await createMenu({ id: `${WITH_PREFIX}${p.id}`, parentId: MENU.reopenWith, title: p.shortName ? `${p.shortName} — ${p.name}` : p.name, contexts: ['page', 'link'] });
   }
   // « Copier le lien sans proxy » n'apparaît que sur les pages et liens déjà proxifiés (tous les proxys connus).
   const patterns = proxyUrlPatterns(known);
   const fallback = patterns.filter((p) => !p.includes('?'));
-  if (!(await createMenu({ id: MENU.cleanPage, title: 'Copier le lien sans proxy', contexts: ['page'], documentUrlPatterns: patterns }))) {
-    await createMenu({ id: MENU.cleanPage, title: 'Copier le lien sans proxy', contexts: ['page'], documentUrlPatterns: fallback });
+  if (!(await createMenu({ id: MENU.cleanPage, title: t('bg.copierLeLienSansProxy'), contexts: ['page'], documentUrlPatterns: patterns }))) {
+    await createMenu({ id: MENU.cleanPage, title: t('bg.copierLeLienSansProxy'), contexts: ['page'], documentUrlPatterns: fallback });
   }
-  if (!(await createMenu({ id: MENU.cleanLink, title: 'Copier le lien sans proxy', contexts: ['link'], targetUrlPatterns: patterns }))) {
-    await createMenu({ id: MENU.cleanLink, title: 'Copier le lien sans proxy', contexts: ['link'], targetUrlPatterns: fallback });
+  if (!(await createMenu({ id: MENU.cleanLink, title: t('bg.copierLeLienSansProxy'), contexts: ['link'], targetUrlPatterns: patterns }))) {
+    await createMenu({ id: MENU.cleanLink, title: t('bg.copierLeLienSansProxy'), contexts: ['link'], targetUrlPatterns: fallback });
   }
 }
 
@@ -203,8 +206,8 @@ async function handlePageCheck(page, tab) {
   await learn(loaded, plan.article, plan.to);
   return {
     action: 'fallback',
-    text: `Non couvert par ${label(plan.from)} → essai via ${label(plan.to)}`,
-    note: firstUse ? `Première utilisation de ${label(plan.to)} : identifiez-vous avec vos identifiants de cet établissement.` : null,
+    text: t('bg.nonCouvertParEssaiVia', { 0: label(plan.from), 1: label(plan.to) }),
+    note: firstUse ? t('bg.premiereUtilisationDeIdentifiezVous', { 0: label(plan.to) }) : null,
     url: plan.url,
   };
 }
@@ -279,7 +282,7 @@ async function copyText(text, tab) {
 
 /** chosen : établissement choisi dans « Rouvrir avec… » ; sinon le premier, et l'accès libre d'abord. */
 async function openItem(item, tab, state, where, chosen = null) {
-  await flash(tab, '…', 'Passe-Partout : recherche de l’article…', 0);
+  await flash(tab, '…', t('bg.passePartoutRechercheDeL'), 0);
   const [res] = await Promise.all(resolver.resolveItems([item]));
   // Adresse de l'article chez l'éditeur : c'est son site qui compte pour la mémoire par éditeur.
   const articleUrl = item.kind === 'proxied' ? item.cleanUrl : res.url;
@@ -288,14 +291,14 @@ async function openItem(item, tab, state, where, chosen = null) {
   const proxy = chosen ?? remembered ?? state.chain[0];
   // Lien d'un autre site dont l'article est introuvable : jamais ouvert d'ici. La fenêtre le montre, avec « Ouvrir quand même ».
   if (res.status === 'foreign') {
-    return showInWindow(item.url, tab, `Passe-Partout : ce lien passe par ${item.host} et l’article d’origine est introuvable. Rien n’a été ouvert.`);
+    return showInWindow(item.url, tab, t('bg.passePartoutCeLienPasse', { 0: item.host }));
   }
   // L'accès libre d'abord, comme dans la fenêtre : la version publiée libre s'ouvre sans proxy.
   const free = chosen ? null : (accessPlan(res).openFree?.url ?? null);
   // Même règle que dans la fenêtre : seul un lien proxifié par l'un de vos établissements s'ouvre tel quel.
   const url = free ?? openUrl(item, res, proxy, state.chain[0], state.known);
   if (where === 'same' && url === tab?.url) {
-    await flash(tab, '!', `Passe-Partout : ${res.message || 'rien à faire sur cette page.'}`);
+    await flash(tab, '!', t('bg.passePartout', { 0: res.message || t('bg.rienAFaire') }));
     return;
   }
   const firstUse = !free && (res.proxy || item.kind === 'proxied') ? await noteProxyUse(state.settings, proxy) : false;
@@ -311,10 +314,10 @@ async function openItem(item, tab, state, where, chosen = null) {
   // « Rouvrir avec… » : l'établissement choisi est retenu pour ce site. La fenêtre le dira, avec « Annuler ».
   const learned = chosen && !free && (res.proxy || item.kind === 'proxied') ? await learn(state, articleUrl, chosen) : null;
   if (learned) await chrome.storage.session.set({ learnedNotice: learned });
-  if (firstUse) await flash(tab, '1', `Première utilisation de ${label(proxy)} : identifiez-vous avec vos identifiants de cet établissement.`, 8000);
-  else if (learned) await flash(tab, '✓', `Passe-Partout : c’est noté, les articles de ${learned.site} s’ouvriront d’abord via ${label(chosen)}. Pour annuler, ouvrez la fenêtre Passe-Partout.`, 8000);
-  else if (free) await flash(tab, '✓', 'Passe-Partout : article en accès libre, ouvert sans proxy.', 6000);
-  else if (item.foreign) await flash(tab, '↻', `Passe-Partout : lien d’un autre établissement, rouvert via ${label(proxy)}.`, 6000);
+  if (firstUse) await flash(tab, '1', t('bg.premiereUtilisationDeIdentifiezVous', { 0: label(proxy) }), 8000);
+  else if (learned) await flash(tab, '✓', t('bg.passePartoutCEstNote', { 0: learned.site, 1: label(chosen) }), 8000);
+  else if (free) await flash(tab, '✓', t('bg.passePartoutArticleEnAcces'), 6000);
+  else if (item.foreign) await flash(tab, '↻', t('bg.passePartoutLienDUn', { 0: label(proxy) }), 6000);
   else clearBadge(tab);
 }
 
@@ -331,22 +334,22 @@ async function showInWindow(text, tab, message, validated = false) {
 
 /** Navigation privée interdite sur cet ordinateur : la fenêtre Passe-Partout propose d'ouvrir normalement. */
 function privateBlocked(url, tab) {
-  return showInWindow(url, tab, 'Passe-Partout : la navigation privée est bloquée sur cet ordinateur. La fenêtre Passe-Partout vous propose d’ouvrir l’article normalement.');
+  return showInWindow(url, tab, t('bg.passePartoutLaNavigationPrivee'));
 }
 
 async function openFromUrl(text, tab, state, where, proxy) {
   const [item] = parseInput(text || '', { proxies: state.known, own: state.chain }).items;
-  if (!item) return flash(tab, '?', 'Passe-Partout : rien de reconnu.');
-  if (!proxy && where === 'same' && item.kind === 'proxied') return flash(tab, '✓', 'Passe-Partout : cette page passe déjà par le proxy.');
+  if (!item) return flash(tab, '?', t('bg.passePartoutRienDeReconnu'));
+  if (!proxy && where === 'same' && item.kind === 'proxied') return flash(tab, '✓', t('bg.passePartoutCettePagePasse'));
   if (item.kind === 'free') {
-    if (where === 'same') return flash(tab, '✓', 'Passe-Partout : article en accès libre, pas besoin du proxy.');
+    if (where === 'same') return flash(tab, '✓', t('bg.passePartoutArticleEnAcces2'));
   }
   return openItem(item, tab, state, where, proxy);
 }
 
 async function openSelection(text, tab, state) {
   const { items, unrecognized } = analyzeInput(text, { proxies: state.known, own: state.chain });
-  if (!items.length) return flash(tab, '?', 'Passe-Partout : rien de reconnu dans la sélection.');
+  if (!items.length) return flash(tab, '?', t('bg.passePartoutRienDeReconnu2'));
   // Un seul élément, et rien d'autre dans la sélection qui n'ait été reconnu : on l'ouvre directement.
   if (items.length === 1 && items[0].kind !== 'ref' && !unrecognized.length) return openItem(items[0], tab, state, 'new');
   // Plusieurs éléments, une référence sans DOI ou un titre à vérifier : on affiche la liste dans une petite fenêtre.
@@ -357,9 +360,9 @@ async function openSelection(text, tab, state) {
 async function copyClean(text, tab, state) {
   const url = toUrl(text || '');
   const clean = url ? cleanProxiedUrl(url, state.known) : null;
-  if (!clean) return flash(tab, '!', "Passe-Partout : impossible de retrouver le lien d'origine.");
+  if (!clean) return flash(tab, '!', t('bg.passePartoutImpossibleDeRetrouver'));
   const ok = await copyText(clean.href, tab);
-  return ok ? flash(tab, '✓', `Lien sans proxy copié : ${clean.href}`) : flash(tab, '!', 'Passe-Partout : la copie a échoué. Utilisez « Copier le lien propre » dans la fenêtre Passe-Partout.');
+  return ok ? flash(tab, '✓', t('bg.lienSansProxyCopie', { 0: clean.href })) : flash(tab, '!', t('bg.passePartoutLaCopieA'));
 }
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -387,6 +390,6 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     }
   })().catch((error) => {
     console.error(error);
-    flash(tab, '!', `Passe-Partout : ${error?.message || 'erreur'}`);
+    flash(tab, '!', t('bg.passePartout', { 0: error?.message || t('bg.erreur') }));
   });
 });

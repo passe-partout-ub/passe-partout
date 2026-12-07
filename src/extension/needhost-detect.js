@@ -67,7 +67,7 @@
       setTimeout(() => location.replace(reply.url), reply.note ? 3500 : 1800);
     } else if (reply.action === 'exhausted') {
       // « Ouvrir sans proxy » : le lien d'origine de l'article, seulement s'il est en http ou en https.
-      const direct = typeof reply.direct === 'string' && /^https?:\/\//i.test(reply.direct) ? { url: reply.direct, label: reply.directLabel || 'Ouvrir sans proxy' } : null;
+      const direct = typeof reply.direct === 'string' && reply.directLabel && /^https?:\/\//i.test(reply.direct) ? { url: reply.direct, label: reply.directLabel } : null;
       banner(reply.text, reply.note, direct);
     }
   });

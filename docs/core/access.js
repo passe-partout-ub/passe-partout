@@ -8,6 +8,7 @@
  */
 import { isProxiedUrl } from './proxy.js';
 import { pmcUrl, toUrl } from './urls.js';
+import { plural, t } from './i18n/index.js';
 
 const VERSIONS = { publishedVersion: 'published', acceptedVersion: 'accepted', submittedVersion: 'submitted' };
 
@@ -66,14 +67,14 @@ export function accessPlan(res) {
       extra: {
         kind: 'pmc',
         url: pmcUrl(res.pmc),
-        label: 'Accès libre (PMC)',
-        title: res.pmcManuscript ? 'Manuscrit accepté par la revue, en accès libre dans PubMed Central' : 'Texte intégral en accès libre dans PubMed Central',
+        label: t('access.accesLibrePmc'),
+        title: res.pmcManuscript ? t('access.manuscritAccepteParLaRevue') : t('access.texteIntegralEnAccesLibre'),
       },
     };
   }
   if (res.proxy && oa) {
-    const what = oa.version === 'submitted' ? 'Prépublication' : 'Manuscrit accepté par la revue';
-    return { openFree: null, extra: { kind: 'oa', url: oa.url, label: 'Version libre', title: `${what}, en accès libre sur ${oa.host}` } };
+    const what = oa.version === 'submitted' ? t('access.prepublication') : t('access.manuscritAccepteParLaRevue2');
+    return { openFree: null, extra: { kind: 'oa', url: oa.url, label: t('access.versionLibre'), title: t('access.enAccesLibreSur', { 0: what, 1: oa.host }) } };
   }
   return NO_ACCESS;
 }

@@ -1,6 +1,7 @@
 import { start } from './ui/app.js';
 import { createWebPlatform } from './platform.js';
 import { createStats } from './stats.js';
+import { t } from './core/index.js';
 
 // Mesure d'audience anonyme (version web uniquement) : voir stats.js. Jamais attendue, jamais bloquante.
 // Désactivable dans les Réglages ; rien n'est envoyé si le navigateur demande de ne pas être suivi.
@@ -8,7 +9,8 @@ import { createStats } from './stats.js';
 const stats = createStats();
 const platform = createWebPlatform({ stats });
 stats.page();
-start(platform);
+// La fenêtre est dessinée dans la langue de l'interface ; ce qui suit (aide d'installation…) attend qu'elle soit réglée.
+await start(platform);
 
 // Service worker minimal : rend la page installable comme application (PWA).
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -29,7 +31,7 @@ window.addEventListener('beforeinstallprompt', (event) => {
     const now = document.createElement('button');
     now.type = 'button';
     now.className = 'primary install-now';
-    now.textContent = 'Installer';
+    now.textContent = t('web.installer');
     now.addEventListener('click', () => button.click());
     hintRow.prepend(now);
   }
@@ -60,8 +62,8 @@ function storedFlag(key) {
 if (touch && !standalone && !storedFlag(HINT_HIDDEN)) {
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const text = ios
-    ? 'Ajoutez Passe-Partout à l’écran d’accueil : dans Safari, touchez Partager (carré avec une flèche), puis « Sur l’écran d’accueil ». Pour l’avoir dans le menu Partager, créez le raccourci « Passe-Partout ».'
-    : 'Installez Passe-Partout sur l’écran d’accueil : menu ⋮ de Chrome, puis « Installer l’application » (ou « Ajouter à l’écran d’accueil »). Il apparaîtra ensuite dans le menu Partager.';
+    ? t('web.ajoutezPassePartoutAL')
+    : t('web.installezPassePartoutSurL');
   const box = document.createElement('div');
   box.className = 'notice notice-info install-hint';
   const p = document.createElement('p');
@@ -70,11 +72,11 @@ if (touch && !standalone && !storedFlag(HINT_HIDDEN)) {
   row.className = 'install-hint-actions';
   const help = document.createElement('a');
   help.href = 'telephone.html';
-  help.textContent = 'Aide pour téléphone';
+  help.textContent = t('web.aidePourTelephone');
   const hide = document.createElement('button');
   hide.type = 'button';
   hide.className = 'small ghost';
-  hide.textContent = 'Masquer';
+  hide.textContent = t('web.masquer');
   hide.addEventListener('click', () => {
     box.remove();
     try {
@@ -111,8 +113,8 @@ if (installedApp) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'linklike';
-    button.textContent = 'Petite fenêtre';
-    button.title = 'Remettre la fenêtre à la taille compacte';
+    button.textContent = t('web.petiteFenetre');
+    button.title = t('web.remettreLaFenetreALa');
     button.addEventListener('click', compactWindow);
     links.append(button);
   }

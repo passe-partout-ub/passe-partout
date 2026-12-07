@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { t } from '../../src/core/index.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -25,7 +26,7 @@ test('« Bientôt » ne garde que ce qui n’existe pas encore (aujourd’hui : 
   const [features, soon = ''] = section('fonctions').split('<h3>Bientôt</h3>');
   // Tout ce qui était annoncé existe : la partie « Bientôt » n'annonce plus aucune de ces fonctions.
   assert.doesNotMatch(text(soon), /Mode fantôme|Références sans DOI|Zotero|RIS/);
-  for (const name of ['Références sans DOI', 'Export vers Zotero', 'Mode fantôme']) assert.match(text(features), new RegExp(name), name);
+  for (const name of ['Références sans DOI', 'Export vers Zotero', t('tpl.ghost')]) assert.match(text(features), new RegExp(name), name);
   assert.match(text(section('etablissement')), /pastille en haut de la fenêtre/);
 });
 

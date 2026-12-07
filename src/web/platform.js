@@ -4,6 +4,7 @@
  */
 import { createStore, GHOST_KEY, sharedInputFromParams, STORE_URL, withoutShareParams } from './core/index.js';
 import { setChildren } from './ui/dom.js';
+import { getLanguage, t } from './core/index.js';
 
 const PREFIX = 'passe-partout.';
 const SETTINGS_KEY = `${PREFIX}settings`;
@@ -114,8 +115,8 @@ export function createWebPlatform({ stats = null } = {}) {
       }
       const note = h('p', { class: 'small', role: 'status', 'aria-live': 'polite' });
       const explain = () => {
-        if (stats.browserRefuses) note.textContent = 'Votre navigateur demande de ne pas être suivi : rien n’est compté, quel que soit ce réglage.';
-        else note.textContent = stats.optedOut() ? 'Désactivée : plus aucune visite n’est comptée depuis ce navigateur.' : '';
+        if (stats.browserRefuses) note.textContent = t('web.votreNavigateurDemandeDeNe');
+        else note.textContent = stats.optedOut() ? t('web.desactiveePlusAucuneVisiteN') : '';
       };
       const checkbox = h('input', {
         type: 'checkbox',
@@ -129,29 +130,42 @@ export function createWebPlatform({ stats = null } = {}) {
       });
       explain();
       setChildren(container,
-        h('h2', { class: 'about-title' }, 'Mesure d’audience'),
-        h('label', { class: 'radio', for: 'audience' }, checkbox, ' Compter mes visites, de façon anonyme'),
+        h('h2', { class: 'about-title' }, t('web.mesureDAudience')),
+        h('label', { class: 'radio', for: 'audience' }, checkbox, t('web.compterMesVisitesDeFacon')),
         h(
           'p',
           { class: 'muted small' },
-          'Sans cookie ni identifiant (GoatCounter) : une visite, l’établissement principal et le nombre d’articles ouverts, jamais leurs adresses ni ce que vous collez. ',
-          'Décochez pour ne plus rien envoyer depuis ce navigateur. ',
-          h('a', { href: 'confidentialite.html#mesure-audience', target: '_blank', rel: 'noopener' }, 'En savoir plus'),
+          t('web.sansCookieNiIdentifiant', { service: 'GoatCounter' }),
+          t('web.decochezPourNePlusRien'),
+          h('a', { href: 'confidentialite.html#mesure-audience', target: '_blank', rel: 'noopener' }, t('web.enSavoirPlus')),
         ),
         note,
       );
     },
     version: document.querySelector('meta[name="version"]')?.content ?? '',
-    privacyUrl: 'confidentialite.html',
+    /** Politique de confidentialité, dans la langue de l'interface. */
+    get privacyUrl() {
+      return getLanguage() === 'en' ? 'privacy.html' : 'confidentialite.html';
+    },
+    /** Langue fixée par un lien prêt à l'emploi : « ?lang=en » ou « ?lang=fr ». */
+    langParam() {
+      return new URLSearchParams(location.search).get('lang');
+    },
+    /** Redessine la fenêtre (changement de langue) ; le paramètre « ?lang= » ne doit plus l'emporter sur le choix fait. */
+    reload() {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      location.replace(url.href);
+    },
     /** Favori « Via ma fac » dans les Réglages : l'équivalent, sans extension, de « Rouvrir cette page via Passe-Partout ». */
     bookmarklet: true,
     /** « Installer l'extension » (Chrome Web Store) : sur ordinateur seulement, un téléphone n'installe pas d'extension. */
     storeUrl: window.matchMedia('(pointer: coarse)').matches ? null : STORE_URL,
     /** Lien « Info » : le PDF « Comment ça marche, en détail » ; sur téléphone, la même chose en page web. */
     infoUrl: window.matchMedia('(pointer: coarse)').matches ? 'info.html' : 'Passe-Partout-info.pdf',
-    storageNote: available
-      ? 'Votre établissement, vos réglages et votre historique sont enregistrés dans ce navigateur, sur cet ordinateur uniquement.'
-      : 'Ce navigateur n’enregistre rien : utilisez le lien prêt à l’emploi ci-dessus.',
+    get storageNote() {
+      return available ? t('web.votreEtablissementVosReglagesEt') : t('web.ceNavigateurNEnregistreRien');
+    },
     historyBeforeOpen: false,
     closeAfterOpen: false,
     watchFocus: true,

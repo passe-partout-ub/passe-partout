@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { browserLabel, CONTACT_EMAIL, proposeMailUrl, reportMailUrl } from '../../src/core/index.js';
 import { CATALOG } from '../catalog.js';
+import { t } from '../../src/core/index.js';
 
 const MAIL = 'contact@passe-partout.example'; // adresse d'essai (domaine réservé aux exemples)
 const UB = CATALOG.get('u-bordeaux');
@@ -26,7 +27,7 @@ test('signaler une erreur par e-mail : établissement, version et navigateur dé
     'Passe-Partout : version 1.4.0 (extension)',
     'Navigateur : Chrome 158 (Windows)',
     '',
-    'Ce qui ne marche pas (adresse de l’article, message affiché) :',
+    t('etab.ceQuiNeMarchePas'),
     '',
   ]);
   // Le lien ne contient rien d'autre : ni historique, ni adresse d'article.
@@ -34,7 +35,7 @@ test('signaler une erreur par e-mail : établissement, version et navigateur dé
 });
 
 test('proposer un établissement par e-mail', () => {
-  const mail = read(proposeMailUrl(' Université d’Exemple ', { ...context, app: 'version web' }));
+  const mail = read(proposeMailUrl(' Université d’Exemple ', { ...context, app: t('app.laVersionWeb') }));
   assert.equal(mail.subject, 'Passe-Partout : proposer un établissement, Université d’Exemple');
   const lines = mail.body.split('\r\n');
   assert.equal(lines[0], 'Établissement : Université d’Exemple');
@@ -46,7 +47,7 @@ test('proposer un établissement par e-mail', () => {
 
 test('sans adresse de contact : pas de lien', () => {
   assert.equal(reportMailUrl(UB, { ...context, email: '' }), null);
-  assert.equal(proposeMailUrl('Université d’Exemple', { ...context, email: '' }), null);
+  assert.equal(proposeMailUrl(t('app.universiteDExemple'), { ...context, email: '' }), null);
   // Une adresse mal formée ne fabrique pas de lien non plus.
   for (const email of ['contact', 'a@b', 'contact@exemple.org?cc=autre@exemple.org', 'a b@exemple.org']) assert.equal(reportMailUrl(UB, { ...context, email }), null, email);
   // Par défaut, l'adresse est celle du projet : tant qu'elle est vide, aucun lien.
@@ -70,6 +71,6 @@ test('navigateur en clair', () => {
   assert.equal(browserLabel({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0' }), 'Edge 158 (Windows)');
   assert.equal(browserLabel({ userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36' }), 'Chrome 158 (Android)');
   assert.equal(browserLabel({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' }), 'Chrome 158 (macOS)');
-  assert.equal(browserLabel({}), 'Navigateur inconnu');
-  assert.equal(browserLabel(), 'Navigateur inconnu');
+  assert.equal(browserLabel({}), t('etab.navigateurInconnu'));
+  assert.equal(browserLabel(), t('etab.navigateurInconnu'));
 });

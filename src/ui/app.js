@@ -81,6 +81,7 @@ import {
 import { badge } from './badge.js';
 import { h, setChildren } from './dom.js';
 import { createPicker } from './picker.js';
+import { getLanguage, locale, noteText, pickLanguage, plural, setLanguage, t } from '../core/index.js';
 
 const CONFIRM_ABOVE = 10;
 // Bibliographie : nombre de lignes non reconnues affichées (le reste est compté).
@@ -89,77 +90,122 @@ const UNRECOGNIZED_MAX = 8;
 const PRIVATE_BLOCKED = 'private-blocked';
 const TABS = ['open', 'history', 'settings'];
 
-const KIND_LABELS = { doi: 'DOI', pmid: 'PMID', url: 'Lien', proxied: 'Proxifié', foreign: 'Proxifié', free: 'Gratuit', ref: 'Réf.' };
+// Tables de textes : des accesseurs, lus à chaque affichage, pour suivre la langue de l'interface.
+const KIND_LABELS = {
+  doi: 'DOI',
+  pmid: 'PMID',
+  get url() {
+    return t('app.lien');
+  },
+  get proxied() {
+    return t('app.proxifie');
+  },
+  get foreign() {
+    return t('app.proxifie');
+  },
+  get free() {
+    return t('app.gratuit');
+  },
+  get ref() {
+    return t('app.ref');
+  },
+};
 // Références sans DOI et recherches par titre : niveau de confiance du rapprochement avec un article
 // (hint : pour une référence ; titleHint : pour un titre).
 const CONFIDENCE = {
-  sûr: { label: 'Sûr', cls: 'conf-sure', hint: 'Année, pages, volume, premier auteur et revue concordent.', titleHint: 'Le titre trouvé est le même que le vôtre.' },
-  'à vérifier': {
-    label: 'À vérifier',
-    cls: 'conf-check',
-    hint: 'Une partie seulement concorde : comparez le titre trouvé à votre référence.',
-    titleHint: 'Le titre trouvé ressemble au vôtre sans être le même, ou plusieurs articles le portent : comparez avant d’ouvrir.',
+  get sûr() {
+    return { label: t('app.sur'), cls: 'conf-sure', hint: t('app.anneePagesVolumePremierAuteur'), titleHint: t('app.leTitreTrouveEstLe') };
   },
-  introuvable: { label: 'Introuvable', cls: 'conf-none', hint: 'Aucun article ne correspond à cette référence.', titleHint: 'Aucun article ne porte ce titre.' },
+  get 'à vérifier'() {
+    return {
+      label: t('app.aVerifier'),
+      cls: 'conf-check',
+      hint: t('app.unePartieSeulementConcordeComparez'),
+      titleHint: t('app.leTitreTrouveRessembleAu'),
+    };
+  },
+  get introuvable() {
+    return { label: t('app.introuvable'), cls: 'conf-none', hint: t('app.aucunArticleNeCorrespondA'), titleHint: t('app.aucunArticleNePorteCe') };
+  },
 };
-const STATUS_LABELS = {
-  pending: 'Recherche…',
-  waiting: 'Recherche non lancée',
-  ok: 'Prêt',
-  fallback: 'Via doi.org',
-  free: 'Accès libre : sans proxy',
-  proxied: 'Déjà proxifié : ouvert tel quel',
-  foreign: 'Lien d’un autre site',
-  pubmed: 'Page PubMed',
-  notfound: 'Introuvable',
-  error: 'Erreur',
-  duplicate: 'Doublon (déjà dans la liste)',
-  opened: 'Ouvert ✓',
-};
+/** Libellé d'un statut, dans la langue de l'interface. */
+function statusLabel(status) {
+  switch (status) {
+    case 'pending':
+      return t('app.recherche');
+    case 'waiting':
+      return t('app.rechercheNonLancee');
+    case 'ok':
+      return t('app.pret');
+    case 'fallback':
+      return t('app.viaDoiOrg');
+    case 'free':
+      return t('app.accesLibreSansProxy');
+    case 'proxied':
+      return t('app.dejaProxifieOuvertTelQuel');
+    case 'foreign':
+      return t('app.lienDUnAutreSite');
+    case 'pubmed':
+      return t('app.pagePubmed');
+    case 'notfound':
+      return t('app.introuvable');
+    case 'error':
+      return t('app.erreur');
+    case 'duplicate':
+      return t('app.doublonDejaDansLaListe');
+    case 'opened':
+      return t('app.ouvert');
+    default:
+      return status;
+  }
+}
 
-// Gabarit statique : aucune donnée de l'utilisateur n'y est insérée.
-const TEMPLATE = `
+/** Texte du dictionnaire, prêt à être placé dans le gabarit HTML. */
+const x = (key) => t(key).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Gabarit de la fenêtre, dans la langue de l'interface : seuls des textes du dictionnaire y sont insérés,
+// jamais une donnée de l'utilisateur.
+const template = () => `
 <header class="topbar">
   <div class="brand">
     <img src="icons/logo-64.png" width="28" height="28" alt="">
     <h1>Passe-Partout</h1>
   </div>
   <div class="topbar-end">
-    <button type="button" class="ghost-badge" id="ghost-badge" title="Mode fantôme : rien n’est enregistré. Cliquez pour le régler." hidden>Mode fantôme</button>
-    <a id="info-link" class="info-link" title="Comment ça marche, en détail (PDF)" hidden>Info</a>
+    <button type="button" class="ghost-badge" id="ghost-badge" title="${x('tpl.ghostTitle')}" hidden>${x('tpl.ghost')}</button>
+    <a id="info-link" class="info-link" title="${x('tpl.infoTitle')}" hidden>${x('tpl.info')}</a>
     <div class="chip-wrap">
       <button type="button" class="chip" id="primary-chip" aria-haspopup="menu" aria-expanded="false" hidden></button>
-      <div class="menu-list chip-menu" id="primary-menu" role="menu" aria-label="Établissement utilisé en premier" hidden></div>
+      <div class="menu-list chip-menu" id="primary-menu" role="menu" aria-label="${x('tpl.primaryMenu')}" hidden></div>
     </div>
   </div>
 </header>
 
 <section id="panel-choose" aria-labelledby="choose-title" hidden>
-  <h2 id="choose-title">Choisissez votre établissement</h2>
-  <p class="muted small">Passe-Partout ouvre vos articles via le proxy de votre établissement.
-    Vous pourrez en ajouter d'autres, ou en changer, dans les Réglages.</p>
+  <h2 id="choose-title">${x('tpl.chooseTitle')}</h2>
+  <p class="muted small">${x('tpl.chooseIntro')}</p>
   <div id="choose-picker"></div>
   <div class="row"><button type="button" class="primary" id="btn-choose"></button></div>
   <details class="sub" id="choose-custom">
-    <summary>Mon établissement n'est pas dans la liste</summary>
+    <summary>${x('tpl.notInList')}</summary>
     <div id="choose-custom-body"></div>
   </details>
-  <p class="muted small">Chaque établissement demande sa propre connexion : la première fois, vous vous identifierez sur sa page.</p>
+  <p class="muted small">${x('tpl.chooseNote')}</p>
 </section>
 
 <div id="main-ui" hidden>
-  <div id="link-banner" class="notice notice-info link-banner" role="region" aria-label="Lien prêt à l’emploi" hidden></div>
-  <div class="tabs" role="tablist" aria-label="Sections">
-    <button type="button" role="tab" id="tab-open" aria-controls="panel-open" aria-selected="true">Ouvrir</button>
-    <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1">Historique</button>
-    <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Réglages</button>
+  <div id="link-banner" class="notice notice-info link-banner" role="region" aria-label="${x('tpl.linkBanner')}" hidden></div>
+  <div class="tabs" role="tablist" aria-label="${x('tpl.sections')}">
+    <button type="button" role="tab" id="tab-open" aria-controls="panel-open" aria-selected="true">${x('tpl.tabOpen')}</button>
+    <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1">${x('tpl.tabHistory')}</button>
+    <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">${x('tpl.tabSettings')}</button>
   </div>
 
   <section id="panel-open" role="tabpanel" aria-labelledby="tab-open">
-    <label for="input" class="sr-only">Lien, DOI, PMID, titre ou liste de références</label>
+    <label for="input" class="sr-only">${x('tpl.inputLabel')}</label>
     <textarea id="input" rows="3" spellcheck="false" autocomplete="off" enterkeyhint="go"
-      placeholder="Collez un lien, un DOI, un PMID, un titre… ou une liste de références"></textarea>
-    <p class="hint">Entrée : ouvrir · Maj+Entrée : retour à la ligne</p>
+      placeholder="${x('tpl.placeholder')}"></textarea>
+    <p class="hint">${x('tpl.hint')}</p>
     <div class="page-actions" id="page-actions" hidden></div>
     <div id="result"></div>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -168,17 +214,17 @@ const TEMPLATE = `
 
   <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
     <div class="panel-head">
-      <h2>Historique</h2>
-      <button type="button" id="btn-clear-history" class="small danger">Effacer l'historique</button>
+      <h2>${x('tpl.tabHistory')}</h2>
+      <button type="button" id="btn-clear-history" class="small danger">${x('app.effacerLHistorique')}</button>
     </div>
-    <p class="muted small">Les 100 derniers articles ouverts, conservés uniquement sur cet ordinateur.</p>
+    <p class="muted small">${x('tpl.historyNote')}</p>
     <div class="export-bar" id="export-bar" hidden>
-      <label class="check"><input type="checkbox" id="select-all"> Tout sélectionner</label>
+      <label class="check"><input type="checkbox" id="select-all"> ${x('tpl.selectAll')}</label>
       <span class="muted small" id="selection-count" aria-live="polite"></span>
       <div class="export-actions">
-        <button type="button" class="small" id="btn-copy-ids" title="DOI (sinon PMID), un par ligne, à coller dans Zotero">Copier les identifiants pour Zotero</button>
-        <button type="button" class="small" id="btn-export-ris" title="Fichier .ris pour Zotero, EndNote, Mendeley…">Exporter en RIS</button>
-        <button type="button" class="small" id="btn-share-list" title="Lien à envoyer à un collègue : la liste s’ouvrira via son établissement à lui">Copier un lien vers cette liste</button>
+        <button type="button" class="small" id="btn-copy-ids" title="${x('tpl.copyIdsTitle')}">${x('tpl.copyIds')}</button>
+        <button type="button" class="small" id="btn-export-ris" title="${x('tpl.exportRisTitle')}">${x('app.exporterEnRis')}</button>
+        <button type="button" class="small" id="btn-share-list" title="${x('app.lienAEnvoyerAUn')}">${x('app.copierUnLienVersCette')}</button>
       </div>
     </div>
     <div id="export-status" class="notice" role="status" aria-live="polite" hidden></div>
@@ -186,43 +232,48 @@ const TEMPLATE = `
   </section>
 
   <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-    <h2>Mes établissements</h2>
-    <p class="muted small">Un article s'ouvre d'abord avec le premier de la liste.
-      Changez l'ordre en faisant glisser les lignes, ou avec les flèches.</p>
+    <h2>${x('tpl.myEstablishments')}</h2>
+    <p class="muted small">${x('tpl.priorityNote')}</p>
     <ol id="prio-list" class="items prio"></ol>
     <p id="settings-status" class="notice" role="status" aria-live="polite" hidden></p>
     <details class="sub" id="add-establishment">
-      <summary>Ajouter un établissement</summary>
+      <summary>${x('tpl.addEstablishment')}</summary>
       <div id="add-picker"></div>
-      <div class="row"><button type="button" class="primary" id="btn-add-establishment">Ajouter</button></div>
+      <div class="row"><button type="button" class="primary" id="btn-add-establishment">${x('app.ajouter')}</button></div>
     </details>
     <details class="sub" id="add-custom">
-      <summary>Mon établissement n'est pas dans la liste</summary>
+      <summary>${x('tpl.notInList')}</summary>
       <div id="custom-body"></div>
     </details>
     <div id="sites-settings"></div>
     <div id="bookmarklet-settings"></div>
-    <h2 class="about-title">Mode fantôme</h2>
+    <h2 class="about-title">${x('tpl.ghost')}</h2>
     <div id="ghost-settings"></div>
     <div id="settings-extra"></div>
-    <h2 class="about-title">À propos</h2>
+    <div id="language-settings"></div>
+    <h2 class="about-title">${x('tpl.about')}</h2>
     <div id="about" class="small"></div>
   </section>
 </div>
 
 <footer class="disclaimer">
-  <span>Outil non officiel, sans lien avec les établissements cités.</span>
+  <span>${x('tpl.unofficial')}</span>
   <span class="footer-links">
     <span class="signature">Dev by Alex B</span>
     <a id="repo-link" target="_blank" rel="noopener">GitHub</a>
     <span id="version"></span>
-    <a id="privacy-link" target="_blank" rel="noopener" hidden>Confidentialité</a>
-    <a id="store-link" target="_blank" rel="noopener" hidden>Installer l’extension</a>
-    <button type="button" id="btn-install" class="linklike" hidden>Installer comme application</button>
+    <a id="privacy-link" target="_blank" rel="noopener" hidden>${x('tpl.privacy')}</a>
+    <a id="store-link" target="_blank" rel="noopener" hidden>${x('tpl.installExtension')}</a>
+    <button type="button" id="btn-install" class="linklike" hidden>${x('tpl.installApp')}</button>
   </span>
 </footer>`;
 
 export async function start(platform) {
+  // La langue se règle avant de dessiner la fenêtre : paramètre « ?lang= » d'un lien, sinon choix enregistré dans les
+  // Réglages, sinon langue du navigateur (français si elle commence par « fr », anglais sinon).
+  const stored = await Promise.resolve(platform.storage.getSettings()).catch(() => null);
+  setLanguage(pickLanguage({ param: platform.langParam?.(), saved: stored?.language, browser: navigator.language }));
+  document.documentElement.lang = getLanguage();
   const app = createApp(platform);
   await app.init();
   return app;
@@ -230,7 +281,7 @@ export async function start(platform) {
 
 function createApp(platform) {
   const root = document.getElementById('app');
-  root.innerHTML = TEMPLATE;
+  root.innerHTML = template();
   const $ = (id) => root.querySelector(`#${id}`);
   const ui = {
     input: $('input'),
@@ -286,7 +337,7 @@ function createApp(platform) {
   /** Ce qu'un signalement par courriel précise : version, extension ou version web, navigateur. */
   const reportContext = () => ({
     version: platform.version ?? '',
-    app: platform.kind === 'extension' ? 'extension' : 'version web',
+    app: platform.kind === 'extension' ? t('app.lExtension') : t('app.laVersionWeb'),
     browser: browserLabel({ brands: navigator.userAgentData?.brands, platform: navigator.userAgentData?.platform, userAgent: navigator.userAgent }),
   });
 
@@ -355,17 +406,17 @@ function createApp(platform) {
         onclick: async () => {
           await undoChoice(note);
           const back = note.previous ? chain.find((x) => x.id === note.previous.proxy) : null;
-          say(back ? `Annulé : les articles de ${note.site} s’ouvriront de nouveau d’abord via ${shortLabel(back)}.` : `Annulé : rien n’est retenu pour ${note.site}.`, 'info');
+          say(back ? t('app.annuleLesArticlesDeS', { 0: note.site, 1: shortLabel(back) }) : t('app.annuleRienNEstRetenu', { 0: note.site }), 'info');
           render();
         },
       },
-      'Annuler',
+      t('app.annuler'),
     );
     say(
       h(
         'div',
         {},
-        h('p', {}, `C’est noté : les articles de ${note.site} s’ouvriront ${p === primary() ? 'de nouveau ' : ''}d’abord via ${shortLabel(p)}. `, undo),
+        h('p', {}, t(p === primary() ? 'app.noteDeNouveau' : 'app.note', { site: note.site, via: shortLabel(p) }), undo),
         firstUses.length ? h('p', {}, firstUseText(firstUses)) : null,
       ),
       'info',
@@ -456,7 +507,7 @@ function createApp(platform) {
     event.preventDefault();
     update();
     if (!items.length) {
-      showNotice(ui.input.value.trim() ? 'Rien de reconnu dans ce texte.' : "Collez d'abord un lien, un DOI ou un PMID.", 'warn');
+      showNotice(ui.input.value.trim() ? t('app.rienDeReconnuDansCe') : t('app.collezDAbordUnLien'), 'warn');
       return;
     }
     if (items.length === 1) {
@@ -492,7 +543,7 @@ function createApp(platform) {
   function renderResult() {
     if (!items.length) {
       if (!ui.input.value.trim()) return [];
-      return [h('p', { class: 'empty' }, 'Rien de reconnu. Collez un lien, un DOI (10.xxxx/…), un PMID (« PMID: 12345678 »), une bibliographie ou le titre d’un article.')];
+      return [h('p', { class: 'empty' }, t('app.rienDeReconnuCollezUn'))];
     }
     const duplicates = findDuplicates(items.map((it) => ({ key: it.key, res: resOf(it) })));
     return [...(items.length === 1 ? renderSingle(items[0]) : renderList(duplicates)), unrecognizedBox()];
@@ -505,9 +556,9 @@ function createApp(platform) {
     const shown = unrecognized.slice(0, UNRECOGNIZED_MAX);
     return h(
       'section',
-      { class: 'unrecognized', 'aria-label': 'Lignes non reconnues' },
-      h('h2', {}, n > 1 ? `${n} lignes non reconnues` : '1 ligne non reconnue'),
-      h('p', { class: 'muted small' }, 'Ni lien, ni DOI, ni PMID, ni référence lisible. Le bouton lance une recherche sur PubMed.'),
+      { class: 'unrecognized', 'aria-label': t('app.lignesNonReconnues') },
+      h('h2', {}, plural('app.lignesHorsListe', n)),
+      h('p', { class: 'muted small' }, t('app.niLienNiDoiNi')),
       h(
         'ul',
         { class: 'items' },
@@ -520,12 +571,12 @@ function createApp(platform) {
             h(
               'div',
               { class: 'item-actions' },
-              h('button', { type: 'button', class: 'small ghost', 'data-focus-id': `unknown:${i}`, title: 'Rechercher ce texte sur PubMed', onclick: () => openSearch(pubmedSearchUrl({ text: line })) }, 'Chercher sur PubMed'),
+              h('button', { type: 'button', class: 'small ghost', 'data-focus-id': `unknown:${i}`, title: t('app.rechercherCeTexteSurPubmed'), onclick: () => openSearch(pubmedSearchUrl({ text: line })) }, t('app.chercherSurPubmed')),
             ),
           ),
         ),
       ),
-      n > shown.length ? h('p', { class: 'muted small' }, `… et ${n - shown.length} autre${n - shown.length > 1 ? 's' : ''}.`) : null,
+      n > shown.length ? h('p', { class: 'muted small' }, plural('app.autresLignes', n - shown.length)) : null,
     );
   }
 
@@ -542,7 +593,7 @@ function createApp(platform) {
     return h(
       'details',
       { class: 'menu' },
-      h('summary', { class: 'menu-button', 'aria-label': label, title: label, 'data-focus-id': focusId }, 'Avec…'),
+      h('summary', { class: 'menu-button', 'aria-label': label, title: label, 'data-focus-id': focusId }, t('app.avec')),
       h(
         'div',
         { class: 'menu-list', role: 'menu' },
@@ -575,14 +626,14 @@ function createApp(platform) {
     if (res?.status === 'error') return res.message;
     // Plusieurs articles portent le titre cherché : c'est la revue et l'année qu'il faut regarder.
     if (res?.candidates?.[res.index]?.ambiguous) {
-      return 'Plusieurs articles portent ce titre : vérifiez la revue et l’année, puis cliquez sur « Ouvrir », ou sur « Ce n’est pas ça » pour voir le suivant.';
+      return t('app.plusieursArticlesPortentCeTitre');
     }
     if (res?.confidence === 'à vérifier') {
       return byTitle
-        ? 'Titre à vérifier : comparez le titre trouvé au vôtre, puis cliquez sur « Ouvrir », ou sur « Ce n’est pas ça ».'
-        : 'Référence à vérifier : comparez le titre trouvé à votre référence, puis cliquez sur « Ouvrir », ou sur « Ce n’est pas ça ».';
+        ? t('app.titreAVerifierComparezLe')
+        : t('app.referenceAVerifierComparezLe');
     }
-    return byTitle ? 'Aucun article trouvé pour ce titre : cherchez-le sur PubMed.' : 'Aucun article trouvé pour cette référence : cherchez-le sur PubMed.';
+    return byTitle ? t('app.aucunArticleTrouvePourCe') : t('app.aucunArticleTrouvePourCette');
   }
 
   function searchPubmed(item) {
@@ -592,8 +643,8 @@ function createApp(platform) {
   /** Ouvre une recherche PubMed (clic de l'utilisateur) : sans proxy, dans un nouvel onglet. */
   async function openSearch(url) {
     const ok = await platform.open(url, { active: true });
-    if (ok === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: 'Recherche PubMed' }]);
-    else if (!ok) showBlocked([{ url, title: 'Recherche PubMed' }]);
+    if (ok === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: t('app.recherchePubmed') }]);
+    else if (!ok) showBlocked([{ url, title: t('app.recherchePubmed') }]);
   }
 
   /** « Ce n'est pas ça » : on passe au candidat suivant. */
@@ -621,8 +672,8 @@ function createApp(platform) {
       buttons.push(
         h(
           'button',
-          { type: 'button', class: 'small ghost', 'data-focus-id': `proxy:${item.key}`, title: 'Ouvrir quand même via le proxy de votre établissement', onclick: () => openItems([item], { single: true, forceProxy: true }) },
-          'Via le proxy',
+          { type: 'button', class: 'small ghost', 'data-focus-id': `proxy:${item.key}`, title: t('app.ouvrirQuandMemeViaLe'), onclick: () => openItems([item], { single: true, forceProxy: true }) },
+          t('app.viaLeProxy'),
         ),
       );
     }
@@ -644,24 +695,24 @@ function createApp(platform) {
     const conf = res && res.status !== 'error' ? CONFIDENCE[res.confidence] : null;
     const title = found && res.title ? res.title : item.label;
     const where = found ? [res.journal, res.year].filter(Boolean).join(' · ') : '';
-    const via = found ? `Trouvé via ${res.via === 'pubmed' ? 'PubMed' : 'Crossref'}` : null;
+    const via = found ? t('app.trouveVia', { 0: res.via === 'pubmed' ? 'PubMed' : 'Crossref' }) : null;
     const waiting = status === 'waiting';
     const memo = found && !opensFree(res) ? memoFor(item, res) : null;
     const statusText = !res
-      ? STATUS_LABELS[waiting ? 'waiting' : 'pending']
-      : [status === 'opened' || status === 'duplicate' ? STATUS_LABELS[status] : null, via, memo ? memoText(memo) : null, status === 'opened' ? null : res.message].filter(Boolean).join(' — ');
+      ? statusLabel(waiting ? 'waiting' : 'pending')
+      : [status === 'opened' || status === 'duplicate' ? statusLabel(status) : null, via, memo ? memoText(memo) : null, status === 'opened' ? null : res.message].filter(Boolean).join(' — ');
     const actions = [];
     if (found && status !== 'duplicate') {
       const sure = res.confidence === 'sûr';
       actions.push(
-        h('button', { type: 'button', class: single && sure ? 'primary' : 'small', 'data-focus-id': `open:${item.key}`, onclick: () => openItems([item], { single: true }) }, 'Ouvrir'),
+        h('button', { type: 'button', class: single && sure ? 'primary' : 'small', 'data-focus-id': `open:${item.key}`, onclick: () => openItems([item], { single: true }) }, t('app.ouvrir')),
       );
-      if (canChooseProxy(item, res)) actions.push(withMenu('Ouvrir avec un autre établissement', `with:${item.key}`, (p) => openItems([item], { single: true, proxy: p })));
+      if (canChooseProxy(item, res)) actions.push(withMenu(t('app.ouvrirAvecUnAutreEtablissement'), `with:${item.key}`, (p) => openItems([item], { single: true, proxy: p })));
       actions.push(...accessButtons(item, res));
     }
     if (found) {
       actions.push(
-        h('button', { type: 'button', class: 'small ghost', 'data-focus-id': `next:${item.key}`, title: 'Proposer un autre article', onclick: () => rejectCandidate(item) }, 'Ce n’est pas ça'),
+        h('button', { type: 'button', class: 'small ghost', 'data-focus-id': `next:${item.key}`, title: t('app.proposerUnAutreArticle'), onclick: () => rejectCandidate(item) }, t('app.ceNEstPasCa')),
       );
       if (status !== 'duplicate') actions.push(shareButton(articleOf(item, res), `share:${item.key}`));
     }
@@ -673,31 +724,31 @@ function createApp(platform) {
             type: 'button',
             class: single ? 'primary' : 'small',
             'data-focus-id': `search:${item.key}`,
-            title: byTitle ? 'Chercher cet article : ce titre est envoyé à PubMed et à Crossref' : 'Chercher cet article : le texte de la référence est envoyé à PubMed et à Crossref',
+            title: byTitle ? t('app.chercherCetArticleCeTitre') : t('app.chercherCetArticleLeTexte'),
             onclick: () => searchRefs([item]),
           },
-          byTitle ? 'Chercher ce titre' : single ? 'Chercher cette référence' : 'Chercher',
+          byTitle ? t('app.chercherCeTitre') : single ? t('app.chercherCetteReference') : t('app.chercher'),
         ),
       );
     }
     actions.push(
       h(
         'button',
-        { type: 'button', class: found || waiting ? 'small ghost' : single ? 'primary' : 'small', 'data-focus-id': `pubmed:${item.key}`, title: byTitle ? 'Rechercher ce titre sur PubMed' : 'Rechercher cette référence sur PubMed', onclick: () => searchPubmed(item) },
-        'Chercher sur PubMed',
+        { type: 'button', class: found || waiting ? 'small ghost' : single ? 'primary' : 'small', 'data-focus-id': `pubmed:${item.key}`, title: byTitle ? t('app.rechercherCeTitreSurPubmed') : t('app.rechercherCetteReferenceSurPubmed'), onclick: () => searchPubmed(item) },
+        t('app.chercherSurPubmed'),
       ),
     );
     return h(
       'li',
       { class: `item item-ref status-${res || waiting ? status : 'pending'}` },
-      h('span', { class: 'badge kind-ref', title: byTitle ? 'Recherche par titre' : 'Référence sans DOI' }, byTitle ? 'Titre' : item.n ? `Réf. ${item.n}` : 'Réf.'),
+      h('span', { class: 'badge kind-ref', title: byTitle ? t('app.rechercheParTitre') : t('app.referenceSansDoi') }, byTitle ? t('app.titre') : item.n ? t('app.ref2', { 0: item.n }) : t('app.ref')),
       h(
         'div',
         { class: 'item-main' },
         h('div', { class: 'item-title', title }, title),
         where ? h('div', { class: 'item-sub' }, where) : null,
         found && res.title && foldText(res.title) !== foldText(item.citation.title || item.citation.text)
-          ? h('div', { class: 'item-sub', title: item.citation.text }, `${byTitle ? 'Votre texte' : 'Votre référence'} : ${item.label}`)
+          ? h('div', { class: 'item-sub', title: item.citation.text }, t(byTitle ? 'app.votreTexte' : 'app.votreReference', { label: item.label }))
           : null,
         h('div', { class: 'item-status' }, conf ? h('span', { class: `conf ${conf.cls}`, title: byTitle ? conf.titleHint : conf.hint }, conf.label) : null, statusText),
       ),
@@ -706,32 +757,32 @@ function createApp(platform) {
   }
 
   /** Établissement mémorisé pour le site de l'article : la ligne le dit. */
-  const memoText = (p) => `via ${shortLabel(p)}, mémorisé pour ce site`;
+  const memoText = (p) => t('app.viaMemorisePourCeSite', { 0: shortLabel(p) });
 
   /** Lien proxifié par un autre établissement, dont l'article a été retrouvé : il passe par le proxy de l'utilisateur. */
   function foreignLabel(status, via = primary()) {
-    const lead = 'Lien d’un autre établissement';
-    if (status === 'ok' || status === 'fallback') return `${lead} : rouvert via ${shortLabel(via)}`;
-    if (status === 'free') return `${lead} : accès libre, ouvert sans proxy`;
-    if (status === 'pubmed') return `${lead} : page PubMed`;
-    if (status === 'pending') return `${lead} : recherche…`;
-    return `${lead} — ${STATUS_LABELS[status] ?? status}`;
+    const lead = t('app.lienDUnAutreEtablissement');
+    if (status === 'ok' || status === 'fallback') return t('app.rouvertVia', { lead, via: shortLabel(via) });
+    if (status === 'free') return t('app.accesLibreOuvertSansProxy', { 0: lead });
+    if (status === 'pubmed') return t('app.pagePubmed2', { 0: lead });
+    if (status === 'pending') return t('app.recherche2', { 0: lead });
+    return `${lead} — ${statusLabel(status)}`;
   }
 
   /** Lien d'un autre site dont l'article est introuvable : rien ne s'ouvre sans « Ouvrir quand même ». */
   function foreignWarning(item) {
-    return `Ce lien passe par ${item.host}, et l’article d’origine est introuvable : rien n’a été ouvert. Vérifiez d’où il vient avant de cliquer sur « Ouvrir quand même ».`;
+    return t('app.ceLienPasseParEt', { 0: item.host });
   }
 
   function itemRow(item, status, { single = false } = {}) {
     if (item.kind === 'ref') return refRow(item, status, { single });
     const res = resOf(item);
     const unknown = res?.status === 'foreign'; // lien d'un autre site, article d'origine introuvable
-    const title = unknown ? `Lien qui passe par ${item.host}` : res?.title || item.label;
+    const title = unknown ? t('app.lienQuiPassePar', { 0: item.host }) : res?.title || item.label;
     const shown = shownStatus(status, res);
     const memo = opensFree(res) ? null : memoFor(item, res);
     const foreign = item.foreign && status !== 'opened' && status !== 'duplicate';
-    const label = foreign ? foreignLabel(shown, memo ?? primary()) : (STATUS_LABELS[shown] ?? shown);
+    const label = foreign ? foreignLabel(shown, memo ?? primary()) : statusLabel(shown);
     const statusText = [label, memo && !foreign ? memoText(memo) : null, status === 'opened' ? null : res?.message].filter(Boolean).join(' — ');
     const actions = [];
     if (status !== 'duplicate') {
@@ -739,11 +790,11 @@ function createApp(platform) {
         h(
           'button',
           { type: 'button', class: single && !unknown ? 'primary' : 'small', 'data-focus-id': `open:${item.key}`, onclick: () => openItems([item], { single: true }) },
-          needsExplicitOpen(res) ? 'Ouvrir quand même' : 'Ouvrir',
+          needsExplicitOpen(res) ? t('app.ouvrirQuandMeme') : t('app.ouvrir'),
         ),
       );
       if (canChooseProxy(item, res)) {
-        actions.push(withMenu('Ouvrir avec un autre établissement', `with:${item.key}`, (p) => openItems([item], { single: true, proxy: p })));
+        actions.push(withMenu(t('app.ouvrirAvecUnAutreEtablissement'), `with:${item.key}`, (p) => openItems([item], { single: true, proxy: p })));
       }
       actions.push(...accessButtons(item, res));
     }
@@ -756,10 +807,10 @@ function createApp(platform) {
             type: 'button',
             class: 'ghost',
             'data-focus-id': `direct:${item.key}`,
-            title: "Ouvrir l'adresse de l'éditeur sans passer par le proxy (articles en accès libre)",
+            title: t('app.ouvrirLAdresseDeL'),
             onclick: () => openItems([item], { single: true, direct: true }),
           },
-          'Sans proxy',
+          t('app.sansProxy'),
         ),
       );
     }
@@ -790,8 +841,8 @@ function createApp(platform) {
           'p',
           { class: 'tip' },
           item.citation.quoted
-            ? 'Ni lien, ni DOI, ni PMID dans ce texte. « Chercher ce titre » (ou Entrée) envoie le passage entre guillemets à PubMed et à Crossref, pour retrouver l’article.'
-            : 'Ni lien, ni DOI, ni PMID dans ce texte. Si c’est le titre d’un article, « Chercher ce titre » (ou Entrée) l’envoie à PubMed et à Crossref, pour retrouver l’article.',
+            ? t('app.niLienNiDoiNi2')
+            : t('app.niLienNiDoiNi3'),
         ),
       );
     }
@@ -800,18 +851,18 @@ function createApp(platform) {
 
   function cleanLinkBox(item) {
     const lines = [];
-    if (item.cleanUrl) lines.push(linkLine("Lien d'origine", item.cleanUrl));
-    if (item.doi) lines.push(linkLine('Lien DOI', doiUrl(item.doi)));
+    if (item.cleanUrl) lines.push(linkLine(t('app.lienDOrigine'), item.cleanUrl));
+    if (item.doi) lines.push(linkLine(t('app.lienDoi'), doiUrl(item.doi)));
     return h(
       'section',
-      { class: 'clean-box', 'aria-label': 'Lien propre à partager' },
-      h('h2', {}, 'Lien propre à partager'),
-      lines.length ? lines : h('p', { class: 'muted' }, "Impossible de retrouver le lien d'origine de ce lien proxifié."),
+      { class: 'clean-box', 'aria-label': t('app.lienPropreAPartager') },
+      h('h2', {}, t('app.lienPropreAPartager')),
+      lines.length ? lines : h('p', { class: 'muted' }, t('app.impossibleDeRetrouverLeLien')),
     );
   }
 
   function linkLine(label, url) {
-    return h('div', { class: 'clean-line' }, h('span', { class: 'clean-label' }, label), h('code', { class: 'clean-url' }, url), copyButton('Copier', () => url, `copy:${url}`));
+    return h('div', { class: 'clean-line' }, h('span', { class: 'clean-label' }, label), h('code', { class: 'clean-url' }, url), copyButton(t('app.copier'), () => url, `copy:${url}`));
   }
 
   function renderList(duplicates) {
@@ -822,24 +873,24 @@ function createApp(platform) {
     });
     const plan = planBatch(openable.map((it) => it.key), opened);
     const n = plan.total;
-    const progress = plan.done ? ` · ${plan.done} ${plan.done > 1 ? 'ouverts' : 'ouvert'}` : '';
-    const head = h('div', { class: 'list-head' }, h('span', { class: 'count' }, `${items.length} éléments reconnus${progress}`));
-    const batchTip = n > OPEN_BATCH ? h('p', { class: 'tip' }, `Les articles s’ouvrent par lots de ${OPEN_BATCH}, pour ne pas surcharger le proxy de votre établissement.`) : null;
-    const refTip = items.some((it) => it.kind === 'ref') ? h('p', { class: 'tip' }, '« Tout ouvrir » n’ouvre que les références sûres. Vérifiez les autres une par une.') : null;
+    const progress = plan.done ? plural('app.dejaOuverts', plan.done) : '';
+    const head = h('div', { class: 'list-head' }, h('span', { class: 'count' }, t('app.elementsReconnus', { 0: items.length, 1: progress })));
+    const batchTip = n > OPEN_BATCH ? h('p', { class: 'tip' }, t('app.lesArticlesSOuvrentPar', { 0: OPEN_BATCH })) : null;
+    const refTip = items.some((it) => it.kind === 'ref') ? h('p', { class: 'tip' }, t('app.toutOuvrirNOuvreQue')) : null;
     // Références sans DOI pas encore cherchées : un bouton lance la recherche (rien n'est envoyé avant).
     const waiting = items.filter(awaitsSearch).length;
     const searchButton = waiting
-      ? h('button', { type: 'button', class: 'primary', 'data-focus-id': 'search-refs', onclick: () => searchRefs() }, waiting > 1 ? `Chercher les ${waiting} références` : 'Chercher la référence')
+      ? h('button', { type: 'button', class: 'primary', 'data-focus-id': 'search-refs', onclick: () => searchRefs() }, waiting > 1 ? t('app.chercherLesReferences', { 0: waiting }) : t('app.chercherLaReference'))
       : null;
     const searchTip = waiting
-      ? h('p', { class: 'tip' }, `${waiting > 1 ? `${waiting} références n’ont` : 'Une référence n’a'} ni DOI ni PMID : pour retrouver l’article, son texte est envoyé à PubMed et à Crossref, seulement quand vous cliquez sur « Chercher » ou appuyez sur Entrée.`)
+      ? h('p', { class: 'tip' }, plural('app.referencesSansIdentifiant', waiting))
       : null;
     // Un lien vers toute la liste, à envoyer à un collègue : proposé dès qu'un article a un identifiant.
     const shareList = items.some((it) => shareLink(articleOf(it, resOf(it)), { known }))
       ? h(
           'p',
           { class: 'list-share' },
-          h('button', { type: 'button', class: 'small ghost', 'data-focus-id': 'share-list', title: 'Lien à envoyer à un collègue : la liste s’ouvrira via son établissement à lui', onclick: copyListLink }, 'Copier un lien vers cette liste'),
+          h('button', { type: 'button', class: 'small ghost', 'data-focus-id': 'share-list', title: t('app.lienAEnvoyerAUn'), onclick: copyListLink }, t('app.copierUnLienVersCette')),
         )
       : null;
     if (platform.mobile) {
@@ -850,7 +901,7 @@ function createApp(platform) {
         h('ul', { class: 'items' }, items.map((it) => itemRow(it, statusOf(it, duplicates)))),
         shareList,
         searchTip,
-        h('p', { class: 'tip' }, 'Touchez « Ouvrir » sur chaque article. Connectez-vous d’abord (« Se connecter », en bas).'),
+        h('p', { class: 'tip' }, t('app.touchezOuvrirSurChaqueArticle')),
       ];
     }
     if (confirmOpenAll) {
@@ -870,7 +921,7 @@ function createApp(platform) {
                 ui.input.focus();
               },
             },
-            'Annuler',
+            t('app.annuler'),
           ),
         ),
       );
@@ -885,7 +936,7 @@ function createApp(platform) {
       batchTip,
       searchTip,
       refTip,
-      h('p', { class: 'tip' }, "Astuce : connectez-vous d'abord (« Se connecter », en bas), sinon chaque onglet demandera vos identifiants."),
+      h('p', { class: 'tip' }, t('app.astuceConnectezVousDAbord')),
     ];
   }
 
@@ -898,7 +949,7 @@ function createApp(platform) {
         'data-focus-id': focusId,
         onclick: async () => {
           const ok = await platform.clipboard.write(getText());
-          flashButton(button, ok ? 'Copié ✓' : 'Copie impossible');
+          flashButton(button, ok ? t('app.copie') : t('app.copieImpossible'));
         },
       },
       label,
@@ -908,9 +959,9 @@ function createApp(platform) {
 
   // ---------- Lien Passe-Partout : à envoyer à un collègue, il s'ouvre via son établissement à lui ----------
 
-  const SHARE_DONE = 'Lien copié : il s’ouvrira via l’établissement de la personne qui le reçoit.';
-  const COPY_FAILED = 'Copie impossible : votre navigateur a refusé l’accès au presse-papiers.';
-  const SHARE_MAX = SHARE_LINK_MAX.toLocaleString('fr-FR');
+  const SHARE_DONE = t('app.lienCopieIlSOuvrira');
+  const COPY_FAILED = t('app.copieImpossibleVotreNavigateurA');
+  const SHARE_MAX = SHARE_LINK_MAX.toLocaleString(locale());
 
   /** Ce qui désigne l'article d'une ligne : son DOI, son PMID, sinon son lien d'origine (jamais le lien proxifié). */
   function articleOf(item, res) {
@@ -934,15 +985,15 @@ function createApp(platform) {
     if (!link) return null;
     return h(
       'button',
-      { type: 'button', class: cls, 'data-focus-id': focusId, title: 'Lien à envoyer à un collègue : l’article s’ouvrira via son établissement à lui', onclick: () => copyShareLink(link, say) },
-      'Copier un lien Passe-Partout',
+      { type: 'button', class: cls, 'data-focus-id': focusId, title: t('app.lienAEnvoyerAUn2'), onclick: () => copyShareLink(link, say) },
+      t('app.copierUnLienPassePartout'),
     );
   }
 
   /** « Copier un lien vers cette liste » : les articles de la liste qui ont un identifiant. Trop long : on le dit. */
   async function copyListLink() {
     const plan = shareListLink(items.map((it) => articleOf(it, resOf(it))), { known });
-    const left = plan.skipped ? `${plan.skipped > 1 ? `${plan.skipped} éléments sans identifiant ne sont` : 'Un élément sans identifiant n’est'} pas dans le lien.` : null;
+    const left = plan.skipped ? plural('app.elementsHorsDuLien', plan.skipped) : null;
     if (plan.url) {
       await copyShareLink(plan.url, showNotice, left);
       return;
@@ -952,14 +1003,14 @@ function createApp(platform) {
       h(
         'div',
         {},
-        h('p', {}, h('strong', {}, 'Liste trop longue pour un seul lien.'), ` Un lien ne dépasse pas ${SHARE_MAX} caractères : il peut contenir ${plan.fits} des ${plan.count} articles.`),
+        h('p', {}, h('strong', {}, t('app.listeTropLonguePourUn')), t('app.unLienNeDepassePas', { 0: SHARE_MAX, 1: plan.fits, 2: plan.count })),
         h(
           'p',
           {},
           h(
             'button',
-            { type: 'button', class: 'small', 'data-focus-id': 'share-list-short', onclick: () => copyShareLink(plan.short, showNotice, `Le lien contient les ${plan.fits} premiers articles de la liste.`) },
-            `Copier un lien vers les ${plan.fits} premiers`,
+            { type: 'button', class: 'small', 'data-focus-id': 'share-list-short', onclick: () => copyShareLink(plan.short, showNotice, t('app.leLienContientLesPremiers', { 0: plan.fits })) },
+            t('app.copierUnLienVersLes', { 0: plan.fits }),
           ),
         ),
       ),
@@ -995,8 +1046,8 @@ function createApp(platform) {
     const box = h(
       'div',
       {},
-      h('p', {}, h('strong', {}, many ? `Chrome a bloqué ${jobs.length} onglets.` : "Chrome a bloqué l'ouverture de l'onglet.")),
-      h('p', {}, many ? 'Ouvrez-les un par un ci-dessous, ou autorisez les pop-ups pour ce site :' : 'Cliquez ci-dessous pour l’ouvrir :'),
+      h('p', {}, h('strong', {}, many ? t('app.chromeABloqueOnglets', { 0: jobs.length }) : t('app.chromeABloqueLOuverture'))),
+      h('p', {}, many ? t('app.ouvrezLesUnParUn') : t('app.cliquezCiDessousPourL')),
       h(
         'ul',
         { class: 'blocked-links' },
@@ -1005,15 +1056,15 @@ function createApp(platform) {
       h(
         'details',
         { open: many },
-        h('summary', {}, 'Autoriser les pop-ups pour « Tout ouvrir »'),
+        h('summary', {}, t('app.autoriserLesPopUpsPour')),
         h(
           'ol',
           {},
-          h('li', {}, "Cliquez sur l'icône de pop-up bloqué (une petite fenêtre barrée), à droite de la barre d'adresse. Dans l'application installée, elle apparaît en haut de la fenêtre."),
-          h('li', {}, `Choisissez « Toujours autoriser les pop-ups et les redirections de ${origin} », puis « OK ».`),
-          h('li', {}, 'Cliquez à nouveau sur « Tout ouvrir ».'),
+          h('li', {}, t('app.cliquezSurLIconeDe')),
+          h('li', {}, t('app.choisissezToujoursAutoriserLesPop', { 0: origin })),
+          h('li', {}, t('app.cliquezANouveauSurTout')),
         ),
-        h('p', { class: 'muted' }, `Autre méthode : collez chrome://settings/content/popups dans la barre d'adresse, puis ajoutez ${origin} dans « Autorisés à envoyer des pop-ups et à utiliser des redirections ».`),
+        h('p', { class: 'muted' }, t('app.autreMethodeCollezChromeSettings', { 0: origin })),
       ),
     );
     showNotice(box, 'warn');
@@ -1036,14 +1087,14 @@ function createApp(platform) {
           if (platform.closeAfterOpen) platform.close();
         },
       },
-      many ? `Ouvrir les ${jobs.length} articles normalement` : 'Ouvrir normalement',
+      many ? t('app.ouvrirLesArticlesNormalement', { 0: jobs.length }) : t('app.ouvrirNormalement'),
     );
     showNotice(
       h(
         'div',
         {},
-        h('p', {}, h('strong', {}, 'La navigation privée est bloquée sur cet ordinateur.')),
-        h('p', {}, 'Le mode fantôme ne peut pas ouvrir de fenêtre privée (règle fixée par l’administrateur de l’ordinateur). Ouvert normalement, l’article apparaîtra dans l’historique de Chrome ; Passe-Partout, lui, n’enregistre toujours rien.'),
+        h('p', {}, h('strong', {}, t('app.laNavigationPriveeEstBloquee'))),
+        h('p', {}, t('app.leModeFantomeNePeut')),
         h('p', {}, button),
       ),
       'warn',
@@ -1082,7 +1133,7 @@ function createApp(platform) {
       return;
     }
     if (fromEnter && resolutions[0]?.status === 'notfound') {
-      showNotice(`${resolutions[0].message} Vérifiez-le, ou cliquez sur « Ouvrir quand même ».`, 'warn');
+      showNotice(t('app.verifiezLeOuCliquezSur', { 0: resolutions[0].message }), 'warn');
       return;
     }
     const jobs = [];
@@ -1154,7 +1205,7 @@ function createApp(platform) {
   }
 
   const firstUseText = (proxies) =>
-    `Première ouverture via ${proxies.map(shortLabel).join(', ')} : chaque établissement demande sa propre connexion. Identifiez-vous sur sa page avec vos identifiants de cet établissement.`;
+    t('app.premiereOuvertureViaChaqueEtablissement', { 0: proxies.map(shortLabel).join(', ') });
 
   function showFirstUse(proxies) {
     showNotice(firstUseText(proxies), 'info');
@@ -1189,8 +1240,8 @@ function createApp(platform) {
     if (!url) return;
     await noteProxyUse([proxy]);
     const ok = await platform.open(url, { active: true });
-    if (ok === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: `Page de connexion — ${proxy.name}` }]);
-    else if (!ok) showBlocked([{ url, title: `Page de connexion — ${proxy.name}` }]);
+    if (ok === PRIVATE_BLOCKED) showPrivateBlocked([{ url, title: t('app.pageDeConnexion', { 0: proxy.name }) }]);
+    else if (!ok) showBlocked([{ url, title: t('app.pageDeConnexion', { 0: proxy.name }) }]);
     else if (platform.closeAfterOpen) platform.close();
   }
 
@@ -1202,7 +1253,7 @@ function createApp(platform) {
     // Plusieurs éléments, ou une ligne non reconnue à côté : la liste s'affiche, rien ne s'ouvre tout seul.
     if (items.length !== 1 || unrecognized.length) {
       platform.forgetShared?.();
-      if (!items.length) showNotice('Rien de reconnu dans le contenu partagé : il faut un lien, un DOI ou un PMID.', 'warn');
+      if (!items.length) showNotice(t('app.rienDeReconnuDansLe'), 'warn');
       return;
     }
     const [item] = items;
@@ -1211,13 +1262,13 @@ function createApp(platform) {
       platform.forgetShared?.();
       showNotice(
         item.citation.byTitle
-          ? 'Ni lien, ni DOI, ni PMID dans le texte reçu. Si c’est le titre d’un article, cliquez sur « Chercher ce titre » : il sera alors envoyé à PubMed et à Crossref.'
-          : 'Référence sans DOI : pour retrouver l’article, cliquez sur « Chercher cette référence ». Son texte sera alors envoyé à PubMed et à Crossref.',
+          ? t('app.niLienNiDoiNi4')
+          : t('app.referenceSansDoiPourRetrouver'),
         'info',
       );
       return;
     }
-    showNotice('Ouverture de l’article…', 'info');
+    showNotice(t('app.ouvertureDeLArticle'), 'info');
     const [res] = await Promise.all(resolveAll([item]));
     if (item.kind === 'ref' && res.confidence !== 'sûr') {
       platform.forgetShared?.();
@@ -1234,7 +1285,7 @@ function createApp(platform) {
     }
     if (res.status === 'notfound') {
       platform.forgetShared?.();
-      showNotice(`${res.message} Vérifiez-le, ou touchez « Ouvrir quand même ».`, 'warn');
+      showNotice(t('app.verifiezLeOuTouchezOuvrir', { 0: res.message }), 'warn');
       return;
     }
     // L'accès libre d'abord, ici aussi : la version publiée libre s'ouvre sans proxy.
@@ -1284,7 +1335,7 @@ function createApp(platform) {
             'button',
             {
               type: 'button',
-              title: "L'éditeur demande de payer ? Essayez avec l'établissement suivant de votre liste.",
+              title: t('app.lEditeurDemandeDePayer'),
               onclick: async () => {
                 await noteProxyUse([next]);
                 const url = reopenWith(tab.url, next, known);
@@ -1298,22 +1349,22 @@ function createApp(platform) {
                 platform.close();
               },
             },
-            `Essayer avec le proxy suivant (${shortLabel(next)})`,
+            t('app.essayerAvecLeProxySuivant', { 0: shortLabel(next) }),
           ),
         );
       }
     } else if (!proxied && !free) {
-      const current = h('button', { type: 'button' }, 'Page actuelle via le proxy');
+      const current = h('button', { type: 'button' }, t('app.pageActuelleViaLeProxy'));
       current.addEventListener('click', async () => {
         current.disabled = true;
-        current.textContent = 'Recherche…';
+        current.textContent = t('app.recherche');
         const res = complete((await Promise.all(resolveAll([item])))[0]);
         const via = memoFor(item, res) ?? primary();
         await noteProxyUse(res.proxy ? [via] : []);
         await saveHistory(addToHistory(history, [makeEntry(item, res)]));
         const url = urlFor(item, res, via);
         if ((await platform.updateTab(tab.id, url)) === PRIVATE_BLOCKED) {
-          current.textContent = 'Page actuelle via le proxy';
+          current.textContent = t('app.pageActuelleViaLeProxy');
           current.disabled = false;
           showPrivateBlocked([{ url, title: res.title || tab.title }]);
         } else platform.close();
@@ -1324,7 +1375,7 @@ function createApp(platform) {
     if (meta.pdf) {
       // Le PDF annoncé par la page (même site que l'article) : via le proxy de la page si elle est déjà proxifiée
       // par l'un de vos établissements, sinon via celui mémorisé pour ce site, ou le premier. Sans proxy s'il est libre.
-      const pdf = h('button', { type: 'button', title: 'Ouvrir le PDF de cet article' }, 'PDF');
+      const pdf = h('button', { type: 'button', title: t('app.ouvrirLePdfDeCet') }, 'PDF');
       pdf.addEventListener('click', async () => {
         const direct = isFreeUrl(meta.pdf);
         const via = proxyForUrl(tab.url, chain) ?? rememberedProxy(meta.pdf, sites, chain) ?? primary();
@@ -1341,8 +1392,8 @@ function createApp(platform) {
     // Lien propre : le lien doi.org quand le DOI est connu ; sinon le lien d'origine d'une page proxifiée.
     const cleanUrl = proxied || item.foreign ? item.cleanUrl : null;
     if (item.doi || cleanUrl) {
-      const copy = h('button', { type: 'button' }, 'Copier le lien propre');
-      copy.addEventListener('click', async () => flashButton(copy, (await platform.clipboard.write(cleanLink({ doi: item.doi, url: cleanUrl }))) ? 'Lien propre copié ✓' : 'Copie impossible'));
+      const copy = h('button', { type: 'button' }, t('app.copierLeLienPropre'));
+      copy.addEventListener('click', async () => flashButton(copy, (await platform.clipboard.write(cleanLink({ doi: item.doi, url: cleanUrl }))) ? t('app.lienPropreCopie') : t('app.copieImpossible')));
       buttons.push(copy);
     }
     // Lien Passe-Partout vers l'article : son DOI s'il est connu, sinon l'adresse de la page sans le proxy.
@@ -1370,7 +1421,7 @@ function createApp(platform) {
   function formatDate(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
-    return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(d);
+    return new Intl.DateTimeFormat(locale(), { dateStyle: 'short', timeStyle: 'short' }).format(d);
   }
 
   function renderHistory() {
@@ -1379,7 +1430,7 @@ function createApp(platform) {
       ui.btnClearHistory.disabled = true;
       ui.exportBar.hidden = true;
       setChildren(ui.historyList,
-        h('li', { class: 'empty ghost-empty' }, h('strong', {}, 'Mode fantôme : rien n’est enregistré.'), ' Désactivez-le dans les Réglages pour retrouver un historique : il repartira de zéro.'),
+        h('li', { class: 'empty ghost-empty' }, h('strong', {}, t('app.modeFantomeRienNEst')), t('app.desactivezLeDansLesReglages')),
       );
       return;
     }
@@ -1389,7 +1440,7 @@ function createApp(platform) {
     ui.exportBar.hidden = history.length === 0;
     updateExportBar();
     if (!history.length) {
-      setChildren(ui.historyList, h('li', { class: 'empty' }, "Aucun article ouvert pour l'instant."));
+      setChildren(ui.historyList, h('li', { class: 'empty' }, t('app.aucunArticleOuvertPourL')));
       return;
     }
     setChildren(ui.historyList,
@@ -1403,7 +1454,7 @@ function createApp(platform) {
           h('input', {
             type: 'checkbox',
             class: 'pick',
-            'aria-label': `Sélectionner : ${title}`,
+            'aria-label': t('app.selectionner', { 0: title }),
             'data-focus-id': `pick:${i}`,
             checked: selected.has(key),
             onchange: (event) => {
@@ -1416,16 +1467,16 @@ function createApp(platform) {
           h(
             'div',
             { class: 'item-actions' },
-            h('button', { type: 'button', class: 'small', 'data-focus-id': `reopen:${i}`, onclick: () => reopen(entry) }, 'Rouvrir'),
-            entry.proxy ? withMenu('Rouvrir avec un autre établissement', `rewith:${i}`, (p) => reopen(entry, p)) : null,
+            h('button', { type: 'button', class: 'small', 'data-focus-id': `reopen:${i}`, onclick: () => reopen(entry) }, t('app.rouvrir')),
+            entry.proxy ? withMenu(t('app.rouvrirAvecUnAutreEtablissement'), `rewith:${i}`, (p) => reopen(entry, p)) : null,
             entry.pmc && entry.proxy
               ? h(
                   'button',
-                  { type: 'button', class: 'small ghost', 'data-focus-id': `history-pmc:${i}`, title: 'Texte intégral en accès libre dans PubMed Central', onclick: () => reopen(entry, null, pmcUrl(entry.pmc)) },
-                  'Accès libre (PMC)',
+                  { type: 'button', class: 'small ghost', 'data-focus-id': `history-pmc:${i}`, title: t('app.texteIntegralEnAccesLibre'), onclick: () => reopen(entry, null, pmcUrl(entry.pmc)) },
+                  t('app.accesLibrePmc'),
                 )
               : null,
-            copyButton('Copier le lien propre', () => cleanLink(entry), `history-copy:${i}`),
+            copyButton(t('app.copierLeLienPropre'), () => cleanLink(entry), `history-copy:${i}`),
             shareButton(entry, `history-share:${i}`, { say: exportStatus }),
           ),
         );
@@ -1442,7 +1493,7 @@ function createApp(platform) {
     const n = selectedEntries().length;
     ui.selectAll.checked = n > 0 && n === history.length;
     ui.selectAll.indeterminate = n > 0 && n < history.length;
-    ui.selectionCount.textContent = n ? `${n} sélectionné${n > 1 ? 's' : ''}` : 'Cochez les articles à exporter ou à partager.';
+    ui.selectionCount.textContent = n ? plural('app.selectionnes', n) : t('app.cochezLesArticlesAExporter');
     ui.btnCopyIds.disabled = n === 0;
     ui.btnExportRis.disabled = n === 0;
     ui.btnShareList.disabled = n === 0;
@@ -1463,21 +1514,20 @@ function createApp(platform) {
   async function copyIdentifiers() {
     const { text, count, skipped } = zoteroIdentifiers(selectedEntries());
     if (!count) {
-      exportStatus('Aucun DOI ni PMID dans la sélection : utilisez « Exporter en RIS ».', 'warn');
+      exportStatus(t('app.aucunDoiNiPmidDans'), 'warn');
       return;
     }
     const ok = await platform.clipboard.write(text);
     if (!ok) {
-      exportStatus('Copie impossible : votre navigateur a refusé l’accès au presse-papiers.', 'warn');
+      exportStatus(t('app.copieImpossibleVotreNavigateurA'), 'warn');
       return;
     }
-    const s = count > 1 ? 's' : '';
     exportStatus(
       h(
         'div',
         {},
-        h('p', {}, h('strong', {}, `${count} identifiant${s} copié${s}.`), ' Dans Zotero : cliquez sur la baguette magique « Ajouter un document par son identifiant », collez, puis validez.'),
-        skipped ? h('p', {}, `${skipped} article${skipped > 1 ? 's' : ''} sans DOI ni PMID : exportez-le${skipped > 1 ? 's' : ''} en RIS.`) : null,
+        h('p', {}, h('strong', {}, plural('app.identifiantsCopies', count)), t('app.dansZoteroCliquezSurLa')),
+        skipped ? h('p', {}, plural('app.articlesSansIdentifiant', skipped)) : null,
       ),
       'ok',
     );
@@ -1487,13 +1537,13 @@ function createApp(platform) {
   async function copySelectionLink() {
     const entries = selectedEntries();
     const plan = shareListLink(entries, { known });
-    const left = plan.skipped ? `${plan.skipped > 1 ? `${plan.skipped} articles sans lien à partager ne sont` : 'Un article sans lien à partager n’est'} pas dans le lien.` : null;
+    const left = plan.skipped ? plural('app.articlesHorsDuLien', plan.skipped) : null;
     if (plan.url) {
       await copyShareLink(plan.url, exportStatus, left);
       return;
     }
     if (!plan.fits) {
-      exportStatus('Aucun des articles cochés n’a de lien à partager.', 'warn');
+      exportStatus(t('app.aucunDesArticlesCochesN'), 'warn');
       return;
     }
     const keepFirst = async () => {
@@ -1506,14 +1556,14 @@ function createApp(platform) {
       selected.clear();
       for (const entry of kept) selected.add(historyKey(entry));
       renderHistory();
-      await copyShareLink(shareListLink(kept, { known }).url, exportStatus, `La sélection a été réduite aux ${kept.length} premiers articles cochés.`);
+      await copyShareLink(shareListLink(kept, { known }).url, exportStatus, t('app.laSelectionAEteReduite', { 0: kept.length }));
     };
     exportStatus(
       h(
         'div',
         {},
-        h('p', {}, h('strong', {}, 'Sélection trop longue pour un seul lien.'), ` Un lien ne dépasse pas ${SHARE_MAX} caractères : il peut contenir ${plan.fits} des ${plan.count} articles cochés.`),
-        h('p', {}, h('button', { type: 'button', class: 'small', 'data-focus-id': 'share-keep-first', onclick: keepFirst }, `Garder les ${plan.fits} premiers et copier le lien`)),
+        h('p', {}, h('strong', {}, t('app.selectionTropLonguePourUn')), t('app.unLienNeDepassePas2', { 0: SHARE_MAX, 1: plan.fits, 2: plan.count })),
+        h('p', {}, h('button', { type: 'button', class: 'small', 'data-focus-id': 'share-keep-first', onclick: keepFirst }, t('app.garderLesPremiersEtCopier', { 0: plan.fits }))),
       ),
       'warn',
     );
@@ -1535,8 +1585,8 @@ function createApp(platform) {
     if (!entries.length) return;
     const button = ui.btnExportRis;
     button.disabled = true;
-    button.textContent = 'Préparation…';
-    exportStatus(`Recherche des notices dans Crossref et PubMed (${entries.length})…`, 'info');
+    button.textContent = t('app.preparation');
+    exportStatus(t('app.rechercheDesNoticesDansCrossref', { 0: entries.length }), 'info');
     try {
       const metas = await resolver.metadataForAll(entries);
       const records = entries.map((entry, i) => recordForEntry(entry, metas[i]));
@@ -1544,20 +1594,19 @@ function createApp(platform) {
       // BOM UTF-8 : les accents s'affichent correctement dans tous les logiciels.
       downloadText(filename, `\uFEFF${toRis(records)}`, 'application/x-research-info-systems');
       const missing = metas.filter((m, i) => !m && (entries[i].doi || entries[i].pmid)).length;
-      const s = entries.length > 1 ? 's' : '';
       exportStatus(
         h(
           'div',
           {},
-          h('p', {}, h('strong', {}, `Fichier « ${filename} » enregistré (${entries.length} notice${s}).`), ' Dans Zotero : Fichier › Importer…, puis choisissez ce fichier.'),
-          missing ? h('p', {}, `${missing} notice${missing > 1 ? 's' : ''} incomplète${missing > 1 ? 's' : ''} : Crossref et PubMed n’ont pas répondu. Réessayez plus tard, ou complétez dans Zotero.`) : null,
+          h('p', {}, h('strong', {}, plural('app.fichierEnregistre', entries.length, { file: filename })), t('app.dansZoteroFichierImporterPuis')),
+          missing ? h('p', {}, plural('app.noticesIncompletes', missing)) : null,
         ),
         'ok',
       );
     } catch (err) {
-      exportStatus(`Export impossible : ${err?.message || err}`, 'warn');
+      exportStatus(t('app.exportImpossible', { 0: err?.message || err }), 'warn');
     } finally {
-      button.textContent = 'Exporter en RIS';
+      button.textContent = t('app.exporterEnRis');
       updateExportBar();
     }
   }
@@ -1598,14 +1647,14 @@ function createApp(platform) {
   function resetClearButton() {
     clearArmed = false;
     clearTimeout(clearTimer);
-    ui.btnClearHistory.textContent = "Effacer l'historique";
+    ui.btnClearHistory.textContent = t('app.effacerLHistorique');
     ui.btnClearHistory.classList.remove('armed');
   }
 
   async function onClearHistory() {
     if (!clearArmed) {
       clearArmed = true;
-      ui.btnClearHistory.textContent = 'Confirmer : tout effacer';
+      ui.btnClearHistory.textContent = t('app.confirmerToutEffacer');
       ui.btnClearHistory.classList.add('armed');
       clearTimer = setTimeout(resetClearButton, 5000);
       return;
@@ -1663,8 +1712,8 @@ function createApp(platform) {
       );
     };
     // « Proposer cet établissement » : sur GitHub, ou par courriel (sans compte) quand l'adresse de contact existe.
-    const proposeGithub = h('a', { target: '_blank', rel: 'noopener', class: 'small' }, 'Proposer cet établissement pour la liste');
-    const proposeMail = h('a', { class: 'small' }, 'ou par e-mail');
+    const proposeGithub = h('a', { target: '_blank', rel: 'noopener', class: 'small' }, t('app.proposerCetEtablissementPourLa'));
+    const proposeMail = h('a', { class: 'small' }, t('app.ouParEMail'));
     const refreshProposal = () => {
       proposeGithub.href = proposeIssueUrl(values.name);
       const mail = proposeMailUrl(values.name, reportContext());
@@ -1674,11 +1723,11 @@ function createApp(platform) {
     const draw = (errors = {}) => {
       refreshProposal();
       setChildren(form,
-        field('name', 'Nom', errors, { placeholder: 'Université d’Exemple' }),
-        field('template', "Modèle d'URL", errors, { placeholder: 'https://ezproxy.univ-exemple.fr/login?url={url}' }),
-        h('p', { class: 'help' }, '{url} : adresse brute de l’article, toujours à la fin. {qurl} : adresse encodée.'),
-        field('hostSuffix', "Suffixe d'hôte", errors, { placeholder: 'ezproxy.univ-exemple.fr' }),
-        field('loginUrl', 'Page de connexion (facultatif)', errors, { placeholder: 'https://ezproxy.univ-exemple.fr/login' }),
+        field('name', t('app.nom'), errors, { placeholder: t('app.universiteDExemple') }),
+        field('template', t('app.modeleDUrl'), errors, { placeholder: 'https://ezproxy.univ-exemple.fr/login?url={url}' }),
+        h('p', { class: 'help' }, t('app.adresseBruteDeLArticle')),
+        field('hostSuffix', t('app.suffixeDHote'), errors, { placeholder: 'ezproxy.univ-exemple.fr' }),
+        field('loginUrl', t('app.pageDeConnexionFacultatif'), errors, { placeholder: 'https://ezproxy.univ-exemple.fr/login' }),
         h(
           'div',
           { class: 'row' },
@@ -1717,14 +1766,14 @@ function createApp(platform) {
         onChange: (e) => {
           const button = $('btn-choose');
           button.disabled = !e;
-          button.textContent = e ? `Valider : ${e.shortName ? `${e.shortName} — ` : ''}${e.name}` : 'Choisissez un établissement';
+          button.textContent = e ? t('app.valider', { name: `${e.shortName ? `${e.shortName} — ` : ''}${e.name}` }) : t('app.choisissezUnEtablissement');
         },
         onActivate: (e) => chooseEstablishment(e),
       });
       setChildren($('choose-picker'), choosePicker.element);
       $('btn-choose').addEventListener('click', () => chooseEstablishment(choosePicker.selected()));
       setChildren($('choose-custom-body'),
-        customForm('choose-custom', 'Utiliser ce proxy', (values) => finishChoice(addCustomProxy(withProxies(settings, []), values))),
+        customForm('choose-custom', t('app.utiliserCeProxy'), (values) => finishChoice(addCustomProxy(withProxies(settings, []), values))),
       );
     }
     choosePicker.focus();
@@ -1750,10 +1799,10 @@ function createApp(platform) {
     reportEstablishment();
     await platform.afterChoose?.(chain, settings);
     const p = primary();
-    const lines = [h('p', {}, `C'est enregistré : vos articles s'ouvriront via ${proxyLabel(p)}. Vous pourrez changer dans les Réglages.`)];
+    const lines = [h('p', {}, t('app.cEstEnregistreVosArticles', { 0: proxyLabel(p) }))];
     if (platform.storage.available === false) {
       const link = `${PAGES_URL}?etab=${encodeURIComponent(settings.proxies.filter((x) => x.kind === 'establishment').map((x) => x.id).join(','))}`;
-      lines.push(h('p', {}, 'Ce navigateur n’enregistre pas les réglages. Gardez ce lien prêt à l’emploi en favori : ', h('a', { href: link }, link)));
+      lines.push(h('p', {}, t('app.ceNavigateurNEnregistrePas'), h('a', { href: link }, link)));
     }
     if (platform.afterChooseHint) lines.push(h('p', {}, platform.afterChooseHint));
     showNotice(h('div', {}, lines), 'ok');
@@ -1814,10 +1863,10 @@ function createApp(platform) {
             selectTab('settings');
           },
         },
-        'Gérer mes établissements…',
+        t('app.gererMesEtablissements'),
       ),
     );
-    setChildren(primaryMenu(), h('p', { class: 'chip-menu-title' }, 'Ouvrir d’abord via :'), ...items);
+    setChildren(primaryMenu(), h('p', { class: 'chip-menu-title' }, t('app.ouvrirDAbordVia')), ...items);
     primaryMenu().hidden = false;
     ui.chip.setAttribute('aria-expanded', 'true');
     primaryMenu().querySelector('[aria-checked="true"]')?.focus();
@@ -1846,14 +1895,14 @@ function createApp(platform) {
     closePrimaryMenu({ focusChip: true });
     if (p === primary()) return;
     await saveSettings(placeProxy(settings, p.id, 0));
-    showNotice(`Vos articles s'ouvrent maintenant d'abord via ${proxyLabel(p)}. L'ordre complet se règle dans les Réglages.`, 'info');
+    showNotice(t('app.vosArticlesSOuvrentMaintenant', { 0: proxyLabel(p) }), 'info');
   }
 
   function applySettings() {
     const p = primary();
     closePrimaryMenu();
     setChildren(ui.chip, badge(p, 'sm'), h('span', {}, shortLabel(p)), chain.length > 1 ? h('span', { class: 'chip-caret', 'aria-hidden': 'true' }, '▾') : null);
-    ui.chip.title = chain.length > 1 ? `Vos articles s'ouvrent d'abord via ${p.name}. Cliquez pour en choisir un autre.` : `Vos articles s'ouvrent via ${p.name}. Cliquez pour changer.`;
+    ui.chip.title = chain.length > 1 ? t('app.vosArticlesSOuvrentD', { 0: p.name }) : t('app.vosArticlesSOuvrentVia', { 0: p.name });
     if (chain.length > 1) ui.chip.setAttribute('aria-haspopup', 'menu');
     else ui.chip.removeAttribute('aria-haspopup');
     renderLoginLine();
@@ -1866,40 +1915,40 @@ function createApp(platform) {
     const withLogin = chain.filter((p) => p.loginUrl);
     ui.loginLine.hidden = !withLogin.length;
     setChildren(ui.loginLine,
-      h('span', {}, 'Se connecter : '),
-      ...withLogin.map((p) => h('button', { type: 'button', class: 'login-button', title: `Page de connexion — ${p.name}`, onclick: () => openLogin(p) }, badge(p, 'sm'), shortLabel(p))),
-      h('span', { class: 'muted' }, ' vous saisissez vos identifiants sur la page de l’établissement, jamais dans Passe-Partout.'),
+      h('span', {}, t('app.seConnecter')),
+      ...withLogin.map((p) => h('button', { type: 'button', class: 'login-button', title: t('app.pageDeConnexion', { 0: p.name }), onclick: () => openLogin(p) }, badge(p, 'sm'), shortLabel(p))),
+      h('span', { class: 'muted' }, t('app.vousSaisissezVosIdentifiantsSur')),
     );
   }
 
   function prioRow(p, index, count) {
     const entry = p.kind === 'establishment' ? catalog.get(p.id) : null;
-    const sub = [p.kind === 'custom' ? 'Proxy personnalisé' : [p.city, TYPE_LABELS[entry?.type]].filter(Boolean).join(' · '), index === 0 ? 'utilisé en premier' : null].filter(Boolean).join(' · ');
+    const sub = [p.kind === 'custom' ? t('app.proxyPersonnalise') : [p.city, TYPE_LABELS[entry?.type]].filter(Boolean).join(' · '), index === 0 ? t('app.utiliseEnPremier') : null].filter(Boolean).join(' · ');
     const li = h(
       'li',
       { class: 'item prio-item', draggable: 'true', 'data-id': p.id },
-      h('span', { class: 'drag', title: "Faire glisser pour changer l'ordre", 'aria-hidden': 'true' }, '⋮⋮'),
+      h('span', { class: 'drag', title: t('app.faireGlisserPourChangerL'), 'aria-hidden': 'true' }, '⋮⋮'),
       badge(p),
       h(
         'div',
         { class: 'item-main' },
-        h('div', { class: 'item-title' }, p.name, p.needsCheck ? h('span', { class: 'tag tag-warn' }, 'à vérifier') : null),
+        h('div', { class: 'item-title' }, p.name, p.needsCheck ? h('span', { class: 'tag tag-warn' }, t('app.aVerifier2')) : null),
         h('div', { class: 'item-sub' }, sub),
-        p.note ? h('div', { class: 'picker-note' }, p.note) : null,
+        p.note ? h('div', { class: 'picker-note' }, noteText(p.note)) : null,
         h(
           'div',
           { class: 'prio-links' },
-          h('button', { type: 'button', class: 'linklike small', disabled: count <= 1, onclick: () => saveSettings(removeProxy(settings, p.id), `${shortLabel(p)} retiré ✓`) }, 'Retirer'),
-          entry ? h('a', { href: reportIssueUrl(entry), target: '_blank', rel: 'noopener', class: 'small' }, 'Signaler une erreur') : null,
+          h('button', { type: 'button', class: 'linklike small', disabled: count <= 1, onclick: () => saveSettings(removeProxy(settings, p.id), t('app.retire', { 0: shortLabel(p) })) }, t('app.retirer')),
+          entry ? h('a', { href: reportIssueUrl(entry), target: '_blank', rel: 'noopener', class: 'small' }, t('app.signalerUneErreur')) : null,
           // Sans compte GitHub : un courriel pré-rempli, quand l'adresse de contact de l'outil est renseignée.
-          entry && reportMailUrl(entry) ? h('a', { href: reportMailUrl(entry, reportContext()), class: 'small', title: 'Signaler cette erreur par e-mail, sans compte GitHub' }, 'ou par e-mail') : null,
+          entry && reportMailUrl(entry) ? h('a', { href: reportMailUrl(entry, reportContext()), class: 'small', title: t('app.signalerCetteErreurParE') }, t('app.ouParEMail')) : null,
         ),
       ),
       h(
         'div',
         { class: 'prio-arrows' },
-        h('button', { type: 'button', class: 'small icon', 'aria-label': `Monter ${p.name}`, 'data-focus-id': `up:${p.id}`, disabled: index === 0, onclick: () => move(p.id, -1, `up:${p.id}`) }, '↑'),
-        h('button', { type: 'button', class: 'small icon', 'aria-label': `Descendre ${p.name}`, 'data-focus-id': `down:${p.id}`, disabled: index === count - 1, onclick: () => move(p.id, 1, `down:${p.id}`) }, '↓'),
+        h('button', { type: 'button', class: 'small icon', 'aria-label': t('app.monter', { 0: p.name }), 'data-focus-id': `up:${p.id}`, disabled: index === 0, onclick: () => move(p.id, -1, `up:${p.id}`) }, '↑'),
+        h('button', { type: 'button', class: 'small icon', 'aria-label': t('app.descendre', { 0: p.name }), 'data-focus-id': `down:${p.id}`, disabled: index === count - 1, onclick: () => move(p.id, 1, `down:${p.id}`) }, '↓'),
       ),
     );
     li.addEventListener('dragstart', (event) => {
@@ -1918,13 +1967,13 @@ function createApp(platform) {
       event.preventDefault();
       li.classList.remove('drop-target');
       const id = event.dataTransfer.getData('text/plain');
-      if (id && id !== p.id) saveSettings(placeProxy(settings, id, index), 'Ordre enregistré ✓');
+      if (id && id !== p.id) saveSettings(placeProxy(settings, id, index), t('app.ordreEnregistre'));
     });
     return li;
   }
 
   async function move(id, delta, focusId) {
-    await saveSettings(moveProxy(settings, id, delta), 'Ordre enregistré ✓');
+    await saveSettings(moveProxy(settings, id, delta), t('app.ordreEnregistre'));
     refocus(focusId);
     if (document.activeElement?.disabled || !root.contains(document.activeElement)) refocus(focusId.replace(/^up:|^down:/, delta < 0 ? 'down:' : 'up:'));
   }
@@ -1955,16 +2004,15 @@ function createApp(platform) {
         },
         label,
       );
-    const s = link.missing.length > 1 ? 's' : '';
     setChildren(
       box,
-      h('p', {}, h('strong', {}, `Ce lien est réglé pour ${names(link.ids)}.`), ` Vos réglages n’ont pas été modifiés : vos articles s’ouvrent toujours d’abord via ${shortLabel(primary())}.`),
+      h('p', {}, h('strong', {}, t('app.ceLienEstReglePour', { 0: names(link.ids) })), t('app.vosReglagesNOntPas', { 0: shortLabel(primary()) })),
       h(
         'p',
         { class: 'link-banner-actions' },
-        choice('Ajouter', 'small primary', () => addFromLink(settings, link.missing), `${names(link.missing)} ajouté${s} à vos établissements, après les vôtres. L’ordre se change dans les Réglages.`),
-        choice('Remplacer mes réglages', 'small', () => replaceWithLink(settings, link.ids), `Vos réglages sont remplacés : vos articles s’ouvrent maintenant via ${names(link.ids)}.`),
-        choice('Garder mes réglages', 'small ghost', () => declineLink(settings, link.ids), null),
+        choice(t('app.ajouter'), 'small primary', () => addFromLink(settings, link.missing), plural('app.ajoutesAVosEtablissements', link.missing.length, { names: names(link.missing) })),
+        choice(t('app.remplacerMesReglages'), 'small', () => replaceWithLink(settings, link.ids), t('app.vosReglagesSontRemplacesVos', { 0: names(link.ids) })),
+        choice(t('app.garderMesReglages'), 'small ghost', () => declineLink(settings, link.ids), null),
       ),
     );
     box.hidden = false;
@@ -1990,7 +2038,7 @@ function createApp(platform) {
     renderSites();
     if (!$('panel-history').hidden) renderHistory();
     settingsStatus(
-      ghost ? 'Mode fantôme activé : l’historique et les sites mémorisés ont été effacés, et plus rien n’est enregistré.' : 'Mode fantôme désactivé : l’historique repart de zéro.',
+      ghost ? t('app.modeFantomeActiveLHistorique') : t('app.modeFantomeDesactiveLHistorique'),
       'ok',
     );
     refocus('ghost-mode');
@@ -2020,19 +2068,19 @@ function createApp(platform) {
       },
     });
     const nodes = [
-      h('label', { class: 'radio', for: 'ghost-mode' }, checkbox, ' Ne rien enregistrer : ni historique, ni articles ouverts'),
-      h('p', { class: 'muted small' }, 'Seuls l’état du mode fantôme, vos établissements et vos réglages restent enregistrés. Aucune mesure d’audience. À la désactivation, l’historique repart de zéro.'),
+      h('label', { class: 'radio', for: 'ghost-mode' }, checkbox, t('app.neRienEnregistrerNiHistorique')),
+      h('p', { class: 'muted small' }, t('app.seulsLEtatDuMode')),
     ];
     if (ghostConfirm) {
       nodes.push(
         h(
           'div',
-          { class: 'notice notice-warn ghost-confirm', role: 'alertdialog', 'aria-label': 'Confirmer le mode fantôme' },
-          h('p', {}, h('strong', {}, 'L’historique et les sites mémorisés seront effacés définitivement.'), ' Activer le mode fantôme ?'),
+          { class: 'notice notice-warn ghost-confirm', role: 'alertdialog', 'aria-label': t('app.confirmerLeModeFantome') },
+          h('p', {}, h('strong', {}, t('app.lHistoriqueEtLesSites')), t('app.activerLeModeFantome')),
           h(
             'p',
             { class: 'row' },
-            h('button', { type: 'button', class: 'danger', 'data-focus-id': 'ghost-confirm', onclick: () => setGhost(true) }, 'Activer et effacer l’historique'),
+            h('button', { type: 'button', class: 'danger', 'data-focus-id': 'ghost-confirm', onclick: () => setGhost(true) }, t('app.activerEtEffacerLHistorique')),
             h(
               'button',
               {
@@ -2044,7 +2092,7 @@ function createApp(platform) {
                   refocus('ghost-mode');
                 },
               },
-              'Annuler',
+              t('app.annuler'),
             ),
           ),
         ),
@@ -2054,17 +2102,17 @@ function createApp(platform) {
       // Extension : fenêtre de navigation privée ; la bascule automatique n'y marche que si l'extension y est autorisée.
       const status = h('p', { class: 'small' });
       nodes.push(
-        h('p', { class: 'muted small' }, 'Les articles s’ouvrent dans une fenêtre de navigation privée : rien dans l’historique de Chrome. Connectez-vous à votre établissement dans cette fenêtre (« Se connecter » l’y ouvre aussi).'),
+        h('p', { class: 'muted small' }, t('app.lesArticlesSOuvrentDans')),
         status,
       );
       platform.incognitoAllowed?.().then((allowed) => {
         setChildren(status,
           ...(allowed
-            ? ['✓ Passe-Partout est autorisé en navigation privée : la bascule automatique y fonctionne.']
+            ? [t('app.passePartoutEstAutoriseEn')]
             : [
-                'La bascule automatique ne fonctionne en navigation privée que si vous y autorisez Passe-Partout : ',
-                h('button', { type: 'button', class: 'small', onclick: () => platform.openExtensionSettings?.() }, 'Ouvrir la page de l’extension'),
-                ', puis activez « Autoriser en mode navigation privée ».',
+                t('app.laBasculeAutomatiqueNeFonctionne'),
+                h('button', { type: 'button', class: 'small', onclick: () => platform.openExtensionSettings?.() }, t('app.ouvrirLaPageDeL')),
+                t('app.puisActivezAutoriserEnMode'),
               ]),
         );
       });
@@ -2075,12 +2123,12 @@ function createApp(platform) {
         h(
           'p',
           { class: 'muted small' },
-          'La version web ne peut pas ouvrir les articles en navigation privée : ils restent dans l’historique de votre navigateur. ',
-          'Pour l’éviter, ouvrez Passe-Partout dans une fenêtre de navigation privée (Ctrl+Maj+N ; sur téléphone, « Nouvel onglet de navigation privée »)',
-          link ? ' avec votre lien prêt à l’emploi :' : '.',
+          t('app.laVersionWebNePeut'),
+          t('app.pourLEviterOuvrezPasse'),
+          link ? t('app.avecVotreLienPretA') : '.',
         ),
-        link ? h('p', { class: 'small' }, h('code', { class: 'ready-link' }, link), ' ', copyButton('Copier', () => link, 'copy-ghost-link')) : null,
-        h('p', { class: 'muted small' }, 'En navigation privée, même votre établissement n’est pas conservé à la fermeture.'),
+        link ? h('p', { class: 'small' }, h('code', { class: 'ready-link' }, link), ' ', copyButton(t('app.copier'), () => link, 'copy-ghost-link')) : null,
+        h('p', { class: 'muted small' }, t('app.enNavigationPriveeMemeVotre')),
       );
     }
     setChildren($('ghost-settings'), ...nodes.filter(Boolean));
@@ -2094,8 +2142,8 @@ function createApp(platform) {
       setChildren($('add-picker'), addPicker.element);
       $('btn-add-establishment').addEventListener('click', () => addChosen(addPicker.selected()));
       setChildren($('custom-body'),
-        customForm('custom', 'Ajouter ce proxy', async (values) => {
-          await saveSettings(addCustomProxy(settings, values), `${values.name} ajouté ✓`);
+        customForm('custom', t('app.ajouterCeProxy'), async (values) => {
+          await saveSettings(addCustomProxy(settings, values), t('app.ajoute', { 0: values.name }));
           $('add-custom').open = false;
         }),
       );
@@ -2105,7 +2153,32 @@ function createApp(platform) {
     renderBookmarklet();
     renderGhostSettings();
     platform.renderSettingsExtra?.($('settings-extra'), { settings, chain, save: saveSettings, h });
+    renderLanguage();
     renderAbout();
+  }
+
+  /** Réglages : « Langue ». Le choix est enregistré avec les réglages, puis la fenêtre est redessinée dans cette langue. */
+  function renderLanguage() {
+    const select = h(
+      'select',
+      {
+        id: 'language',
+        onchange: async (event) => {
+          settings = normalizeSettings({ ...settings, language: event.target.value }, catalog);
+          await platform.storage.saveSettings(settings);
+          platform.reload();
+        },
+      },
+      // Chaque langue porte son propre nom : il ne se traduit pas.
+      h('option', { value: 'fr', selected: getLanguage() === 'fr' }, 'Français'),
+      h('option', { value: 'en', selected: getLanguage() === 'en' }, 'English'),
+    );
+    setChildren(
+      $('language-settings'),
+      h('h2', { class: 'about-title' }, h('label', { for: 'language' }, t('app.langue'))),
+      h('p', {}, select),
+      h('p', { class: 'muted small' }, t('app.langueNote')),
+    );
   }
 
   /**
@@ -2125,8 +2198,8 @@ function createApp(platform) {
       settingsStatus(message, 'ok');
     };
     let body;
-    if (ghost) body = h('p', { class: 'small' }, 'Mode fantôme : aucun site n’est mémorisé.');
-    else if (!rows.length) body = h('p', { class: 'small' }, 'Aucun site mémorisé pour l’instant.');
+    if (ghost) body = h('p', { class: 'small' }, t('app.modeFantomeAucunSiteN'));
+    else if (!rows.length) body = h('p', { class: 'small' }, t('app.aucunSiteMemorisePourL'));
     else {
       body = h(
         'ul',
@@ -2136,14 +2209,14 @@ function createApp(platform) {
             'li',
             { class: 'item site-item' },
             badge(s.p, 'sm'),
-            h('div', { class: 'item-main' }, h('div', { class: 'item-title' }, s.site), h('div', { class: 'item-sub' }, `d’abord via ${proxyLabel(s.p)}`)),
+            h('div', { class: 'item-main' }, h('div', { class: 'item-title' }, s.site), h('div', { class: 'item-sub' }, t('app.dAbordVia', { 0: proxyLabel(s.p) }))),
             h(
               'div',
               { class: 'item-actions' },
               h(
                 'button',
-                { type: 'button', class: 'small', 'aria-label': `Oublier ${s.site}`, 'data-focus-id': `forget:${s.site}`, onclick: () => forget(sites.filter((x) => x.site !== s.site), `${s.site} oublié ✓`) },
-                'Oublier',
+                { type: 'button', class: 'small', 'aria-label': t('app.oublier', { 0: s.site }), 'data-focus-id': `forget:${s.site}`, onclick: () => forget(sites.filter((x) => x.site !== s.site), t('app.oublie', { 0: s.site })) },
+                t('app.oublier2'),
               ),
             ),
           ),
@@ -2152,14 +2225,14 @@ function createApp(platform) {
     }
     setChildren(
       box,
-      h('h2', { class: 'about-title' }, 'Sites mémorisés'),
+      h('h2', { class: 'about-title' }, t('app.sitesMemorises')),
       h(
         'p',
         { class: 'muted small' },
-        'Quand un site s’ouvre via un autre établissement que le premier (choisi avec « Avec… », ou trouvé par la bascule automatique), Passe-Partout s’en souvient : les articles de ce site partent ensuite d’abord vers lui. Cette liste reste sur cet ordinateur.',
+        t('app.quandUnSiteSOuvre'),
       ),
       body,
-      rows.length && !ghost ? h('p', {}, h('button', { type: 'button', class: 'small danger', 'data-focus-id': 'forget-all', onclick: () => forget([], 'Sites mémorisés oubliés ✓') }, 'Tout oublier')) : null,
+      rows.length && !ghost ? h('p', {}, h('button', { type: 'button', class: 'small danger', 'data-focus-id': 'forget-all', onclick: () => forget([], t('app.sitesMemorisesOublies')) }, t('app.toutOublier'))) : null,
     );
   }
 
@@ -2181,63 +2254,63 @@ function createApp(platform) {
       {
         href: url,
         class: 'bookmarklet',
-        title: 'À glisser dans la barre de favoris',
+        title: t('app.aGlisserDansLaBarre'),
         onclick: (event) => {
           event.preventDefault();
-          status.textContent = 'Ce bouton ne se clique pas ici : glissez-le dans la barre de favoris de votre navigateur.';
+          status.textContent = t('app.ceBoutonNeSeClique');
         },
       },
-      'Via ma fac',
+      t('app.viaMaFac'),
     );
     setChildren(
       box,
-      h('h2', { class: 'about-title' }, 'Favori « Via ma fac »'),
-      h('p', { class: 'muted small' }, `Pour les ordinateurs où l’on ne peut rien installer : un favori qui rouvre la page en cours via ${shortLabel(proxy)}, comme le fait l’extension.`),
+      h('h2', { class: 'about-title' }, t('app.favoriViaMaFac')),
+      h('p', { class: 'muted small' }, t('app.pourLesOrdinateursOuL', { 0: shortLabel(proxy) })),
       platform.mobile
-        ? h('p', { class: 'small' }, 'Sur téléphone : copiez le code, ajoutez une page à vos favoris, puis remplacez l’adresse de ce favori par le code. Pour l’utiliser, sur la page d’un article, tapez « Via ma fac » dans la barre d’adresse et touchez le favori.')
-        : h('p', { class: 'small' }, 'Glissez ce bouton dans la barre de favoris : ', link, ' Sur la page d’un article, cliquez ensuite sur ce favori.'),
-      h('p', { class: 'small' }, copyButton('Copier le code', () => url, 'copy-bookmarklet'), ' pour créer le favori à la main : nouveau favori, puis collez le code à la place de l’adresse.'),
+        ? h('p', { class: 'small' }, t('app.surTelephoneCopiezLeCode'))
+        : h('p', { class: 'small' }, t('app.glissezCeBoutonDansLa'), link, t('app.surLaPageDUn')),
+      h('p', { class: 'small' }, copyButton(t('app.copierLeCode'), () => url, 'copy-bookmarklet'), t('app.pourCreerLeFavoriA')),
       status,
-      h('p', { class: 'muted small' }, 'Le favori vaut pour votre premier établissement : refaites-le si vous en changez. Quelques sites refusent ce type de favori.'),
+      h('p', { class: 'muted small' }, t('app.leFavoriVautPourVotre')),
     );
   }
 
   async function addChosen(e) {
     if (!e) return;
-    await saveSettings(addEstablishment(settings, e.id), `${e.shortName || e.name} ajouté ✓ — il demandera sa propre connexion la première fois.`);
+    await saveSettings(addEstablishment(settings, e.id), t('app.ajouteIlDemanderaSaPropre', { 0: e.shortName || e.name }));
     await platform.afterChoose?.(chain, settings);
   }
 
   function renderAbout() {
     const ready = readyLink();
     setChildren($('about'),
-      h('p', {}, h('strong', {}, `Passe-Partout${platform.version ? ` v${platform.version}` : ''}`), ' · ', SIGNATURE, ' · ', h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, 'Code source (GitHub)')),
+      h('p', {}, h('strong', {}, `Passe-Partout${platform.version ? ` v${platform.version}` : ''}`), ' · ', SIGNATURE, ' · ', h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, t('app.codeSourceGithub'))),
       h(
         'p',
         { class: 'muted' },
-        'Outil non officiel, sans lien avec les établissements cités. ',
-        h('a', { href: platform.kind === 'web' ? 'etablissements.html' : `${PAGES_URL}etablissements.html`, target: '_blank', rel: 'noopener' }, `Liste des ${catalog.list.length} établissements pris en charge`),
-        ` (version du ${catalog.version}).`,
+        t('app.outilNonOfficielSansLien'),
+        h('a', { href: platform.kind === 'web' ? 'etablissements.html' : `${PAGES_URL}etablissements.html`, target: '_blank', rel: 'noopener' }, t('app.listeDesEtablissementsPrisEn', { 0: catalog.list.length })),
+        t('app.versionDu', { date: catalog.version }),
       ),
       ready
         ? h(
             'p',
             {},
-            'Version web prête à l’emploi pour vos favoris (utile sur les PC qui effacent tout à la fermeture) : ',
+            t('app.versionWebPreteAL'),
             h('code', { class: 'ready-link' }, ready),
             ' ',
-            copyButton('Copier', () => ready, 'copy-ready'),
+            copyButton(t('app.copier'), () => ready, 'copy-ready'),
           )
         : null,
       platform.storeUrl
         ? h(
             'p',
             { id: 'about-store' },
-            h('a', { href: platform.storeUrl, target: '_blank', rel: 'noopener' }, 'Installer l’extension Chrome'),
-            ' sur votre ordinateur personnel : bouton dans la barre d’outils et commandes du clic droit.',
+            h('a', { href: platform.storeUrl, target: '_blank', rel: 'noopener' }, t('app.installerLExtensionChrome')),
+            t('app.surVotreOrdinateurPersonnelBouton'),
           )
         : null,
-      platform.helpUrl ? h('p', {}, h('a', { href: platform.helpUrl, target: '_blank', rel: 'noopener' }, 'Passe-Partout sur téléphone (Android, iPhone)')) : null,
+      platform.helpUrl ? h('p', {}, h('a', { href: platform.helpUrl, target: '_blank', rel: 'noopener' }, t('app.passePartoutSurTelephoneAndroid'))) : null,
       h('p', { class: 'muted' }, platform.storageNote ?? ''),
     );
   }

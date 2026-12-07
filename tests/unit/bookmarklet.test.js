@@ -8,6 +8,7 @@ import vm from 'node:vm';
 import { bookmarkletCode, bookmarkletUrl } from '../../src/core/index.js';
 import { KNOWN, proxyOf } from '../catalog.js';
 import { SCIENCEDIRECT_URL } from '../fixtures.js';
+import { t } from '../../src/core/index.js';
 
 const UB = proxyOf('u-bordeaux');
 const LORRAINE = proxyOf('univ-lorraine'); // modèle « login?qurl= » : l'adresse est encodée
@@ -43,7 +44,7 @@ test('modèle « {qurl} » et redirecteur OpenAthens : l’adresse est encodée'
 
 test('page qui passe déjà par l’établissement : rien ne change (pas de double proxy)', () => {
   const proxied = WILEY.replace('https://bjui-journals.onlinelibrary.wiley.com', 'https://bjui--journals-onlinelibrary-wiley-com.docelec.u-bordeaux.fr');
-  assert.deepEqual(click(UB, proxied), { to: null, alerts: ['Passe-Partout : cette page passe déjà par votre établissement.'] });
+  assert.deepEqual(click(UB, proxied), { to: null, alerts: [t('bookmarklet.passePartoutCettePagePasse')] });
   assert.equal(click(UB, `https://docelec.u-bordeaux.fr/login?url=${WILEY}`).to, null);
   // Un site dont le nom se termine pareil, sans être un sous-domaine du proxy, n'est pas confondu.
   assert.equal(click(UB, 'https://fauxdocelec.u-bordeaux.fr.site-quelconque.example/a').to, 'https://docelec.u-bordeaux.fr/login?url=https://fauxdocelec.u-bordeaux.fr.site-quelconque.example/a');
@@ -53,7 +54,7 @@ test('page qui n’est pas une page web : rien ne change', () => {
   for (const page of ['chrome://newtab/', 'about:blank', 'file:///C:/Users/exemple/article.pdf']) {
     const result = click(UB, page);
     assert.equal(result.to, null, page);
-    assert.deepEqual(result.alerts, ['Passe-Partout : cette page ne peut pas passer par le proxy.'], page);
+    assert.deepEqual(result.alerts, [t('bookmarklet.passePartoutCettePageNe')], page);
   }
 });
 

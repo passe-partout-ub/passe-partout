@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { exhaustedNotice, planFallback } from '../../src/core/index.js';
 import { KNOWN, proxyOf } from '../catalog.js';
+import { t } from '../../src/core/index.js';
 
 const SCRIPT = readFileSync(new URL('../../src/extension/needhost-detect.js', import.meta.url), 'utf8');
 const UB = proxyOf('u-bordeaux');
@@ -80,16 +81,16 @@ test('fin de liste : le bandeau propose « Ouvrir sans proxy » vers le lien d�
   assert.equal(sent[0].type, 'pp-page-check');
   assert.match(box.textContent, /Passe-Partout : Votre établissement ne couvre pas ce site\./);
   assert.doesNotMatch(box.textContent, /babord/i);
-  assert.equal(link.textContent, 'Ouvrir sans proxy');
+  assert.equal(link.textContent, t('fallback.ouvrirSansProxy'));
   assert.equal(link.href, 'https://www.nature.com/articles/s41585-025-01043-5');
   assert.equal(link.rel, 'noopener noreferrer');
   assert.deepEqual(replaced, []); // rien ne s'ouvre tout seul
 });
 
 test('fin de liste : pas de bouton sans lien d’origine en http ou https', () => {
-  const base = { action: 'exhausted', text: 'Votre établissement ne couvre pas ce site.', note: 'Cherchez l’article dans le catalogue de votre bibliothèque.' };
+  const base = { action: 'exhausted', text: t('fallback.votreEtablissementNeCouvrePas'), note: t('fallback.cherchezLArticleDansLe') };
   for (const direct of [null, undefined, '', 'javascript:alert(1)', 'data:text/html,x', ' https://exemple.org/', 42]) {
-    const { box, link } = run(PAGE, { ...base, direct, directLabel: 'Ouvrir sans proxy' });
+    const { box, link } = run(PAGE, { ...base, direct, directLabel: t('fallback.ouvrirSansProxy') });
     assert.ok(box, String(direct));
     assert.equal(link, null, String(direct));
   }

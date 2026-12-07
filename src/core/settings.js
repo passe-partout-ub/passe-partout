@@ -14,6 +14,7 @@
  * }
  */
 import { proxyLoginUrl, templateHost, matchesSuffix } from './proxy.js';
+import { LANGUAGES, t } from './i18n/index.js';
 
 export const SETTINGS_VERSION = 2;
 
@@ -100,6 +101,8 @@ export function normalizeSettings(raw, catalog) {
     usedProxies: Array.isArray(input.usedProxies) ? input.usedProxies.filter((x) => typeof x === 'string') : [],
     autoFallback: input.autoFallback !== false,
     declinedLinks: Array.isArray(input.declinedLinks) ? input.declinedLinks.filter((x) => typeof x === 'string').slice(-MAX_DECLINED_LINKS) : [],
+    // Langue choisie dans les Réglages ; absente tant que l'on suit celle du navigateur.
+    ...(LANGUAGES.includes(input.language) ? { language: input.language } : {}),
   };
 }
 
@@ -254,26 +257,26 @@ export function markProxyUsed(settings, id) {
 /** Erreurs de saisie d'un proxy personnalisé, par champ (objet vide si tout va bien). */
 export function validateProxy(p) {
   const errors = {};
-  if (!String(p.name || '').trim()) errors.name = 'Donnez un nom à ce proxy.';
+  if (!String(p.name || '').trim()) errors.name = t('proxyForm.donnezUnNomACe');
   const template = String(p.template || '').trim();
   const count = (template.match(/\{url\}/g) || []).length + (template.match(/\{qurl\}/g) || []).length;
   if (!/^https?:\/\//i.test(template) || count !== 1) {
-    errors.template = 'Le modèle doit commencer par http:// ou https:// et contenir une fois {url} ou {qurl}.';
+    errors.template = t('proxyForm.leModeleDoitCommencerPar');
   } else if (/\{url\}./.test(template)) {
-    errors.template = '{url} doit être à la fin du modèle (sinon utilisez {qurl}).';
+    errors.template = t('proxyForm.doitEtreALaFin');
   } else {
     try {
       new URL(template.replace(/\{q?url\}/g, 'https%3A%2F%2Fexample.org%2F'));
     } catch {
-      errors.template = 'Ce modèle ne forme pas une adresse valide.';
+      errors.template = t('proxyForm.ceModeleNeFormePas');
     }
   }
   const suffix = String(p.hostSuffix || '').trim();
   if (!/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(suffix)) {
-    errors.hostSuffix = "Indiquez un nom d'hôte, par exemple ezproxy.univ-exemple.fr.";
+    errors.hostSuffix = t('proxyForm.indiquezUnNomDHote');
   }
   const login = String(p.loginUrl || '').trim();
-  if (login && !/^https?:\/\/\S+$/i.test(login)) errors.loginUrl = 'La page de connexion doit commencer par http:// ou https://.';
+  if (login && !/^https?:\/\/\S+$/i.test(login)) errors.loginUrl = t('proxyForm.laPageDeConnexionDoit');
   return errors;
 }
 

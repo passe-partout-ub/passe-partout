@@ -52,6 +52,16 @@ async function simulateNetwork(page, isLocal) {
   return external;
 }
 
+/**
+ * Langue du navigateur vue par une page (navigator.language, formats de date). Les tests la fixent : l'interface suit
+ * la langue du navigateur, et celle de la machine qui lance les tests ne doit rien changer (français par défaut).
+ */
+async function setBrowserLanguage(page, lang) {
+  const userAgent = await page.evaluate('navigator.userAgent');
+  await page.send('Network.setUserAgentOverride', { userAgent, acceptLanguage: lang });
+  await page.send('Emulation.setLocaleOverride', { locale: lang }).catch(() => {});
+}
+
 /** Presse-papiers simulé dans la page : vide à la lecture ; chaque copie s'ajoute à window.__copied. */
 const FAKE_CLIPBOARD = `(() => {
   const copied = [];
@@ -151,6 +161,8 @@ export async function startSuite({ extensions = false } = {}) {
     args: [
       // Un clic peut ouvrir plusieurs onglets (« Tout ouvrir »), comme après l'autorisation des pop-ups.
       '--disable-popup-blocking',
+      // Langue du navigateur : français (menus et bulles de l'extension), quelle que soit la machine.
+      '--lang=fr-FR',
       // Aucun nom de domaine extérieur n'est résolu : même sans réponse simulée, rien ne sort de l'ordinateur.
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
     ],
@@ -169,11 +181,12 @@ export async function startSuite({ extensions = false } = {}) {
   /**
    * Ouvre la version web dans un contexte vierge.
    * settings, history, sites, ghost : ce qui est déjà enregistré dans le navigateur ; audience : faux pour désactiver la mesure ;
-   * touch : écran tactile de téléphone.
+   * touch : écran tactile de téléphone ; lang : langue du navigateur (« fr-FR » par défaut).
    */
-  async function app({ path = '', settings = null, history = null, sites = null, ghost = false, audience = true, width = 1000, height = 900, touch = false, ready = true } = {}) {
+  async function app({ path = '', settings = null, history = null, sites = null, ghost = false, audience = true, width = 1000, height = 900, touch = false, ready = true, lang = 'fr-FR' } = {}) {
     const context = await browser.newContext();
     const page = await browser.newPage({ width, height, contextId: context.id });
+    await setBrowserLanguage(page, lang);
     if (touch) {
       await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
       await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -247,6 +260,7 @@ export async function startSuite({ extensions = false } = {}) {
     const known = new Set(tabs.keys());
     const page = await browser.newPage({ width: 520, height: 700 });
     known.add(page.targetId);
+    await setBrowserLanguage(page, 'fr-FR');
     const external = await simulateNetwork(page, (url) => url.startsWith('chrome-extension://'));
     await page.addInitScript(FAKE_CLIPBOARD);
     const errors = [];
@@ -301,6 +315,7 @@ export async function startSuite({ extensions = false } = {}) {
     const page = await browser.attach(target.targetId);
     // Réseau et presse-papiers simulés, puis rechargement : la fenêtre repart avec eux, toujours ouverte sur le même onglet.
     await page.send('Page.enable');
+    await setBrowserLanguage(page, 'fr-FR');
     const external = await simulateNetwork(page, (address) => address.startsWith('chrome-extension://'));
     await page.send('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_CLIPBOARD });
     const errors = [];

@@ -13,6 +13,7 @@ import { PAGE_TAG_SETS } from '../fixtures-page-tags.js';
 import { CHROME, ROOT, settingsFor, sleep, startSuite } from './harness.js';
 import { REFS } from '../fixtures-references.js';
 import { RECORDS } from './mocks.js';
+import { t } from '../../src/core/index.js';
 
 const skip = CHROME ? false : 'Chrome introuvable : tests de bout en bout sautés';
 const UB = 'https://docelec.u-bordeaux.fr/login?url=';
@@ -110,14 +111,14 @@ test('extension : sur la page d’un article, la fenêtre lit ses balises (titre
       await first.wait(`!document.querySelector('#page-actions').hidden`);
       assert.equal(await first.text('#page-actions .page-title'), `${title} World Journal of Urology · 2025`);
       assert.deepEqual(await first.evaluate(`[...document.querySelectorAll('#page-actions button')].map((b) => b.textContent)`), [
-        'Page actuelle via le proxy',
+        t('app.pageActuelleViaLeProxy'),
         'PDF',
-        'Copier le lien propre',
-        'Copier un lien Passe-Partout',
+        t('app.copierLeLienPropre'),
+        t('app.copierUnLienPassePartout'),
       ]);
       // L'adresse de la page ne contient pas de DOI : le lien propre et le lien Passe-Partout viennent de ses balises.
-      await first.clickText('Copier le lien propre', '#page-actions');
-      await first.clickText('Copier un lien Passe-Partout', '#page-actions');
+      await first.clickText(t('app.copierLeLienPropre'), '#page-actions');
+      await first.clickText(t('app.copierUnLienPassePartout'), '#page-actions');
       assert.deepEqual(await first.copied(), [`https://doi.org/${doi}`, `${PAGES_URL}?url=${doi}`]);
       // Rien n'est envoyé : ni l'adresse de la page, ni ses balises.
       assert.deepEqual(first.external, []);
@@ -132,7 +133,7 @@ test('extension : sur la page d’un article, la fenêtre lit ses balises (titre
     // « Page actuelle via le proxy » : l'onglet repart via le proxy, et l'historique garde le titre et le DOI de la page.
     const second = await suite.extensionAction({ settings: settingsFor('u-bordeaux'), url });
     try {
-      await second.clickText('Page actuelle via le proxy', '#page-actions');
+      await second.clickText(t('app.pageActuelleViaLeProxy'), '#page-actions');
       let address = url;
       for (let i = 0; i < 100 && address === url; i += 1) {
         await sleep(50);
@@ -178,7 +179,7 @@ test('extension : « Ouvrir la sélection » vaut validation, la référence san
   try {
     await pasted.paste(NELSON.text);
     await pasted.settled(1);
-    assert.equal((await pasted.rows())[0].status, 'Recherche non lancée');
+    assert.equal((await pasted.rows())[0].status, t('app.rechercheNonLancee'));
     await new Promise((resolve) => setTimeout(resolve, 400));
     assert.equal(calls(pasted), 0);
     assert.deepEqual(pasted.errors, []);

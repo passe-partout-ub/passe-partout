@@ -5,6 +5,14 @@
 
 <img src="assets/icons/icon-128.png" alt="" width="64" align="right">
 
+> **In English.** Passe-Partout opens scientific articles through your institution's library proxy (EZproxy or OpenAthens),
+> so that you get the full text it subscribes to, even off campus. More than 100 French institutions are ready to use.
+> Paste a link, a DOI, a PMID, the title of an article or a whole reference list, then press Enter.
+> The interface exists in French and in English: it follows your browser's language and can be changed in Settings;
+> https://passe-partout-ub.github.io/passe-partout/?lang=en opens it in English.
+> [Privacy policy in English](https://passe-partout-ub.github.io/passe-partout/privacy.html).
+> The rest of this page, the Info page and the phone help are in French. Unofficial tool, not affiliated with the institutions listed.
+
 Passe-Partout ouvre vos articles scientifiques **via le proxy documentaire de votre établissement** (EZproxy ou OpenAthens),
 pour accéder au texte intégral auquel il est abonné, même hors du campus. Plus de 100 établissements français sont prêts
 à l'emploi : universités (dont les 35 qui ont une faculté de médecine), écoles, organismes de recherche et bibliothèques.
@@ -194,6 +202,15 @@ Dans l'onglet **Historique**, cochez des articles (ou **Tout sélectionner**), p
   Le format RIS est lu aussi par EndNote, Mendeley et la plupart des gestionnaires de références.
   Un article sans DOI ni PMID est exporté comme page web, avec son lien.
 
+## Langue de l'interface
+
+L'interface existe en **français** et en **anglais**. Elle suit la langue de votre navigateur : français si elle commence par « fr »,
+anglais pour toutes les autres. Pour en changer : **Réglages** → **Langue** ; le choix est enregistré avec vos réglages.
+Un lien prêt à l'emploi peut la fixer : ajoutez `?lang=en` (ou `?lang=fr`), par exemple
+https://passe-partout-ub.github.io/passe-partout/?etab=u-bordeaux&lang=en pour un collègue non francophone.
+Les noms des établissements ne sont pas traduits. La politique de confidentialité existe en anglais
+([privacy.html](https://passe-partout-ub.github.io/passe-partout/privacy.html)) ; la page Info et l'aide pour téléphone restent en français.
+
 ## Plusieurs établissements
 
 Vous pouvez dépendre de plusieurs établissements, par exemple votre université et un organisme de recherche.
@@ -369,6 +386,7 @@ HTML, CSS et JavaScript (modules ES) sans dépendance ni framework. Node.js 22 o
 src/core/       logique pure, sans DOM : reconnaissance, proxys, nettoyage, bascule, résolution PMID/DOI,
                 bibliographies sans DOI, recherche par titre, historique, export RIS, réglages
 src/core/data/  proxys-france.json : la liste des établissements (voir CONTRIBUTING.md)
+src/core/i18n/  textes de l'interface : fr.js et en.js (mêmes clés), t(clé, valeurs) ; aucun texte en dur ailleurs
 src/ui/         interface commune (popup, onglet d'accueil de l'extension, version web)
 src/extension/  manifeste MV3, service worker (clic droit, bascule), script de détection, adaptateur
 src/web/        page web, adaptateur navigateur, manifeste PWA, service worker, confidentialité

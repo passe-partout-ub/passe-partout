@@ -3,12 +3,22 @@
  * Les données sont passées en paramètre : ce module ne lit aucun fichier.
  */
 import { CONTACT_EMAIL, REPO_URL } from './project.js';
+import { plural, t } from './i18n/index.js';
 
+/** Types d'établissement, dans la langue de l'interface (lus à chaque affichage). */
 export const TYPE_LABELS = {
-  university: 'Université',
-  school: 'École',
-  research: 'Organisme de recherche',
-  library: 'Bibliothèque',
+  get university() {
+    return t('etab.universite');
+  },
+  get school() {
+    return t('etab.ecole');
+  },
+  get research() {
+    return t('etab.organismeDeRecherche');
+  },
+  get library() {
+    return t('etab.bibliotheque');
+  },
 };
 export const KNOWN_TYPES = Object.keys(TYPE_LABELS);
 export const KNOWN_SYSTEMS = ['EZproxy', 'OpenAthens'];
@@ -139,7 +149,7 @@ export function browserLabel({ brands = null, platform = '', userAgent = '' } = 
     if (m) return withSystem(`${name} ${m[1]}`);
   }
   const safari = /Safari\//.test(ua) ? ua.match(/Version\/(\d+)/) : null;
-  return withSystem(safari ? `Safari ${safari[1]}` : 'Navigateur inconnu');
+  return withSystem(safari ? `Safari ${safari[1]}` : t('etab.navigateurInconnu'));
 }
 
 const isEmail = (value) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(value ?? ''));
@@ -152,7 +162,7 @@ function mailUrl(email, subject, lines) {
 
 /** Ce que tout signalement précise : la version de l'outil et le navigateur. */
 function contextLines({ version = '', app = '', browser = '' } = {}) {
-  return [`Passe-Partout : version ${version || 'inconnue'}${app ? ` (${app})` : ''}`, `Navigateur : ${browser || 'inconnu'}`];
+  return [t('etab.version', { version: version || t('etab.inconnue'), app: app ? ` (${app})` : '' }), t('etab.navigateur', { 0: browser || t('etab.inconnu') })];
 }
 
 /**
@@ -161,11 +171,11 @@ function contextLines({ version = '', app = '', browser = '' } = {}) {
  * Rien n'est envoyé par Passe-Partout : le lien ouvre la messagerie de l'utilisateur, qui relit puis envoie.
  */
 export function reportMailUrl(e, { email = CONTACT_EMAIL, ...context } = {}) {
-  return mailUrl(email, `Passe-Partout : erreur de proxy, ${e.name}`, [
-    `Établissement : ${e.name} (${e.id})`,
+  return mailUrl(email, t('etab.passePartoutErreurDeProxy', { 0: e.name }), [
+    t('etab.etablissement', { 0: e.name, 1: e.id }),
     ...contextLines(context),
     '',
-    'Ce qui ne marche pas (adresse de l’article, message affiché) :',
+    t('etab.ceQuiNeMarchePas'),
     '',
   ]);
 }
@@ -173,10 +183,10 @@ export function reportMailUrl(e, { email = CONTACT_EMAIL, ...context } = {}) {
 /** « Proposer un établissement » par courriel, sans compte GitHub. */
 export function proposeMailUrl(name = '', { email = CONTACT_EMAIL, ...context } = {}) {
   const clean = String(name ?? '').trim();
-  return mailUrl(email, `Passe-Partout : proposer un établissement${clean ? `, ${clean}` : ''}`, [
-    `Établissement : ${clean}`,
-    'Adresse de son proxy, si vous la connaissez (lien d’un article ouvert via la bibliothèque) :',
-    'Page de la bibliothèque qui en parle :',
+  return mailUrl(email, t('etab.proposerSujet', { name: clean ? `, ${clean}` : '' }), [
+    t('etab.etablissement2', { 0: clean }),
+    t('etab.adresseDeSonProxySi'),
+    t('etab.pageDeLaBibliothequeQui'),
     ...contextLines(context),
     '',
   ]);

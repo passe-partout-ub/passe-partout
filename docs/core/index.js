@@ -4,6 +4,7 @@
  * La liste des établissements (data/proxys-france.json) est passée en paramètre (createCatalog).
  */
 export * from './project.js';
+export * from './i18n/index.js';
 export * from './text.js';
 export * from './doi.js';
 export * from './urls.js';

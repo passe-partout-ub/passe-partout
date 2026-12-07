@@ -5,6 +5,7 @@
  */
 import { cleanProxiedUrl, isProxiedUrl, ownerOf, proxify } from './proxy.js';
 import { toUrl } from './urls.js';
+import { plural, t } from './i18n/index.js';
 
 function templateKey(template) {
   return String(template || '').replace(/^https?:\/\//i, '').toLowerCase();
@@ -69,12 +70,12 @@ export function exhaustedNotice(plan, { count = 1, known = [] } = {}) {
   const direct = directUrl(plan?.article, known);
   return {
     action: 'exhausted',
-    text: count > 1 ? 'Aucun de vos établissements ne couvre ce site.' : 'Votre établissement ne couvre pas ce site.',
+    text: count > 1 ? t('fallback.aucunDeVosEtablissementsNe') : t('fallback.votreEtablissementNeCouvrePas'),
     note: direct
-      ? 'Si l’article est en accès libre, ouvrez-le sans proxy. Sinon, cherchez-le dans le catalogue de votre bibliothèque.'
-      : 'Cherchez l’article dans le catalogue de votre bibliothèque.',
+      ? t('fallback.siLArticleEstEn')
+      : t('fallback.cherchezLArticleDansLe'),
     direct,
-    directLabel: direct ? 'Ouvrir sans proxy' : null,
+    directLabel: direct ? t('fallback.ouvrirSansProxy') : null,
   };
 }
 

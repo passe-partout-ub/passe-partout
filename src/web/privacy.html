@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>Privacy — Passe-Partout</title>
+    <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+    <link rel="stylesheet" href="ui/app.css">
+  </head>
+  <body class="doc">
+    <h1>Passe-Partout privacy policy</h1>
+    <p class="muted">Chrome extension and web version · last updated: 7 December 2026 · version %VERSION% ·
+      <a href="confidentialite.html" lang="fr">Version française</a></p>
+    <p><strong>Passe-Partout is an unofficial tool, not affiliated with the institutions listed</strong> (universities, schools,
+      research organisations, libraries). It turns your article links, DOIs and PMIDs into links that go through your institution's
+      library proxy, then opens them.</p>
+
+    <h2>In short</h2>
+    <ul>
+      <li>Passe-Partout collects <strong>no personal data</strong>: no account, no advertising, no Passe-Partout server.</li>
+      <li>The <strong>Chrome extension</strong> has <strong>no audience measurement</strong>. The <strong>web version</strong> counts its visits anonymously and without cookies, with GoatCounter; you can turn this off in Settings (see below).</li>
+      <li>The <strong>institution you chose</strong>, your settings and your history stay <strong>on your computer</strong>.</li>
+      <li>In <strong>ghost mode</strong>, nothing is saved, not even the history, and the extension opens articles in a private window (see below).</li>
+      <li><strong>Article identifiers</strong> (PMID, DOI) are sent to NCBI, doi.org and Crossref<!-- contact:oui -->, and to Unpaywall<!-- contact:fin -->, to find the address of the full text and whether a free version exists.</li>
+      <li>If you paste a <strong>reference list</strong> or the <strong>title of an article</strong>, the text of the references without a DOI or PMID,
+        or that title, is sent to NCBI and Crossref to find the articles, only <strong>after you confirm</strong>
+        (Enter key or “Search” button).</li>
+      <li>Passe-Partout never sees, stores or transmits <strong>your credentials</strong>: you sign in on your institution's own page.</li>
+    </ul>
+
+    <h2>Data kept on your computer</h2>
+    <ul>
+      <li><strong>Institution and settings</strong>: your institutions in order of priority, any custom proxies
+        (name, URL template, host suffix, sign-in page), the automatic fallback switch and the interface language, if you chose one.
+        In the extension, they are saved with <code>chrome.storage.sync</code>: if Chrome sync is on,
+        Chrome copies them to your other computers signed in to the same account; otherwise they stay on this computer.
+        In the web version, they stay in the browser's local storage. The two are independent.</li>
+      <li><strong>History</strong>: the last 100 articles opened (date, title if known, DOI or PMID, address).
+        It stays on this computer (<code>chrome.storage.local</code> for the extension, the browser's local storage for the web version).
+        The “Erase history” button deletes it; uninstalling the extension deletes everything. Nothing is added to it in ghost mode.</li>
+      <li><strong>Remembered sites</strong> (if you have several institutions): when a publisher's site opens via another institution
+        than the first one (because you chose it with “With…”, “Reopen with…” or “Try with the next proxy”, or because automatic
+        fallback has just switched to it), Passe-Partout remembers the name of that site and that institution, to send the next
+        articles there first: 200 sites at most. This list says what you read. It is therefore saved apart from the settings, on this
+        computer only (<code>chrome.storage.local</code> for the extension, the browser's local storage for the web version):
+        Chrome never copies it to your other computers. You can view and erase it in Settings, under “Remembered sites”
+        (“Forget”, “Forget all”). Removing an institution erases its lines. Nothing is written to it in ghost mode.</li>
+      <li>The <strong>ready-made link</strong> (<code>?etab=…</code>) only contains the public identifier of the institution, never personal data.
+        A link can also set the language (<code>?lang=en</code>).</li>
+    </ul>
+
+    <h2 id="ghost-mode">Ghost mode</h2>
+    <p>In Settings, the “Ghost mode” switch stops all saving. A “Ghost mode” badge stays visible at the top of the window while it is on.</p>
+    <ul>
+      <li>When you turn it on, after confirmation, the <strong>existing history is erased for good</strong>, and so are the remembered sites.</li>
+      <li>While it is on, <strong>nothing is saved</strong>: no history, no remembered site, no pasted text, no titles, no search results.
+        Everything stays in memory and disappears when the window is closed. Only the ghost mode switch
+        and your settings (including your institutions) stay saved, without which the tool would be unusable.</li>
+      <li><strong>No audience measurement</strong> is sent.</li>
+      <li><strong>Extension</strong>: articles open in a private window, which leaves nothing in Chrome's history.
+        You sign in to your institution again there. Automatic fallback only works there if you allow the extension
+        in private windows. If private browsing is forbidden on the computer, Passe-Partout says so and offers to open normally.</li>
+      <li><strong>Web version</strong>: a web page cannot force private browsing. To leave nothing in the browser's history,
+        open Passe-Partout in a private window, with your ready-made link (<code>?etab=…</code>):
+        even your institution is then not kept.</li>
+      <li>When you turn it off, the history starts from scratch.</li>
+    </ul>
+
+    <h2>Data sent to outside services</h2>
+    <p>To find the full text of an identified article (link, DOI, PMID), Passe-Partout only sends its identifier:</p>
+    <ul>
+      <li>the <strong>PMID</strong> to the NCBI E-utilities (<code>eutils.ncbi.nlm.nih.gov</code>, US National Library of Medicine),
+        with the <code>tool=passe-partout</code> parameter that NCBI asks for;</li>
+      <li>the <strong>DOI</strong> to <code>doi.org</code> (DOI Foundation) and to <code>api.crossref.org</code> (Crossref).</li>
+    </ul>
+    <p>Crossref asks tools that use its service to identify themselves with a contact address (<code>mailto</code> parameter).
+      When calls to Crossref carry one, it is <strong>the address of the Passe-Partout tool</strong>, the same for everyone:
+      never yours, nor any information about you.</p>
+    <p><strong>Free access.</strong> For a PMID, PubMed's answer says whether a free version exists in PubMed Central: nothing more
+      is sent.<!-- contact:oui --> For a DOI, it is also sent to <code>api.unpaywall.org</code> (Unpaywall, a service of the
+      non-profit organisation OurResearch), which says whether the article exists in open access. Unpaywall requires a contact address: it is
+      the tool's, the same for everyone, never yours.<!-- contact:fin --></p>
+    <h3>References without a DOI (pasted reference list)</h3>
+    <p>When you paste a reference list, the references that contain a DOI, a PMID or a link follow the route above.
+      For the others, the text you pasted is sent to find the article:</p>
+    <ul>
+      <li>to <strong>NCBI</strong> (PubMed's ECitMatch service): the journal, year, volume, first page and first author of each reference;</li>
+      <li>to <strong>Crossref</strong> (<code>api.crossref.org</code>, bibliographic search): the <strong>full text of the reference</strong>
+        (authors, title, journal…), if PubMed did not find it or if you click “Not this one”.</li>
+    </ul>
+    <p>These are only sent <strong>after you confirm</strong>: the Enter key, the “Search the references” button
+      (or “Search” on a line), or the right-click command “Open the selection via Passe-Partout”.
+      Pasting a text is not enough: until you confirm, nothing leaves, even if the text arrived through a link or a share.
+      A reference list sitting in the clipboard is never picked up when the window opens.
+      Do not confirm the search of a confidential text (medical record, unpublished manuscript…): any passage that looks like a reference would be sent.</p>
+
+    <h3>Searching for an article by its title</h3>
+    <p>When the text you enter contains no link, DOI or PMID but looks like a title (a single paragraph of at least four words,
+      with no address), Passe-Partout offers “Search this title”. If you confirm, the <strong>title you entered</strong> is sent to find the article:</p>
+    <ul>
+      <li>to <strong>NCBI</strong> (PubMed search, <code>eutils.ncbi.nlm.nih.gov</code>): the words of the text;</li>
+      <li>to <strong>Crossref</strong> (<code>api.crossref.org</code>, bibliographic search): the text as is, if PubMed did not find
+        one and only one article with that title, or if you click “Not this one”.</li>
+    </ul>
+    <p>If the text contains a quoted passage of at least four words (« … » or "…"), <strong>only that passage</strong> is sent.
+      As with references, nothing leaves without your confirmation: the “Search this title” button, the Enter key, or the right-click
+      command “Open the selection via Passe-Partout”. A title sitting in the clipboard is never picked up when the window opens,
+      and a title received through a link or a share also waits for your confirmation.
+      Do not confirm the search of a confidential text.</p>
+
+    <h3>Export to a reference manager (Zotero…)</h3>
+    <p>“Copy identifiers for Zotero” happens entirely on your computer. “Export as RIS” sends the DOIs of the ticked articles
+      to Crossref (or their PMIDs to NCBI) to fetch their records (authors, title, journal, pages); the file is created on your computer
+      and is not sent anywhere.</p>
+
+    <p>These requests contain no cookie, no address of the page you are viewing, and no personal information. As with any Internet connection,
+      these services see the IP address of your computer.
+      If the clipboard contains a link, a DOI or a PMID when the window opens, the search may start before you press
+      Enter: only those identifiers are then sent.</p>
+    <p>The list of institutions is built into the tool: nothing is downloaded to consult it.</p>
+
+    <h2 id="audience-measurement">Audience measurement (web version only)</h2>
+    <p>The web version counts its visits <strong>anonymously and without cookies</strong> with <a href="https://www.goatcounter.com">GoatCounter</a>,
+      a privacy-friendly statistics service, called directly at <code>passe-partout-ub.goatcounter.com</code>
+      (no GoatCounter script is loaded). Its only purpose is to know how many people use the tool, and in which institutions.</p>
+    <p>Only three things are sent, always in a fixed form:</p>
+    <ul>
+      <li>a visit to the page, always under the same path “/”;</li>
+      <li>at each visit, the main institution of your settings, in the form “etab/&lt;identifier&gt;” (for example “etab/u-bordeaux”);
+        “etab/perso” for a custom proxy, whose name and address are not sent;</li>
+      <li>the “article-ouvert” event, each time an article is opened.</li>
+    </ul>
+    <p><strong>To opt out</strong>: <strong>Settings</strong> tab, “Audience measurement”, untick “Count my visits, anonymously”.
+      No call is then sent to GoatCounter from this browser. The choice is saved in this browser: make it again on each
+      computer or phone, and after clearing the browser's data.</p>
+    <p>Never sent: the address of the page with its parameters (<code>?url=</code>, <code>?etab=</code>…), the link of an article, a DOI, a PMID,
+      or the text you paste. No cookie or identifier is set; as with any Internet connection, GoatCounter sees the IP address
+      and the browser type, which it uses to count visits (see its privacy policy on its site).
+      Nothing is counted if your browser asks not to be tracked (<em>Do Not Track</em> or <em>Global Privacy Control</em>),
+      or in ghost mode.
+      If an ad blocker prevents this counting, Passe-Partout works exactly the same.</p>
+    <p>The <strong>Chrome extension</strong> contains no audience measurement.</p>
+
+    <h2>Shared links and direct links (phone)</h2>
+    <p>When you share a link to Passe-Partout (Android Share menu, iPhone shortcut) or open an address
+      <code>?url=…</code>, the shared content is analysed in your browser, as if it had been pasted. Once the page has already been
+      visited, these parameters are not sent to the server that hosts Passe-Partout (GitHub Pages): the page is served from
+      your device. On a very first visit through this kind of link, the full address is requested from GitHub Pages,
+      as for any web page. After that, only the DOI or the PMID is sent to NCBI, doi.org<!-- contact:oui -->, Crossref or Unpaywall<!-- contact:non --> or Crossref<!-- contact:fin -->
+      (or, for a reference without a DOI or a title, its text, after your confirmation, as described above).</p>
+    <p>“Copy a Passe-Partout link” and “Copy a link to this list” make such a link <strong>on your computer</strong>:
+      nothing is sent when you copy. The link only contains what identifies the article (its DOI, otherwise its PMID, otherwise its original link):
+      never your institution, a proxied link or a tracking parameter. It opens via the institution of whoever receives it.</p>
+
+    <h2>Clipboard</h2>
+    <p>The clipboard is read on your computer, when the window opens, to fill in the input box if it contains a link, a DOI or a PMID.
+      Its content is never sent anywhere else, apart from the article identifiers described above; a reference list without identifiers
+      or a title is not filled in.
+      Writing to the clipboard is only used by the “Copy” buttons, “Copy identifiers for Zotero” and “Copy the link without the proxy”.</p>
+
+    <h2>Institution proxies and automatic fallback (extension)</h2>
+    <p>Articles open through the proxy of your institutions. Signing in and reading then go through their services, under their own rules.</p>
+    <p>If you accept, the extension gets access to <strong>the pages of your institutions' proxies only</strong>
+      (Chrome asks you when you choose an institution; you can withdraw it at any time).
+      On those pages, and only during a request for access to an article, a small script reads the title and the text of the page to recognise
+      the “site not authorised” message; if it finds it, the article is reopened with the next institution in your list.
+      This text is analysed in the extension, on your computer, and is not sent anywhere. The script never reads sign-in forms.</p>
+
+    <h2>Permissions of the Chrome extension</h2>
+    <ul>
+      <li><code>contextMenus</code>: add the right-click commands (“Open via Passe-Partout”, “Reopen with…”…).</li>
+      <li><code>storage</code>: save your institution, your settings and the history.</li>
+      <li><code>activeTab</code>: read the address of the tab you are viewing, and the tags of the article it shows (see below),
+        only when you click the extension or a right-click command.</li>
+      <li><code>clipboardRead</code>: fill in the input box with the clipboard.</li>
+      <li><code>clipboardWrite</code> and <code>scripting</code>: copy the link without the proxy from the right-click menu; read the article's tags
+        in the tab you are viewing, when the window opens; install the automatic fallback script.</li>
+      <li>Optional access to the <strong>proxy hosts</strong> in the list (for example <code>*.docelec.u-bordeaux.fr</code>): only those of your institutions, and only if you accept.</li>
+    </ul>
+    <p><strong>What the extension reads in the page you are viewing.</strong> When you open its window on a web page, the extension reads
+      five tags that publishers add for Google Scholar: the article's DOI (<code>citation_doi</code>), its title
+      (<code>citation_title</code>), the address of its PDF (<code>citation_pdf_url</code>), the name of the journal
+      (<code>citation_journal_title</code>) and its publication date (<code>citation_publication_date</code>). Nothing else is read:
+      neither the text of the page, nor what you type in it. This information stays on your computer: it is used to show the title,
+      to offer the “PDF”, “Copy the clean link” and “Copy a Passe-Partout link” buttons, and to note the title and the DOI in
+      the history (nothing in ghost mode). The “PDF” button only appears if the address announced is on the same site as the article.
+      On a page where Chrome refuses this reading, the window works without it.</p>
+    <p>The extension has no access to the content of any other site.</p>
+
+    <h2>Contact</h2>
+    <p>For a question or a problem: the “Issues” page of the project repository,
+      <a href="%REPO_URL%/issues">%REPO_URL%/issues</a><!-- contact:oui -->, or by e-mail, without an account:
+      <a href="mailto:%CONTACT_EMAIL%">%CONTACT_EMAIL%</a><!-- contact:fin -->.</p>
+    <!-- contact:oui --><p>The “by e-mail” links in Settings open your mail application on a pre-filled message (institution, version of
+      Passe-Partout, browser): nothing is sent until you click “Send”, and you can change everything first.</p><!-- contact:fin -->
+
+    <p><a href="./?lang=en">← Back to Passe-Partout</a></p>
+    <footer class="doc-footer muted small">Dev by Alex B · <a href="%REPO_URL%">GitHub</a></footer>
+  </body>
+</html>

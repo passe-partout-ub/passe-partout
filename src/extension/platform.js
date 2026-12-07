@@ -8,6 +8,7 @@
 import { PAGE_TAGS, PRIVACY_URL, proxyPermissionOrigins } from './core/index.js';
 import { createChromeStore, incognitoAllowed, openPrivate, settingsAreaName } from './storage.js';
 import { setChildren } from './ui/dom.js';
+import { getLanguage, t } from './core/index.js';
 
 /** Demande à Chrome l'accès aux pages d'erreur des proxys (bascule automatique). Vrai si accordé. */
 async function requestOrigins(origins) {
@@ -45,15 +46,24 @@ export function createExtensionPlatform() {
   return {
     kind: 'extension',
     version: chrome.runtime.getManifest().version,
-    privacyUrl: PRIVACY_URL,
+    /** Politique de confidentialité, dans la langue de l'interface. */
+    get privacyUrl() {
+      return getLanguage() === 'en' ? PRIVACY_URL.replace('confidentialite.html', 'privacy.html') : PRIVACY_URL;
+    },
+    /** Redessine la fenêtre (changement de langue). */
+    reload() {
+      location.reload();
+    },
     helpUrl: PRIVACY_URL.replace('confidentialite.html', 'telephone.html'),
     infoUrl: PRIVACY_URL.replace('confidentialite.html', 'Passe-Partout-info.pdf'),
-    storageNote: 'Vos établissements et réglages sont enregistrés dans Chrome (et suivent votre compte Chrome si la synchronisation est activée) ; l’historique reste sur cet ordinateur.',
+    get storageNote() {
+      return t('ext.vosEtablissementsEtReglagesSont');
+    },
     historyBeforeOpen: true, // la popup se ferme dès qu'un onglet s'ouvre au premier plan
     closeAfterOpen: !welcomeMode,
-    afterChooseHint: welcomeMode
-      ? 'Épinglez Passe-Partout : cliquez sur l’icône puzzle à droite de la barre d’adresse, puis sur l’épingle. Vous pouvez ensuite fermer cet onglet.'
-      : null,
+    get afterChooseHint() {
+      return welcomeMode ? t('ext.epinglezPassePartoutCliquezSur') : null;
+    },
     watchFocus: false,
     storage: {
       getSettings: () => store.get('settings'),
@@ -195,25 +205,25 @@ export function createExtensionPlatform() {
         onchange: async (event) => {
           const on = event.target.checked;
           if (on) await requestOrigins(origins);
-          await save({ ...settings, autoFallback: on }, on ? 'Bascule automatique activée ✓' : 'Bascule automatique désactivée');
+          await save({ ...settings, autoFallback: on }, on ? t('ext.basculeAutomatiqueActivee') : t('ext.basculeAutomatiqueDesactivee'));
         },
       });
       let status = null;
-      if (!origins.length) status = h('p', { class: 'muted small' }, 'Vos établissements ne permettent pas la bascule automatique (OpenAthens ou proxy personnalisé) : utilisez « Avec… ».');
-      else if (granted) status = h('p', { class: 'small' }, '✓ Autorisation accordée par Chrome pour vos établissements.');
+      if (!origins.length) status = h('p', { class: 'muted small' }, t('ext.vosEtablissementsNePermettentPas'));
+      else if (granted) status = h('p', { class: 'small' }, t('ext.autorisationAccordeeParChromePour'));
       else
         status = h(
           'p',
           { class: 'small' },
-          'Chrome doit vous demander l’autorisation de lire les pages d’erreur des proxys de vos établissements. ',
-          h('button', { type: 'button', class: 'small', onclick: async () => { await requestOrigins(origins); await save(settings); } }, 'Autoriser'),
+          t('ext.chromeDoitVousDemanderL'),
+          h('button', { type: 'button', class: 'small', onclick: async () => { await requestOrigins(origins); await save(settings); } }, t('ext.autoriser')),
         );
       setChildren(container,
-        h('h2', { class: 'about-title' }, 'Bascule automatique'),
-        h('label', { class: 'radio', for: 'auto-fallback' }, checkbox, ' Si un site n’est pas couvert, rouvrir l’article avec l’établissement suivant de la liste'),
-        h('p', { class: 'muted small' }, 'Passe-Partout lit seulement la page d’erreur « site non autorisé » des proxys de vos établissements. Il ne bascule jamais sur une page de connexion, et fait un seul tour de la liste.'),
+        h('h2', { class: 'about-title' }, t('ext.basculeAutomatique')),
+        h('label', { class: 'radio', for: 'auto-fallback' }, checkbox, t('ext.siUnSiteNEst')),
+        h('p', { class: 'muted small' }, t('ext.passePartoutLitSeulementLa')),
         settings.autoFallback ? status : null,
-        hasCustom ? h('p', { class: 'muted small' }, 'Les proxys personnalisés ne basculent pas automatiquement : utilisez « Avec… ».') : null,
+        hasCustom ? h('p', { class: 'muted small' }, t('ext.lesProxysPersonnalisesNeBasculent')) : null,
       );
     },
   };
