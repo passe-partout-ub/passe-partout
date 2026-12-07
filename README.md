@@ -80,7 +80,7 @@ Passe-Partout reconnaît :
 Avec l'extension, **sur la page d'un article**, cliquez sur l'icône : la fenêtre affiche le titre de l'article et propose
 **Page actuelle via le proxy**, **PDF**, **Copier le lien propre** (le lien doi.org) et **Copier un lien Passe-Partout**.
 Pour cela, elle lit dans la page cinq balises que les éditeurs posent pour Google Scholar (DOI, titre, adresse du PDF, revue, date),
-et rien d'autre ; rien n'est envoyé. « PDF » n'apparaît que si l'adresse annoncée est sur le même site que l'article.
+et rien d'autre ; cette lecture n'envoie rien. « PDF » n'apparaît que si l'adresse annoncée est sur le même site que l'article.
 L'article entre dans l'historique avec son titre et son DOI.
 
 Avec l'extension, le **clic droit** propose aussi :

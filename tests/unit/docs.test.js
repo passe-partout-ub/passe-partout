@@ -77,9 +77,24 @@ test('fiche du Store : une seule version des textes', () => {
   for (const e of DATA.establishments) assert.ok(!description.includes(e.name), `nom d’établissement dans la description : ${e.name}`);
   // Générique : aucun nom d'établissement, d'éditeur, de logiciel ni de service.
   assert.doesNotMatch(description, /Bordeaux|Babord|Zotero|EndNote|Mendeley|Elsevier|Wiley|Springer|Crossref|NCBI|Unpaywall|GoatCounter/i);
-  // Ce que la version envoie vraiment : des identifiants, et le texte des références sans DOI après validation.
+  // Ce que la version envoie vraiment : des identifiants, et le texte des références sans DOI ou d'un titre après validation.
   assert.ok(description.includes('Des identifiants d\'articles (DOI, PMID) sont envoyés à des services publics de référencement d\'articles'));
-  assert.ok(description.includes('le texte d\'une référence sans DOI ne leur est envoyé qu\'après votre validation'));
+  assert.ok(description.includes('le texte d\'une référence sans DOI, ou le titre d\'un article, ne leur est envoyé qu\'après votre validation'));
+  // Ce que l'extension lit dans la page d'un article, et qu'elle n'envoie pas.
+  assert.ok(description.includes('l\'extension ne lit que le titre, le DOI, la revue, la date et l\'adresse du PDF que la page annonce : rien d\'autre n\'est lu, et cette lecture n\'envoie rien'));
+  // La politique de confidentialité dit ce que devient ce DOI, dans les deux langues.
+  assert.match(read('src/web/confidentialite.html'), /Le DOI ainsi noté est ensuite traité comme celui de tout article de l'historique/);
+  assert.match(read('src/web/privacy.html'), /The DOI noted this way is then handled like that of any article in the history/);
+  // Description en anglais : mêmes règles (signée, sans liste de noms), et le résumé anglais du paquet.
+  const english = block('Description en anglais');
+  assert.ok(english.endsWith('Dev by Alex B'));
+  assert.ok(english.length < 16000, String(english.length));
+  for (const e of DATA.establishments) assert.ok(!english.includes(e.name), `nom d’établissement dans la description anglaise : ${e.name}`);
+  assert.doesNotMatch(english, /Bordeaux|Babord|Zotero|EndNote|Mendeley|Elsevier|Wiley|Springer|Crossref|NCBI|Unpaywall|GoatCounter/i);
+  assert.ok(english.includes('is only sent to them after you confirm'));
+  assert.equal(block('Résumé en anglais'), DICTIONARIES.en['manifest.description']);
+  // Les justifications d'activeTab et de scripting disent ce qui est lu dans la page.
+  for (const permission of ['activeTab', 'scripting']) assert.match(fiche.split('\n').find((line) => line.startsWith(`| \`${permission}\` |`)), /cinq balises/, permission);
 });
 
 test('fiche du Store : une justification par autorisation du manifeste', () => {

@@ -50,7 +50,7 @@
         identifiants universitaires ; il interroge ensuite l'éditeur au nom de l'établissement, qui reconnaît l'abonnement.</p>
 
       <figure class="info-figure">
-        <svg viewBox="0 0 720 250" role="img" aria-labelledby="schema-proxy-titre">
+        <svg viewBox="0 20 720 196" role="img" aria-labelledby="schema-proxy-titre">
           <title id="schema-proxy-titre">Vous passez par le proxy de votre fac, qui interroge l'éditeur au nom de l'établissement et vous renvoie le texte intégral.</title>
           <defs>
             <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -141,7 +141,7 @@
             <tr><td>Un lien déjà proxifié par votre établissement</td><td>Le reconnaît : jamais de double proxy</td><td>Le lien tel quel</td></tr>
             <tr><td>Un lien proxifié par un autre établissement</td><td>Retrouve l'article d'origine ; ne l'ouvre jamais tel quel</td><td>L'article, via votre proxy à vous</td></tr>
             <tr><td>Une liste de références</td><td>Reconnaît chaque élément</td><td>La liste, avec « Ouvrir » sur chaque ligne, et « Tout ouvrir » sur ordinateur</td></tr>
-            <tr><td>Une référence sans DOI<br><code>Nelson JB… J Urol. 1994;152(6 Pt 2):2341-3.</code></td><td>La cherche dans PubMed, puis dans Crossref, et vérifie l'année, les pages, le volume, l'auteur et la revue</td><td>L'article, via le proxy, avec un niveau de confiance (sûr, à vérifier, introuvable)</td></tr>
+            <tr><td>Une référence sans DOI<br><code class="info-wrap">Nelson JB… J&nbsp;Urol. 1994;152(6&nbsp;Pt&nbsp;2):2341-3.</code></td><td>La cherche dans PubMed, puis dans Crossref, et vérifie l'année, les pages, le volume, l'auteur et la revue</td><td>L'article, via le proxy, avec un niveau de confiance (sûr, à vérifier, introuvable)</td></tr>
             <tr><td>Le titre d'un article, seul, ou avec la revue, l'année ou l'auteur</td><td>Propose « Chercher ce titre », puis le cherche dans PubMed et dans Crossref</td><td>L'article qui porte ce titre, via le proxy, avec le même niveau de confiance</td></tr>
           </tbody>
         </table>
@@ -185,7 +185,7 @@
       <h2>5. Les autres fonctions</h2>
       <dl class="info-features">
         <div><dt>Sur la page d'un article (extension)</dt><dd>La fenêtre lit le titre, le DOI et l'adresse du PDF que la page annonce
-          (rien d'autre, et rien n'est envoyé), et propose « Page actuelle via le proxy », « PDF », le lien propre et le lien Passe-Partout.</dd></div>
+          (rien d'autre, et cette lecture n'envoie rien), et propose « Page actuelle via le proxy », « PDF », le lien propre et le lien Passe-Partout.</dd></div>
         <div><dt>Clic droit (extension)</dt><dd>Ouvrir via Passe-Partout un lien, la page en cours ou un texte sélectionné (DOI, PMID, liste) ;
           rouvrir avec un autre établissement ; copier un lien sans le proxy.</dd></div>
         <div><dt>Références sans DOI</dt><dd>Une bibliographie copiée d'un article ou d'un PDF, numérotée ou non, même sans DOI. Après votre

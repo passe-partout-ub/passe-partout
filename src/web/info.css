@@ -214,8 +214,12 @@ body.doc.info .info-steps h3 {
   background: var(--surface);
 }
 
-.info-table code {
-  white-space: nowrap;
+/* Trois colonnes de largeur voisine : les textes des deux dernières ne s'étirent plus sur cinq lignes. */
+.info-table th:nth-child(1) { width: 36%; }
+.info-table th:nth-child(2) { width: 34%; }
+
+body.doc.info code.info-wrap {
+  white-space: normal;
 }
 
 .info-note {
@@ -351,6 +355,7 @@ body.doc.info .info-card h3 {
     margin: 0;
     padding: 0;
     font-size: 10.5pt;
+    line-height: 1.5;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -374,4 +379,10 @@ body.doc.info .info-card h3 {
   .info-faq dt { break-after: avoid; }
 
   .info-keep { break-inside: avoid; }
+
+  /* Un peu moins d'air entre les lignes des tableaux : le document tient en six pages. */
+  .info-table th,
+  .info-table td { padding: 5px 10px; }
+  .info-features { gap: 4px; }
+  .info-features div { padding: 5px 0; }
 }
